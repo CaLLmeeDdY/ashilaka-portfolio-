@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { FaGithub, FaWhatsapp, FaEnvelope, FaSun, FaMoon, FaNetworkWired, FaWifi, FaCode, FaServer, FaArrowRight } from 'react-icons/fa';
 import './App.css';
+import EquipmentLab from './EquipmentLab';
+import MatrixBackground from './MatrixBackground';
 
 const profile = { imagePath: "/avatar-clean.jpg", email: "ashilakaedwin@gmail.com", whatsapp: "254769058951" };
 
@@ -20,10 +22,10 @@ export default function App() {
   const [selected, setSelected] = useState(0);
   const [menu, setMenu] = useState(false);
   return <div className={'portfolio '+(dark?'dark':'light')}>
-    <header className="site-header"><div className="shell nav">
+    <MatrixBackground isDarkMode={dark}/><header className="site-header"><div className="shell nav">
       <a className="brand" href="#home">ASHILAKA<span>.</span></a>
       <button className="menu-toggle" aria-expanded={menu} onClick={()=>setMenu(!menu)}>Menu</button>
-      <nav className={menu?'open':''} aria-label="Main navigation">{['Home','Expertise','Projects','About','Contact'].map(n=><a key={n} href={'#'+n.toLowerCase()} onClick={()=>setMenu(false)}>{n}</a>)}</nav>
+      <nav className={menu?'open':''} aria-label="Main navigation">{['Home','Expertise','Equipment','Projects','About','Contact'].map(n=><a key={n} href={'#'+n.toLowerCase()} onClick={()=>setMenu(false)}>{n}</a>)}</nav>
       <button className="theme-toggle" aria-label={dark?'Use light theme':'Use dark theme'} onClick={()=>setDark(!dark)}>{dark?<FaSun/>:<FaMoon/>}</button>
     </div></header>
     <main className="shell">
@@ -32,7 +34,7 @@ export default function App() {
         <figure className="portrait"><img src={profile.imagePath} alt="Edwin Ashilaka" width="800" height="800"/><figcaption><strong>Edwin Ashilaka</strong><span>Networking · Development</span></figcaption></figure>
       </section>
       <section id="expertise" className="section"><p className="eyebrow">01 / EXPERTISE</p><h2>What I work with.</h2><div className="expertise"><div className="skill-list">{skills.map((s,i)=><button key={s.title} className={selected===i?'selected':''} aria-pressed={selected===i} onClick={()=>setSelected(i)}><s.icon/> {s.title}<FaArrowRight/></button>)}</div><div className="network-panel"><svg viewBox="0 0 320 160" role="img" aria-label="Illustrative network topology"><path d="M160 30V78M160 78H55V125M160 78H265V125M160 78V125" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 5"/>{[[160,30],[160,78],[55,125],[160,125],[265,125]].map(([x,y],i)=><g key={i}><rect x={x-23} y={y-12} width="46" height="24" rx="5" fill="var(--panel)" stroke="currentColor"/><circle cx={x-13} cy={y} r="3" fill="currentColor"/><path d={'M'+(x-5)+' '+y+'h18'} stroke="currentColor"/></g>)}</svg><h3>{skills[selected].title}</h3><p>{skills[selected].detail}</p></div></div></section>
-      <section id="projects" className="section"><p className="eyebrow">02 / SELECTED WORK</p><h2>Projects.</h2><article className="featured"><div className="device"><div className="device-screen"><FaNetworkWired/><strong>NETASH_OS</strong><span>Network diagnostics</span><div className="signal"><i/><i/><i/><i/><i/></div><small>Illustrative interface</small></div></div><div><p className="eyebrow">FEATURED PROJECT</p><h3>NETASH_OS</h3><p>A mobile network diagnostic toolkit built with Flutter and Dart, bringing connectivity testing and practical networking utilities together.</p><p className="status">Currently in development · Android</p><a className="secondary" href="https://github.com/CaLLmeeDdY/NETASH-UTILITY">Related web utility <FaArrowRight/></a><p className="muted">Public APK release pending verification.</p></div></article><div className="project-grid">{projects.map(([name,stack,description])=><article key={name}><FaCode/><h3>{name}</h3><small>{stack}</small><p>{description}</p></article>)}</div></section>
+      <EquipmentLab/><section id="projects" className="section"><p className="eyebrow">02 / SELECTED WORK</p><h2>Projects.</h2><article className="featured"><div className="device"><div className="device-screen"><FaNetworkWired/><strong>NETASH_OS</strong><span>Network diagnostics</span><div className="signal"><i/><i/><i/><i/><i/></div><small>Illustrative interface</small></div></div><div><p className="eyebrow">FEATURED PROJECT</p><h3>NETASH_OS</h3><p>A mobile network diagnostic toolkit built with Flutter and Dart, bringing connectivity testing and practical networking utilities together.</p><p className="status">Currently in development · Android</p><a className="secondary" href="https://github.com/CaLLmeeDdY/NETASH-UTILITY">Related web utility <FaArrowRight/></a><p className="muted">Public APK release pending verification.</p></div></article><div className="project-grid">{projects.map(([name,stack,description])=><article key={name}><FaCode/><h3>{name}</h3><small>{stack}</small><p>{description}</p></article>)}</div></section>
       <section id="about" className="section about"><p className="eyebrow">03 / ABOUT</p><h2>A little about me.</h2><p>I'm a networking technician with an interest in software development and practical technology. NETASH is where I explore tools that help make technical work easier.</p></section>
       <section id="contact" className="section contact"><p className="eyebrow">04 / CONTACT</p><h2>Let's connect.</h2><p>Have a project or want to discuss networking and technology?</p><div className="actions"><a className="primary" href={'mailto:'+profile.email}><FaEnvelope/> Email me</a><a className="secondary" href={'https://wa.me/'+profile.whatsapp}><FaWhatsapp/> WhatsApp</a></div></section>
     </main><footer className="shell footer">© {new Date().getFullYear()} Edwin Ashilaka <span>NETASH</span></footer>
