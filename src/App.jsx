@@ -22,13 +22,10 @@ const mediaNames=['infrastructure','fiber','wireless','cctv','operations','consu
 function ExpertiseDetail({index}){
  const skill=skills[index];
  const [failed,setFailed]=useState(false);
- const [video,setVideo]=useState(false);
- const [videoFailed,setVideoFailed]=useState(false);
  const base='/expertise/'+mediaNames[index];
  return <div className="network-panel" aria-live="polite">
- {video&&!videoFailed?<video controls playsInline preload="metadata" src={base+'.mp4'} onError={()=>{setVideoFailed(true);setVideo(false)}} style={{width:'100%',borderRadius:10}}/>:!failed?<img src={base+'.webp'} alt={skill.title+' illustration'} onError={()=>setFailed(true)} loading="lazy" style={{width:'100%',aspectRatio:'16/9',objectFit:'cover',borderRadius:10}}/>:index===7?<img src="/netash-showcase/netash-showcase/recon.webp" alt="NETASH_OS app screenshot" style={{width:'100%',height:220,objectFit:'contain'}}/>:<skill.icon style={{fontSize:36,color:'var(--accent)'}}/>}
+ {!failed?<img src={base+'.webp'} alt={skill.title+' illustration'} onError={()=>setFailed(true)} loading="lazy" style={{width:'100%',aspectRatio:'16/9',objectFit:'cover',borderRadius:10}}/>:index===7?<img src="/netash-showcase/netash-showcase/recon.webp" alt="NETASH_OS app screenshot" style={{width:'100%',height:220,objectFit:'contain'}}/>:<skill.icon style={{fontSize:36,color:'var(--accent)'}}/>}
  <h3>{skill.title}</h3><p>{skill.detail}</p><ul style={{paddingLeft:20,color:'var(--muted)'}}>{servicePoints[index].map(p=><li key={p}>{p}</li>)}</ul>
- {!failed&&!videoFailed&&<button className="secondary" onClick={()=>setVideo(!video)}>{video?'View photo':'View video'}</button>}
  <div className="actions"><a className="primary" href={'https://wa.me/'+profile.whatsapp+'?text='+encodeURIComponent('Hello Edwin, I would like to discuss '+skill.title)}>Discuss this service <FaArrowRight/></a></div></div>;
 }
 const projects = [
