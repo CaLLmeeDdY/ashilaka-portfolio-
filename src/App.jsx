@@ -26,7 +26,7 @@ function ExpertiseDetail({index}){
  return <div className="network-panel" aria-live="polite">
  {!failed?<img src={base+'.webp'} alt={skill.title+' illustration'} onError={()=>setFailed(true)} loading="lazy" style={{width:'100%',aspectRatio:'16/9',objectFit:'cover',borderRadius:10}}/>:index===7?<img src="/netash-showcase/netash-showcase/recon.webp" alt="NETASH_OS app screenshot" style={{width:'100%',height:220,objectFit:'contain'}}/>:<skill.icon style={{fontSize:36,color:'var(--accent)'}}/>}
  <h3>{skill.title}</h3><p>{skill.detail}</p><ul style={{paddingLeft:20,color:'var(--muted)'}}>{servicePoints[index].map(p=><li key={p}>{p}</li>)}</ul>
- <div className="actions"><a className="primary" href={'https://wa.me/'+profile.whatsapp+'?text='+encodeURIComponent('Hello Edwin, I would like to discuss '+skill.title)}>Discuss this service <FaArrowRight/></a></div></div>;
+ </div>;
 }
 const projects = [
   ['TIA Clinic Showcase', 'React · Tailwind · Vite', 'A web interface project.'],
