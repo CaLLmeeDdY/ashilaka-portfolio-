@@ -13,11 +13,11 @@ export default function TechnicianAvatar(){
  .netash-sidekick .guide a{display:block;padding:7px;color:var(--accent)}
  .netash-sidekick .hint{display:block;font-size:11px;color:var(--muted);padding:4px;background:var(--bg);border-radius:8px;margin:0 12px 8px}
  @keyframes netashFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
- @media(max-width:1519px){.netash-sidekick{width:150px;left:8px;bottom:8px}.netash-sidekick img{aspect-ratio:1;object-fit:cover;border-radius:50%;background:var(--panel)}.netash-sidekick .guide{position:absolute;left:0;bottom:100%;width:210px}.netash-sidekick .hint{font-size:10px}}
- @media(max-width:760px){.netash-sidekick{width:72px;left:8px;bottom:8px}.netash-sidekick .hint{display:none}.netash-sidekick .guide{margin-left:0}}
+ @media(max-width:1519px){.netash-sidekick{width:76px;left:8px;bottom:8px}.netash-sidekick img{aspect-ratio:1;object-fit:cover;border-radius:50%;background:var(--panel)}.netash-sidekick .guide{position:absolute;left:0;bottom:100%;width:210px}.netash-sidekick .hint{font-size:10px}}
+ @media(max-width:760px){.netash-sidekick{width:52px;left:8px;bottom:8px}.netash-sidekick .hint{display:none}.netash-sidekick .guide{margin-left:0}}
  @media(prefers-reduced-motion:reduce){.netash-sidekick img{animation:none}}
  `}</style>
- {open&&<div className="guide" id="netash-guide"><strong>Explore NETASH</strong><a href="#projects" onClick={()=>setOpen(false)}>NETASH_OS & downloads</a><a href="#equipment" onClick={()=>setOpen(false)}>Interactive equipment</a><a href="#contact" onClick={()=>setOpen(false)}>Get in touch</a></div>}
+ {open&&<div className="guide" id="netash-guide"><strong>Explore NETASH</strong><a href="#expertise" onClick={()=>setOpen(false)}>Expertise & consultancy</a><a href="#projects" onClick={()=>setOpen(false)}>NETASH_OS & downloads</a><a href="#equipment" onClick={()=>setOpen(false)}>Interactive equipment</a><a href="#contact" onClick={()=>setOpen(false)}>Get in touch</a></div>}
  <button type="button" aria-label={open?'Close technician guide':'Open technician guide'} aria-expanded={open} onClick={()=>setOpen(!open)}><img src="/technician-avatar.png" alt="" onError={()=>setFailed(true)}/><span className="hint">{open?'Close guide':'Explore with NETASH'}</span></button>
  </aside>;
 }
