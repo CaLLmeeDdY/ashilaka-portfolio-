@@ -9,7 +9,13 @@ body,figure,h1,h2,h3,p{margin:0}
 }
 .portfolio.light{--bg:#f5f8f8;--panel:#fff;--text:#091d27;--muted:#425a65;--accent:#006c76;--soft:#e1ecee;--header:rgba(245,248,248,.94);--mist:#c2edef}
 .portfolio.light .matrix-background,.light .sun,.dark .moon,[hidden]{display:none!important}
-.matrix-background{position:absolute;inset:0 0 auto;width:100%;height:850px;z-index:-1;opacity:.13;pointer-events:none;mask-image:radial-gradient(ellipse at 75% 40%,black,transparent 68%)}
+.matrix-background{
+  position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.49;
+  mask-image:linear-gradient(90deg,#000 0%,#0007 12%,#0006 40%,#000b 60%,#000 100%);
+}
+@media(max-width:700px){
+  .matrix-background{opacity:.42;mask-image:linear-gradient(90deg,#000,#0007 18%,#0007 82%,#000)}
+}
 .portfolio :is(a,button,summary){color:inherit;font:inherit;cursor:pointer;text-decoration:none;touch-action:manipulation}
 .portfolio button{background:none;border:0;padding:0}
 .portfolio :focus-visible{outline:3px solid var(--accent);outline-offset:4px}
