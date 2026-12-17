@@ -6,7 +6,11 @@ import './App.css';
 const links = ['Projects', 'Equipment', 'Expertise', 'Experience', 'About'];
 const contact = { email:'ashilakaedwin@gmail.com', chat:'https://wa.me/254769058951', github:'https://github.com/CaLLmeeDdY' };
 const release = contact.github + '/ashilaka-portfolio-/releases/';
+const fieldBuild = null;
+const testFlight = '';
+const requestBeta = platform => 'mailto:'+contact.email+'?subject='+encodeURIComponent('NETASH_OS v4 • '+platform+' testing')+'&body='+encodeURIComponent('I would like to test NETASH_OS on '+platform+'. My device model and OS version are ');
 const captures = [
+  ['workspace','Field Sites · v4','Save readings offline, or sign in to sync private sites across phones.'],
   ['diagnostics','Live diagnostics','Check download and upload speeds alongside latency.'],
   ['recon','Deep Recon','Identify devices on an authorized network and inspect their advertised services.'],
   ['tools','Networking tools','Calculate subnets, trace a route or send a Wake-on-LAN packet.'],
@@ -73,10 +77,10 @@ function Project(){
   return <section id="projects" className="section wrap">
     <div className="project">
       <div className="project-intro"><p className="eyebrow">01 / Selected work</p><h2>NETASH<span>_</span>OS</h2>
-      <p>A mobile network diagnostics toolkit I built for technicians. Run a speed test, check a route and identify devices from the same Android phone.</p></div>
+      <p>I built NETASH_OS to check connection speeds, trace routes and diagnose Wi-Fi on site.</p></div>
       <div className="screens">
         <div className="handset">
-          {captures.map(([file,name],i)=><button key={file} className="capture" hidden={i!==0} aria-label={'Enlarge '+name}><img src={'/netash-showcase/netash-showcase/'+file+'.webp'} alt={'NETASH_OS '+name} width="738" height="1600" loading="lazy"/></button>)}
+          {captures.map(([file,name],i)=><button key={file} className="capture" hidden={i!==0} aria-label={'Enlarge '+name}><img src={file==='workspace'?'/netash-showcase/workspace.jpg':'/netash-showcase/netash-showcase/'+file+'.webp'} alt={'NETASH_OS '+name} width="738" height="1600" loading="lazy"/></button>)}
         </div>
         <div className="picker" role="group" aria-label="App screenshots">
           {captures.map(([file,name,detail],i)=><button key={file} aria-pressed={i===0}><span>{name}</span><small>{detail}</small></button>)}
@@ -84,14 +88,25 @@ function Project(){
         <dialog aria-label="Screenshot viewer"><button className="close" aria-label="Close screenshot">×</button><img alt=""/></dialog>
       </div>
       <div className="download">
+        <div className="field-preview">
+          <p className="eyebrow">{fieldBuild?'v4 / Android field test':'v4 / Field preview'}</p>
+          <p>Save a site with its Wi-Fi reading, find the nearest saved location and sync visits between phones. Join the optional Technician Hub by name and specialty.</p>
+          <div className="field-links">
+            {fieldBuild?<a className="primary" href={fieldBuild.url}>Android v4 APK ↓</a>:<a href={requestBeta('Android')}>Request Android v4 <Arrow up/></a>}
+            {testFlight?<a href={testFlight}>Join iOS TestFlight <Arrow up/></a>:<a href={requestBeta('iPhone')}>Request iPhone access <Arrow up/></a>}
+          </div>
+          {fieldBuild&&<details><summary>Verify v4 download</summary><code>{fieldBuild.sha256}</code></details>}
+          {!testFlight&&<small>iPhone testing is planned. Email me to register interest.</small>}
+        </div>
         <p className="version">Public beta v3.9.10 · Android 7+ · 59.67 MB</p>
-        <div className="actions"><a className="primary" href={release+'download/v3.9.10-beta/app-release.apk'}>Download APK <span aria-hidden="true">↓</span></a>
+        <div className="actions"><a className="primary" href={release+'download/v3.9.10-beta/app-release.apk'}>Android v3.9.10 <span aria-hidden="true">↓</span></a>
         <a className="plain" href={release+'tag/v3.9.10-beta'}>Release details <Arrow up/></a></div>
         <details><summary>Installation &amp; file verification</summary>
           <p>Signed by NETASH. This is a beta release. Use it only on networks you are authorized to test. Compare the downloaded file’s SHA-256 hash with the value below before installing.</p>
           <code>a9418c3662a3120d424dcd0302f16613234c2d137d7efc37f4044775beb941f0</code>
           <p>Open the APK on Android. If you enable installation from your browser, turn that permission off again afterward.</p>
         </details>
+        <a className="utility" href={'mailto:'+contact.email+'?subject=NETASH_OS%20field%20feedback&body=App%20version%3A%20%0APhone%20and%20OS%3A%20%0AWhat%20I%20tried%3A%20%0AWhat%20happened%3A%20%0APlease%20remove%20private%20network%20and%20site%20details.'}>Send testing feedback <Arrow up/></a><br/>
         <a className="utility" href={contact.github+'/NETASH-UTILITY'}>View the web utility on GitHub <Arrow up/></a>
       </div>
     </div>

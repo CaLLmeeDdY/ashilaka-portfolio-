@@ -188,3 +188,12 @@ footer a{min-height:44px}
 }
 @media(max-width:370px){.portfolio .connect svg{display:none}.portfolio .primary{padding:12px}.portfolio .hero .actions{gap:11px}.portfolio .logo{letter-spacing:.04em}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.portfolio *{animation:none!important;transition:none!important}}
+
+.field-preview{margin:20px 0 24px;padding:0 0 0 17px;border-left:2px solid var(--accent);min-width:0}
+.portfolio .field-preview p:not(.eyebrow){margin:6px 0;font-size:15px;line-height:1.55;color:var(--text)}
+.field-links{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center}
+.portfolio .field-links a{display:inline-flex;gap:5px;align-items:center;min-height:44px;font-size:14px;font-weight:650}
+.portfolio .field-links a:not(.primary){color:var(--accent)}
+.field-links a:hover{text-decoration:underline}
+.field-preview small{display:block;color:var(--muted);font-size:13px;line-height:1.5}
+@media(max-width:940px){.picker button:first-child{grid-column:1/-1}}
