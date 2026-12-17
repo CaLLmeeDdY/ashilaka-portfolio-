@@ -1,0 +1,24 @@
+.nx-select,.nx-notes div{display:flex;gap:8px;flex-wrap:wrap}
+.nx-select{margin-bottom:18px}
+.nx-launch button{background:var(--panel);border:none;border-radius:30px;padding:9px 18px;font-size:.88rem;font-weight:550}
+.nx-launch button:hover{color:var(--accent)}
+.nx-select button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+.nx-layout{display:grid;grid-template-columns:1.7fr 1fr;align-items:center;gap:5%;background:var(--panel);border-radius:22px;overflow:hidden}
+.nx-studio{position:relative;background:#0b1016;isolation:isolate}
+.nx-studio canvas{width:100%;height:clamp(320px,34vw,402px);display:block;touch-action:none;cursor:grab;outline-offset:-4px}
+.nx-studio canvas:active{cursor:grabbing}
+.nx-studio canvas[hidden]{display:none}
+.nx-tag,.nx-notes span{font:600 11px/1.5 monospace;letter-spacing:.12em;color:var(--accent)}
+.nx-tag{position:relative;padding:14px 10px 0;text-align:center;color:#a8c9d7;pointer-events:none;letter-spacing:0;font:500 12px/1.5 system-ui}
+.nx-notes{padding:28px 10% 28px 0}
+.nx-notes h3{font-size:clamp(24px,2.6vw,34px);line-height:1.1;letter-spacing:-.04em;margin:16px 0}
+.nx-notes small{font:550 12px/1.5 monospace;background:var(--bg);padding:6px 10px;border-radius:6px}
+.nx-notes div{margin-top:24px}
+.nx-off{min-height:80px}
+@media(max-width:760px){
+.nx-layout{grid-template-columns:100%;gap:0}
+.nx-notes{padding:22px}
+.nx-select{display:grid;grid-template-columns:1fr 1fr}
+.nx-select button{padding:10px 4px}
+.nx-studio canvas{height:clamp(248px,74vw,360px)}
+}

@@ -1,63 +1,203 @@
-import React, { useState } from 'react';
-import { FaGithub, FaWhatsapp, FaEnvelope, FaSun, FaMoon, FaNetworkWired, FaWifi, FaCode, FaServer, FaArrowRight, FaDownload, FaVideo, FaUsers, FaTools } from 'react-icons/fa';
-import './App.css';
-import TechnicianAvatar from './TechnicianAvatar';
-import EquipmentLab from './EquipmentLab';
+import { useEffect, useRef } from 'react';
 import MatrixBackground from './MatrixBackground';
+import EquipmentLab from './EquipmentLab';
+import './App.css';
 
-const profile = { imagePath: "/avatar-clean.jpg", email: "ashilakaedwin@gmail.com", whatsapp: "254769058951" };
-
-const skills = [
-  { title: 'Physical network infrastructure', icon: FaNetworkWired, detail: 'Physical topology planning, structured cabling, rack organization, ODF management and equipment deployment.' },
-  { title: 'Fiber optics & rigging', icon: FaTools, detail: 'Hands-on fiber optic splicing, rigging, fiber deployment and physical infrastructure maintenance.' },
-  { title: 'Wireless systems & controllers', icon: FaWifi, detail: 'Access point installation and configuration, wireless controller management and connectivity troubleshooting.' },
-  { title: 'CCTV & surveillance', icon: FaVideo, detail: 'Institutional CCTV installations, NVR and DVR configuration, surveillance system management and troubleshooting.' },
-  { title: 'Network operations', icon: FaServer, detail: 'Practical network configuration, MikroTik system management, fault diagnosis and operational support.' },
-  { title: 'Technical leadership', icon: FaUsers, detail: 'Project planning, team building, field coordination and leading technical teams through infrastructure deployments.' },
-  { title: 'Software development', icon: FaCode, detail: 'Creating practical networking applications and diagnostic utilities under the NETASH brand.' },
+const links = ['Projects', 'Equipment', 'Expertise', 'Experience', 'About'];
+const contact = { email:'ashilakaedwin@gmail.com', chat:'https://wa.me/254769058951', github:'https://github.com/CaLLmeeDdY' };
+const release = contact.github + '/ashilaka-portfolio-/releases/';
+const captures = [
+  ['diagnostics','Live diagnostics','Check download and upload speeds alongside latency.'],
+  ['recon','Deep Recon','Identify devices on an authorized network and inspect their advertised services.'],
+  ['tools','Networking tools','Calculate subnets, trace a route or send a Wake-on-LAN packet.'],
+  ['dashboard','Dashboard','Review the active connection and Wi-Fi signal in one place.']
 ];
-skills.splice(5,0,{title:'Network & ICT consultancy',icon:FaUsers,detail:'Practical guidance on network planning, infrastructure assessments, equipment selection and improving existing systems.'});
-const servicePoints=[['Physical topology planning','Structured cabling, racks and ODFs','Equipment deployment'],['Fiber splicing','Rigging and cable routing','Infrastructure maintenance'],['Access point configuration','Controller management','Connectivity troubleshooting'],['Institutional CCTV installations','NVR and DVR configuration','System maintenance'],['MikroTik system management','Fault diagnosis','Operational support'],['Infrastructure assessment','Equipment recommendations','Deployment planning'],['Project planning','Team building','Field supervision'],['NETASH_OS diagnostics','Networking utilities','Web development']];
-function ExpertiseDetail({index}){
- const skill=skills[index];
- return <div className="network-panel" aria-live="polite">
- <skill.icon style={{fontSize:36,color:'var(--accent)'}}/>
- <h3>{skill.title}</h3><p>{skill.detail}</p><ul style={{paddingLeft:20,color:'var(--muted)'}}>{servicePoints[index].map(p=><li key={p}>{p}</li>)}</ul>
- </div>;
+const services = [
+  ['Network infrastructure','I plan the physical topology, route structured cabling and organize racks and optical distribution frames (ODFs).'],
+  ['Fiber optics & rigging','I route and splice fiber, rig cable runs and maintain physical links in the field.'],
+  ['Wireless networks','I install access points, configure controllers and troubleshoot coverage and connection issues.'],
+  ['CCTV & surveillance','I install cameras and configure network and digital video recorders for institutional sites.'],
+  ['Network operations','I configure MikroTik systems, diagnose connectivity faults and support day-to-day network operations.'],
+  ['ICT consultancy','I assess existing infrastructure, recommend equipment and plan deployments around site requirements.'],
+  ['Technical leadership','I plan installations, coordinate field teams and supervise work on site.'],
+  ['Software development','I build Android diagnostic tools and web utilities for networking technicians under the NETASH name.']
+];
+function Arrow({up=false}){
+  return <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
+    <path transform={up?'rotate(-45 12 12)':undefined} d="M3 12h17m-7-7 7 7-7 7"/>
+  </svg>;
 }
-const screens = [['diagnostics','Live diagnostics'],['recon','Deep Recon'],['tools','Networking tools'],['dashboard','Dashboard']];
-function AppShowcase(){
- const [index,setIndex]=useState(0);
- const [file,label]=screens[index];
- const path='/netash-showcase/netash-showcase/'+file+'.webp';
- return <figure style={{margin:0,minWidth:0,textAlign:'center'}}>
- <a href={path} target="_blank" rel="noopener noreferrer" aria-label={'Open full screenshot: '+label} style={{display:'block',width:'min(100%, 260px)',margin:'auto',padding:7,background:'#171b22',borderRadius:25,boxShadow:'0 18px 48px #0005'}}><img key={file} src={path} alt={'Actual NETASH_OS '+label+' screenshot'} style={{display:'block',width:'100%',height:'auto',borderRadius:19}}/></a>
- <figcaption style={{margin:'12px 0'}} aria-live="polite">{label} · {index+1} / {screens.length}</figcaption>
- <div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:8}}>{screens.map(([id,name],i)=><button key={id} type="button" aria-pressed={i===index} onClick={()=>setIndex(i)} style={{padding:'8px 10px',border:0,borderRadius:8,background:i===index?'#00cfe5':'var(--panel)',color:i===index?'#091016':'inherit',cursor:'pointer',fontSize:12}}>{name}</button>)}</div>
- <p className="muted" style={{fontSize:12}}>Actual app captures · tap image to enlarge · network identifiers masked</p>
- </figure>;
+function Logo(){
+  return <a className="logo" href="#home" aria-label="NETASH home"><svg viewBox="0 0 38 36" width="34" height="32" aria-hidden="true">
+    <path fill="currentColor" d="M0 31 9 5h6l8 15 5-15h8l-9 26h-6l-8-15-5 15Z"/>
+  </svg>NETASH</a>;
+}
+function Header(){
+  return <header><div className="wrap top">
+    <Logo/>
+    <nav id="links" aria-label="Portfolio">{links.map(l=><a key={l} href={'#'+l.toLowerCase()}>{l}</a>)}</nav>
+    <div className="utilities">
+      <button className="theme" type="button" aria-label="Use light theme">
+        <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+          <g className="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g>
+          <path className="moon" d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/>
+        </svg>
+      </button>
+      <a className="connect" href="#contact">Contact <Arrow up/></a>
+      <button className="menu" aria-expanded="false" aria-controls="links" aria-label="Open navigation"><i/><i/></button>
+    </div>
+  </div></header>;
+}
+function Hero(){
+  return <section className="hero wrap" id="home">
+    <div className="headline">
+      <p className="eyebrow"><span className="signal"/> Based in Kenya <span className="time"/></p>
+      <h1>Edwin<br/>Ashilaka Ouma<span>.</span></h1>
+      <p className="role">Lead Network Technician, ICT Consultant <br className="wide"/>&amp; Developer</p>
+      <p className="intro">I build fiber and wireless networks, lead installation teams and develop the tools I use to troubleshoot connections in the field.</p>
+      <div className="actions"><a href="#projects" className="primary">Explore my work <Arrow/></a><a href="#expertise" className="plain">My services <Arrow up/></a></div>
+    </div>
+    <figure className="portrait">
+      <div className="orb" aria-hidden="true"/>
+      <svg className="orbit" viewBox="0 0 500 500" aria-hidden="true">
+        <circle cx="250" cy="250" r="241" strokeDasharray="1 8" strokeWidth="6"/>
+        <circle cx="250" cy="250" r="226" strokeWidth=".6"/>
+        <path d="M9 250h22m438 0h22M250 9v22m0 438v22"/>
+        <circle cx="410" cy="90" r="5" fill="currentColor"/>
+      </svg>
+      <img src="/avatar-clean.jpg" width="1024" height="1536" alt="Edwin Ashilaka Ouma" fetchPriority="high"/>
+    </figure>
+  </section>;
+}
+function Project(){
+  return <section id="projects" className="section wrap">
+    <div className="project">
+      <div className="project-intro"><p className="eyebrow">01 / Selected work</p><h2>NETASH<span>_</span>OS</h2>
+      <p>A mobile network diagnostics toolkit I built for technicians. Run a speed test, check a route and identify devices from the same Android phone.</p></div>
+      <div className="screens">
+        <div className="handset">
+          {captures.map(([file,name],i)=><button key={file} className="capture" hidden={i!==0} aria-label={'Enlarge '+name}><img src={'/netash-showcase/netash-showcase/'+file+'.webp'} alt={'NETASH_OS '+name} width="738" height="1600" loading="lazy"/></button>)}
+        </div>
+        <div className="picker" role="group" aria-label="App screenshots">
+          {captures.map(([file,name,detail],i)=><button key={file} aria-pressed={i===0}><span>{name}</span><small>{detail}</small></button>)}
+        </div>
+        <dialog aria-label="Screenshot viewer"><button className="close" aria-label="Close screenshot">×</button><img alt=""/></dialog>
+      </div>
+      <div className="download">
+        <p className="version">Public beta v3.9.10 · Android 7+ · 59.67 MB</p>
+        <div className="actions"><a className="primary" href={release+'download/v3.9.10-beta/app-release.apk'}>Download APK <span aria-hidden="true">↓</span></a>
+        <a className="plain" href={release+'tag/v3.9.10-beta'}>Release details <Arrow up/></a></div>
+        <details><summary>Installation &amp; file verification</summary>
+          <p>Signed by NETASH. This is a beta release. Use it only on networks you are authorized to test. Compare the downloaded file’s SHA-256 hash with the value below before installing.</p>
+          <code>a9418c3662a3120d424dcd0302f16613234c2d137d7efc37f4044775beb941f0</code>
+          <p>Open the APK on Android. If you enable installation from your browser, turn that permission off again afterward.</p>
+        </details>
+        <a className="utility" href={contact.github+'/NETASH-UTILITY'}>View the web utility on GitHub <Arrow up/></a>
+      </div>
+    </div>
+  </section>;
+}
+function Services(){
+  return <section id="expertise" className="section wrap split">
+    <div><p className="eyebrow">03 / Expertise</p><h2>Services<span>.</span></h2><p>From the first site survey to troubleshooting a live network.</p></div>
+    <div className="services">{services.map(([name,copy],i)=><details key={name} name="service">
+      <summary><span>0{i+1}</span>{name}</summary><p>{copy}</p>
+    </details>)}</div>
+  </section>;
+}
+function Field(){
+  return <section id="experience" className="section wrap"><p className="eyebrow">04 / Experience</p>
+    <h2>In the field<span>.</span></h2>
+    <div className="work">
+      <article><h3>ISP infrastructure</h3><p>Across three internet service providers, I’ve worked on fiber splicing, rigging and physical network deployment.</p></article>
+      <article><h3>Institutional sites</h3><p>I’ve connected access points and cameras to the wired network, then configured the controllers and video recorders.</p></article>
+      <article><h3>Field leadership</h3><p>As a lead technician, I plan the order of work, coordinate crews and supervise installations on site.</p></article>
+    </div>
+  </section>;
+}
+function About(){
+  return <section id="about" className="section wrap split">
+    <div><p className="eyebrow">05 / About me</p><h2>Behind NETASH<span>.</span></h2></div>
+    <div><p>I’m Edwin Ashilaka Ouma, a networking professional based in Kenya. Most of my work starts at the physical layer, following a cable route, organizing a rack or tracking a fault back to a connection.</p>
+    <p>That work shapes what I build in software. NETASH_OS brings the checks I rely on into one mobile toolkit.</p>
+    <details className="guide"><summary><img src="/technician-avatar.png" width="52" height="52" alt="" loading="lazy"/>Explore with NETASH</summary>
+    <div><a href="#projects">App &amp; downloads</a><a href="#equipment">Hardware Lab</a><a href="#expertise">Consultancy</a><a href="#contact">Get in touch</a></div></details></div>
+  </section>;
+}
+function Contact(){
+  return <section id="contact" className="section wrap">
+    <p className="eyebrow">06 / Contact</p><h2>Let’s talk networks<span>.</span></h2>
+    <p>Tell me about your site, what you’re building or the issue you’re trying to solve.</p>
+    <div className="actions"><a className="primary" href={contact.chat}>WhatsApp <Arrow up/></a><a className="plain" href={'mailto:'+contact.email}>{contact.email} <Arrow up/></a></div>
+  </section>;
 }
 
-export default function App() {
-  const [dark, setDark] = useState(true);
-  const [selected, setSelected] = useState(0);
-  const [menu, setMenu] = useState(false);
-  return <div className={'portfolio '+(dark?'dark':'light')}>
-    <MatrixBackground isDarkMode={dark}/><TechnicianAvatar/><header className="site-header"><div className="shell nav">
-      <a className="brand" href="#home">ASHILAKA<span>.</span></a>
-      <button className="menu-toggle" aria-expanded={menu} onClick={()=>setMenu(!menu)}>Menu</button>
-      <nav className={menu?'open':''} aria-label="Main navigation">{['Home','Expertise','Experience','Equipment','Projects','About','Contact'].map(n=><a key={n} href={'#'+n.toLowerCase()} onClick={()=>setMenu(false)}>{n}</a>)}</nav>
-      <button className="theme-toggle" aria-label={dark?'Use light theme':'Use dark theme'} onClick={()=>setDark(!dark)}>{dark?<FaSun/>:<FaMoon/>}</button>
-    </div></header>
-    <main className="shell">
-      <section id="home" className="hero">
-        <div><p className="eyebrow">INFRASTRUCTURE / LEADERSHIP / INNOVATION</p><h1>Hi, I'm Edwin<br/>Ashilaka Ouma<span>.</span></h1><h2>Lead Network Technician, ICT Consultant & Developer.</h2><p className="intro">An experienced networking professional specializing in physical network infrastructure, fiber optics, wireless systems and CCTV. I bring together hands-on field expertise, technical leadership and practical software innovation.</p><div className="actions"><a className="primary" href="#projects">Explore my work <FaArrowRight/></a><a className="secondary" href="#contact">Get in touch</a></div><div className="social"><a href="https://github.com/CaLLmeeDdY" aria-label="GitHub"><FaGithub/></a><a href={'https://wa.me/'+profile.whatsapp} aria-label="WhatsApp"><FaWhatsapp/></a><a href={'mailto:'+profile.email} aria-label="Email"><FaEnvelope/></a></div></div>
-        <figure className="portrait"><img src={profile.imagePath} alt="Edwin Ashilaka Ouma" width="800" height="800"/><figcaption><strong>Edwin Ashilaka Ouma</strong><span>ICT Infrastructure · Technical Leadership</span></figcaption></figure>
-      </section>
-      <section id="expertise" className="section"><p className="eyebrow">01 / EXPERTISE</p><h2>What I can do for you.</h2><p>Explore my field expertise, consultancy and technical services.</p><div className="expertise"><div className="skill-list">{skills.map((s,i)=><button key={s.title} className={selected===i?'selected':''} aria-pressed={selected===i} onClick={()=>setSelected(i)}><s.icon/> {s.title}<FaArrowRight/></button>)}</div><ExpertiseDetail key={selected} index={selected}/></div></section>
-      <section id="experience" className="section"><p className="eyebrow">02 / FIELD EXPERIENCE</p><h2>Built in the field.</h2><p>Practical experience across three internet service providers and institutional network and surveillance installations.</p><div className="project-grid"><article><FaNetworkWired/><h3>ISP infrastructure</h3><p>Hands-on experience with physical network deployment, fiber splicing, rigging and infrastructure management.</p></article><article><FaVideo/><h3>Institutional installations</h3><p>Network topology, wireless access points, controllers and CCTV systems, from physical installation to configuration.</p></article><article><FaUsers/><h3>Technical leadership</h3><p>Planning projects, building teams and coordinating field operations as a lead technician.</p></article></div></section><EquipmentLab/><section id="projects" className="section"><p className="eyebrow">03 / SELECTED WORK</p><h2>Projects.</h2><article className="featured"><AppShowcase/><div><p className="eyebrow">FEATURED PROJECT</p><h3>NETASH_OS</h3><p>Built by a technician, for technicians. NETASH_OS is a mobile network diagnostics toolkit inspired by real field challenges, bringing essential connectivity testing and troubleshooting utilities together.</p><p className="status">Public Beta · v3.9.10 · Android 7+ · 59.67 MB</p><p>Speed tests, ping, traceroute, Deep Recon, Wi-Fi analysis, subnet calculation and Wake-on-LAN.</p><div className="actions"><a className="primary" href="https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v3.9.10-beta/app-release.apk">Download APK <FaDownload/></a><a className="secondary" href="https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/tag/v3.9.10-beta">Release details <FaArrowRight/></a></div><p className="muted">Digitally signed by NETASH. Early beta: some features may need further testing. Use network tools only on authorized networks.</p><details><summary>Installation &amp; file verification</summary><p>Download the APK on Android, open it, and allow installation from your browser if prompted. Disable that permission again after installation. Future updates should use the same signing key.</p><p>SHA-256: <code style={{overflowWrap:"anywhere"}}>a9418c3662a3120d424dcd0302f16613234c2d137d7efc37f4044775beb941f0</code></p></details><p><a className="secondary" href="https://github.com/CaLLmeeDdY/NETASH-UTILITY">Related web utility <FaArrowRight/></a></p></div></article></section>
-      <section id="about" className="section about"><p className="eyebrow">04 / ABOUT</p><h2>Infrastructure is my profession. Innovation is my passion.</h2><p>I'm Edwin Ashilaka Ouma, an experienced networking professional based in Kenya. My background spans ISP operations and institutional installations, with particular strength in the physical layer of networking: fiber splicing, rigging, rack and ODF management, topology planning and equipment deployment.</p><p>I also configure and manage wireless access points, controllers, network systems and CCTV equipment, including NVRs and DVRs. As a lead technician, I value careful planning, teamwork and reliable execution.</p><p>Through NETASH, I bring my field experience into software development, creating practical tools that help technicians work more efficiently.</p><h3>Plan with precision. Build with purpose. Lead by example.</h3><p>NETASH — Where infrastructure meets innovation.</p></section>
-      <section id="contact" className="section contact"><p className="eyebrow">05 / CONTACT</p><h2>Let's connect.</h2><p>Need help with ICT consultancy, network infrastructure, fiber optics, wireless systems, CCTV or a technical project? Let's discuss how we can work together.</p><div className="actions"><a className="primary" href={'mailto:'+profile.email}><FaEnvelope/> Email me</a><a className="secondary" href={'https://wa.me/'+profile.whatsapp}><FaWhatsapp/> WhatsApp</a></div></section>
-    </main><footer className="shell footer">© {new Date().getFullYear()} Edwin Ashilaka Ouma <span>NETASH</span></footer>
+export default function App(){
+  const ref=useRef(null);
+  useEffect(()=>enhance(ref.current),[]);
+  return <div ref={ref} className="portfolio dark">
+    <a className="skip" href="#home">Skip to content</a>
+    <MatrixBackground/><Header/>
+    <main><Hero/><Project/><div className="wrap"><EquipmentLab/></div><Services/><Field/><About/><Contact/></main>
+    <footer className="wrap"><Logo/><small>© {new Date().getFullYear()} Edwin Ashilaka Ouma</small>
+      <a href={contact.github}>GitHub <Arrow up/></a><a href="#home">Back to top ↑</a>
+    </footer>
   </div>;
+}
+
+function enhance(root){
+  const get=s=>root.querySelector(s);
+  const all=s=>[...root.querySelectorAll(s)];
+  const events=new AbortController();
+  function on(element,event,fn){element.addEventListener(event,fn,{signal:events.signal});}
+  const menu=get('.menu'),theme=get('.theme'),nav=get('#links');
+  function toggle(open){
+    nav.classList.toggle('open',open);
+    menu.setAttribute('aria-expanded',String(open));
+    menu.setAttribute('aria-label',open?'Close navigation':'Open navigation');
+  }
+  on(menu,'click',()=>toggle(!nav.classList.contains('open')));
+  on(document,'click',e=>{if(!menu.contains(e.target))toggle(false);});
+  on(document,'keydown',e=>{
+    if(e.key==='Escape'&&nav.classList.contains('open')){toggle(false);menu.focus();}
+  });
+  function setMode(dark){
+    root.classList.toggle('dark',dark);
+    root.classList.toggle('light',!dark);
+    theme.setAttribute('aria-label',dark?'Use light theme':'Use dark theme');
+  }
+  try{setMode(localStorage.getItem('netash-theme')!=='light');}catch{/* use default theme */}
+  on(theme,'click',()=>{
+    setMode(!root.classList.contains('dark'));
+    try{localStorage.setItem('netash-theme',root.classList.contains('dark')?'dark':'light');}catch{/* private browsing */}
+  });
+  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit'});
+  const tick=()=>{get('.time').textContent=fmt.format(new Date())+' EAT';};
+  tick();
+  const clock=setInterval(tick,15000);
+  const choices=all('.picker button'),images=all('.capture'),dialog=get('dialog');
+  function show(index){
+    choices.forEach((button,i)=>{
+      button.setAttribute('aria-pressed',String(i===index));
+      images[i].hidden=i!==index;
+    });
+  }
+  choices.forEach((el,i)=>on(el,'click',()=>show(i)));
+  images.forEach(el=>on(el,'click',()=>{
+    const img=el.querySelector('img'),big=dialog.querySelector('img');
+    big.src=img.src;big.alt=img.alt;dialog.showModal();
+  }));
+  on(dialog,'click',e=>{if(e.target===dialog||e.target.closest('.close'))dialog.close();});
+  const sections=all('main section[id]');
+  function track(){
+    const active=sections.filter(s=>s.getBoundingClientRect().top<window.innerHeight*.34).pop();
+    for(const a of all('#links a')){
+      if(a.hash==='#'+active?.id)a.setAttribute('aria-current','location');
+      else a.removeAttribute('aria-current');
+    }
+  }
+  on(window,'scroll',track);
+  on(window,'resize',track);
+  track();
+  return ()=>{clearInterval(clock);events.abort();};
 }
