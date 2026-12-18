@@ -10,11 +10,11 @@ const fieldBuild = null;
 const testFlight = '';
 const requestBeta = platform => 'mailto:'+contact.email+'?subject='+encodeURIComponent('NETASH_OS v4 • '+platform+' testing')+'&body='+encodeURIComponent('I would like to test NETASH_OS on '+platform+'. My device model and OS version are ');
 const captures = [
-  ['workspace','Field Sites · v4','Save readings offline, or sign in to sync private sites across phones.'],
-  ['diagnostics','Live diagnostics','Check download and upload speeds alongside latency.'],
-  ['recon','Deep Recon','Identify devices on an authorized network and inspect their advertised services.'],
-  ['tools','Networking tools','Calculate subnets, trace a route or send a Wake-on-LAN packet.'],
-  ['dashboard','Dashboard','Review the active connection and Wi-Fi signal in one place.']
+  ['diagnostics','Speed & latency','Run SPEED to measure download and upload rates. Open Details in v4 to see how much delay rises under load.'],
+  ['dashboard','Connection overview','Check Wi-Fi signal, gateway and addressing. Start PING to watch latency and packet loss as you move around the site.'],
+  ['workspace','Field Sites','Save a location with a Wi-Fi reading and notes, even offline. Find the nearest saved site and open directions in Google Maps.'],
+  ['recon','Device discovery','On a network you manage, see which devices respond and review the details they advertise.'],
+  ['tools','Field tools','Open the drawer to calculate a subnet, trace a route or revisit a previous diagnostic result.']
 ];
 const services = [
   ['Network infrastructure','I plan the physical topology, route structured cabling and organize racks and optical distribution frames (ODFs).'],
@@ -77,33 +77,47 @@ function Project(){
   return <section id="projects" className="section wrap">
     <div className="project">
       <div className="project-intro"><p className="eyebrow">01 / Selected work</p><h2>NETASH<span>_</span>OS</h2>
-      <p>I built NETASH_OS to check connection speeds, trace routes and diagnose Wi-Fi on site.</p></div>
+      <p>When a client reports slow Wi-Fi, I use NETASH_OS to check the signal, measure speed and see whether a busy connection is adding delay. I can save the reading with the site and compare it on my next visit.</p>
+      <p className="hub-copy">In v4, sign in to sync private site records between phones. You can also join the Technician Hub by listing your name and specialty.</p>
+      </div>
       <div className="screens">
+        <div className="gallery-bar">
+          <button className="prev-shot" aria-label="Previous screenshot">←</button>
+          <span aria-live="polite" className="shot-title">01 / 05 · Speed &amp; latency</span>
+          <button className="next-shot" aria-label="Next screenshot">→</button>
+        </div>
         <div className="handset">
-          {captures.map(([file,name],i)=><button key={file} className="capture" hidden={i!==0} aria-label={'Enlarge '+name}><img src={file==='workspace'?'/netash-showcase/workspace.jpg':'/netash-showcase/netash-showcase/'+file+'.webp'} alt={'NETASH_OS '+name} width="738" height="1600" loading="lazy"/></button>)}
+          {captures.map(([file,name],i)=><button key={file} className="capture" hidden={i!==0} aria-label={'Enlarge '+name}><img src={file==='workspace'?'/netash-showcase/workspace.jpg':'/netash-showcase/netash-showcase/'+file+'.webp'} alt={'NETASH_OS '+name} width="738" height="1600" loading="lazy" draggable="false"/></button>)}
         </div>
-        <div className="picker" role="group" aria-label="App screenshots">
-          {captures.map(([file,name,detail],i)=><button key={file} aria-pressed={i===0}><span>{name}</span><small>{detail}</small></button>)}
-        </div>
-        <dialog aria-label="Screenshot viewer"><button className="close" aria-label="Close screenshot">×</button><img alt=""/></dialog>
+        <button className="open-shot">⤢ &nbsp; Enlarge screenshot</button>
+        <small>Gallery includes earlier Android builds.</small>
+        <dialog aria-label="Screenshot viewer">
+          <div className="viewer-bar">
+            <button className="prev-shot" aria-label="Previous image">←</button>
+            <span className="shot-title" aria-live="polite"></span>
+            <button className="next-shot" aria-label="Next image">→</button>
+            <button className="zoom-shot" aria-pressed="false">Zoom in</button>
+            <button className="close" aria-label="Close screenshot">×</button>
+          </div>
+          <div className="shot-scroll" tabIndex="0"><img alt=""/></div>
+        </dialog>
+      </div>
+      <div className="picker" role="group" aria-label="Explore app features">
+        {captures.map(([file,name,detail],i)=><button key={file} aria-pressed={i===0}><span>{name}</span><small>{detail}</small></button>)}
       </div>
       <div className="download">
-        <div className="field-preview">
-          <p className="eyebrow">{fieldBuild?'v4 / Android field test':'v4 / Field preview'}</p>
-          <p>Save a site with its Wi-Fi reading, find the nearest saved location and sync visits between phones. Join the optional Technician Hub by name and specialty.</p>
-          <div className="field-links">
-            {fieldBuild?<a className="primary" href={fieldBuild.url}>Android v4 APK ↓</a>:<a href={requestBeta('Android')}>Request Android v4 <Arrow up/></a>}
-            {testFlight?<a href={testFlight}>Join iOS TestFlight <Arrow up/></a>:<a href={requestBeta('iPhone')}>Request iPhone access <Arrow up/></a>}
-          </div>
-          {fieldBuild&&<details><summary>Verify v4 download</summary><code>{fieldBuild.sha256}</code></details>}
-          {!testFlight&&<small>iPhone testing is planned. Email me to register interest.</small>}
+        <p className="version">{fieldBuild?'Android 7+ · v4.0.0 field beta · 69.2 MB':'Android 7+ · v3.9.10 public beta · 59.67 MB'}</p>
+        <div className="actions">
+          <a className="primary" href={fieldBuild?fieldBuild.url:release+'download/v3.9.10-beta/app-release.apk'}>{fieldBuild?'Download v4 APK':'Download v3.9.10 APK'} <span aria-hidden="true">↓</span></a>
+          <a className="plain" href={release+(fieldBuild?'tag/v4.0.0-field.1':'tag/v3.9.10-beta')}>Release details <Arrow up/></a>
         </div>
-        <p className="version">Public beta v3.9.10 · Android 7+ · 59.67 MB</p>
-        <div className="actions"><a className="primary" href={release+'download/v3.9.10-beta/app-release.apk'}>Android v3.9.10 <span aria-hidden="true">↓</span></a>
-        <a className="plain" href={release+'tag/v3.9.10-beta'}>Release details <Arrow up/></a></div>
+        <div className="field-links">
+          {!fieldBuild&&<a href={requestBeta('Android')}>Request Android v4 <Arrow up/></a>}
+          {testFlight?<a href={testFlight}>Join iOS TestFlight <Arrow up/></a>:<a href={requestBeta('iPhone')}>Email me about iPhone testing <Arrow up/></a>}
+        </div>
         <details><summary>Installation &amp; file verification</summary>
-          <p>Signed by NETASH. This is a beta release. Use it only on networks you are authorized to test. Compare the downloaded file’s SHA-256 hash with the value below before installing.</p>
-          <code>a9418c3662a3120d424dcd0302f16613234c2d137d7efc37f4044775beb941f0</code>
+          <p>Back up your data before updating. Compare the APK’s SHA-256 with the value below. Use only on networks you’re authorized to test.</p>
+          <code>{fieldBuild?fieldBuild.sha256:'a9418c3662a3120d424dcd0302f16613234c2d137d7efc37f4044775beb941f0'}</code>
           <p>Open the APK on Android. If you enable installation from your browser, turn that permission off again afterward.</p>
         </details>
         <a className="utility" href={'mailto:'+contact.email+'?subject=NETASH_OS%20field%20feedback&body=App%20version%3A%20%0APhone%20and%20OS%3A%20%0AWhat%20I%20tried%3A%20%0AWhat%20happened%3A%20%0APlease%20remove%20private%20network%20and%20site%20details.'}>Send testing feedback <Arrow up/></a><br/>
@@ -191,18 +205,66 @@ function enhance(root){
   tick();
   const clock=setInterval(tick,15000);
   const choices=all('.picker button'),images=all('.capture'),dialog=get('dialog');
+  const big=dialog.querySelector('img'),pane=get('.shot-scroll'),zoom=get('.zoom-shot');
+  let current=0;
+  function magnify(large){
+    pane.classList.toggle('magnified',large);
+    zoom.textContent=large?'Fit screen':'Zoom in';
+    zoom.setAttribute('aria-pressed',String(large));
+    pane.scrollTo(large?(pane.scrollWidth-pane.clientWidth)/2:0,0);
+  }
   function show(index){
+    current=(index+images.length)%images.length;
     choices.forEach((button,i)=>{
-      button.setAttribute('aria-pressed',String(i===index));
-      images[i].hidden=i!==index;
+      button.setAttribute('aria-pressed',String(i===current));
+      images[i].hidden=i!==current;
+    });
+    const title=choices[current].querySelector('span').textContent;
+    all('.shot-title').forEach(el=>{el.textContent=String(current+1).padStart(2,'0')+' / '+String(images.length).padStart(2,'0')+' · '+title;});
+    if(dialog.open){
+      const img=images[current].querySelector('img');
+      big.src=img.src;
+      big.alt=img.alt;
+      magnify(false);
+    }
+  }
+  function openShot(){dialog.showModal();show(current);}
+  choices.forEach((el,i)=>on(el,'click',()=>{
+    show(i);
+    if(window.matchMedia('(max-width:700px)').matches)get('.gallery-bar').scrollIntoView({block:'start'});
+  }));
+  images.forEach(el=>on(el,'click',openShot));
+  on(get('.open-shot'),'click',openShot);
+  all('.prev-shot').forEach(el=>on(el,'click',()=>show(current-1)));
+  all('.next-shot').forEach(el=>on(el,'click',()=>show(current+1)));
+  on(zoom,'click',()=>magnify(!pane.classList.contains('magnified')));
+  on(big,'click',()=>zoom.click());
+  on(dialog,'click',e=>{if(e.target===pane||e.target===dialog||e.target.closest('.close'))dialog.close();});
+  on(get('.project'),'keydown',e=>{
+    if(dialog.open&&pane.classList.contains('magnified'))return;
+    if(!e.target.closest('.screens,.picker'))return;
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      e.preventDefault();
+      show(current+(e.key==='ArrowRight'?1:-1));
+      if(e.target.closest('.picker'))choices[current].focus();
+      else if(e.target.closest('.capture'))images[current].focus();
+    }
+  });
+  for(const surface of [get('.handset'),pane]){
+    let start=null;
+    on(surface,'touchstart',e=>{start=e.touches.length===1?e.touches[0]:null;});
+    on(surface,'touchcancel',()=>{start=null;});
+    on(surface,'touchend',e=>{
+      if(!start||surface.classList.contains('magnified'))return;
+      const end=e.changedTouches[0],dx=end.clientX-start.clientX,dy=end.clientY-start.clientY;
+      start=null;
+      if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){
+        if(e.cancelable)e.preventDefault();
+        show(current+(dx<0?1:-1));
+      }
     });
   }
-  choices.forEach((el,i)=>on(el,'click',()=>show(i)));
-  images.forEach(el=>on(el,'click',()=>{
-    const img=el.querySelector('img'),big=dialog.querySelector('img');
-    big.src=img.src;big.alt=img.alt;dialog.showModal();
-  }));
-  on(dialog,'click',e=>{if(e.target===dialog||e.target.closest('.close'))dialog.close();});
+  show(0);
   const sections=all('main section[id]');
   function track(){
     const active=sections.filter(s=>s.getBoundingClientRect().top<window.innerHeight*.34).pop();
