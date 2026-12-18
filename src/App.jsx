@@ -6,7 +6,7 @@ import './App.css';
 const links = ['Projects', 'Equipment', 'Expertise', 'Experience', 'About'];
 const contact = { email:'ashilakaedwin@gmail.com', chat:'https://wa.me/254769058951', github:'https://github.com/CaLLmeeDdY' };
 const release = contact.github + '/ashilaka-portfolio-/releases/';
-const fieldBuild = null;
+const fieldBuild = {"url": "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.0.0-field.1/NETASH_OS-4.0.0-4000.apk", "sha256": "853e09a29015caca98d3c82aa2b4a7cb3c7d50183b52d4582e0479feaffdb84a"};
 const testFlight = '';
 const requestBeta = platform => 'mailto:'+contact.email+'?subject='+encodeURIComponent('NETASH_OS v4 • '+platform+' testing')+'&body='+encodeURIComponent('I would like to test NETASH_OS on '+platform+'. My device model and OS version are ');
 const captures = [
