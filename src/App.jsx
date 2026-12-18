@@ -109,11 +109,13 @@ function Project(){
         <p className="version">{fieldBuild?'Android 7+ · v4.0.0 field beta · 69.2 MB':'Android 7+ · v3.9.10 public beta · 59.67 MB'}</p>
         <div className="actions">
           <a className="primary" href={fieldBuild?fieldBuild.url:release+'download/v3.9.10-beta/app-release.apk'}>{fieldBuild?'Download v4 APK':'Download v3.9.10 APK'} <span aria-hidden="true">↓</span></a>
-          <a className="plain" href={release+(fieldBuild?'tag/v4.0.0-field.1':'tag/v3.9.10-beta')}>Release details <Arrow up/></a>
+          <a className="plain" style={{border:'1px solid currentColor', borderRadius:24, padding:'0 16px', minHeight:46}} href={testFlight || requestBeta('iPhone')}>{testFlight?'iOS · Join TestFlight':'iOS · Request beta access'} <Arrow up/></a>
         </div>
+        {!testFlight&&<p style={{fontSize:14,lineHeight:1.55,margin:'12px 0 4px'}}>iPhone testing opens later. The iOS button opens an email to {contact.email} to request an invitation.</p>}
         <div className="field-links">
           {!fieldBuild&&<a href={requestBeta('Android')}>Request Android v4 <Arrow up/></a>}
-          {testFlight?<a href={testFlight}>Join iOS TestFlight <Arrow up/></a>:<a href={requestBeta('iPhone')}>Email me about iPhone testing <Arrow up/></a>}
+          <a href={'mailto:'+contact.email+'?subject=NETASH_OS%20v4%20release%20details&body=Please%20send%20me%20the%20NETASH_OS%20v4%20release%20details.'}>Email for release details <Arrow up/></a>
+          <a href={release+(fieldBuild?'tag/v4.0.0-field.1':'tag/v3.9.10-beta')}>GitHub release notes <Arrow up/></a>
         </div>
         <details><summary>Installation &amp; file verification</summary>
           <p>Back up your data before updating. Compare the APK’s SHA-256 with the value below. Use only on networks you’re authorized to test.</p>
