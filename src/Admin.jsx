@@ -1,3 +1,5 @@
+import { Canvas, Layout, Additions, Business } from "./Builder";
+import { makeBlock, validateSite } from "./Blocks";
 import Recovery from "./Recovery";
 import React, { useState, useEffect, useRef } from "react";
 import { api, client, pathFor, photo, safe } from "./store";
@@ -6,6 +8,8 @@ import { PublicSite } from "./main";
 
 const groups = {
   Profile: "first last role location intro portrait title about more",
+  Blocks: "",
+  Payments: "",
   Appearance: "accent background font light matrix rain speed density",
   Contact: "hello invite email chat github social",
   Sections: "order serviceIntro services experience extra",
@@ -72,13 +76,15 @@ async function readImage(file) {
   )
     throw Error("Choose a JPEG, PNG or WebP under 12 MB.");
   const img = await createImageBitmap(file);
-  const scale = Math.min(1, 1440 / Math.max(img.width, img.height));
+  const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
   const c = document.createElement("canvas");
   c.width = img.width * scale;
   c.height = img.height * scale;
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   img.close();
-  return c.toDataURL("image/webp", 0.8);
+  let data = c.toDataURL("image/webp", 0.82);
+  if (data.length > 310000) data = c.toDataURL("image/webp", 0.62);
+  return data;
 }
 function Picture({ value, onChange }) {
   return (
@@ -123,6 +129,71 @@ export default function Admin({ initial }) {
   const [dirty, mark] = useState(false),
     [creating, create] = useState(false),
     [version, rev] = useState(null);
+  const [focus, focusOn] = useState("home");
+  const [past, undoStack] = useState([]),
+    [future, redoStack] = useState([]);
+  const previous = useRef({ key: "", at: 0 });
+  function patch(props) {
+    const key = Object.keys(props).join(","),
+      now = Date.now();
+    if (
+      key === "blocks" ||
+      key !== previous.current.key ||
+      now - previous.current.at > 750
+    )
+      undoStack((a) => [...a.slice(-24), d]);
+    previous.current = { key, at: now };
+    redoStack([]);
+    set((prev) => ({ ...prev, ...props }));
+    mark(true);
+    say("Unsaved changes");
+  }
+  function travel(from, pop, push) {
+    if (!from.length) return;
+    push((a) => [...a, d]);
+    set(from.at(-1));
+    pop(from.slice(0, -1));
+    mark(true);
+    say("Unsaved changes");
+    previous.current.key = "";
+  }
+  function jump(id) {
+    const panel = id.startsWith("block-")
+      ? "Blocks"
+      : {
+          home: "Profile",
+          about: "Profile",
+          projects: "App & gallery",
+          equipment: "App & gallery",
+          expertise: "Sections",
+          experience: "Sections",
+          business: "Payments",
+          contact: "Contact",
+        }[id];
+    if (panel) {
+      openPanel(panel);
+      focusOn(id);
+    }
+  }
+  function resetTrail() {
+    undoStack([]);
+    redoStack([]);
+    previous.current.key = "";
+    focusOn("home");
+  }
+  function openPanel(name) {
+    select(name);
+    focusOn(
+      {
+        Payments: "business",
+        Blocks: d.blocks?.[0] ? "block-" + d.blocks[0].id : "contact",
+        Contact: "contact",
+        Sections: "expertise",
+        "App & gallery": "projects",
+      }[name] || "home",
+    );
+    document.querySelector(".desk main")?.scrollTo(0, 0);
+  }
   const guard = useRef(false);
   async function task(fn) {
     if (guard.current) return;
@@ -139,7 +210,14 @@ export default function Admin({ initial }) {
     }
   }
   function edit(key, v) {
-    set((prev) => ({ ...prev, [key]: v }));
+    patch({ [key]: v });
+    if (["title", "about", "more"].includes(key)) focusOn("about");
+    else if (key === "equipment") focusOn("equipment");
+    else if (key === "experience") focusOn("experience");
+    else if (key === "services") focusOn("expertise");
+    else if (tab === "Profile") focusOn("home");
+    else if (tab === "Contact") focusOn("contact");
+    else if (tab === "App & gallery") focusOn("projects");
     mark(true);
     say("Unsaved changes");
   }
@@ -162,6 +240,7 @@ export default function Admin({ initial }) {
     ]);
     const body = draft[0]?.body || live[0]?.body;
     if (!body && s !== "netash") throw Error("No saved site found");
+    resetTrail();
     choose(s);
     rev(draft[0]?.rev || null);
     set(s === "netash" ? { ...original, ...body } : body);
@@ -249,7 +328,13 @@ export default function Admin({ initial }) {
           <button onClick={() => show(false)}>← Edit draft</button> Preview ·{" "}
           {slug}
         </div>
-        <PublicSite data={d} slug={slug} />
+        <PublicSite
+          data={d}
+          slug={slug}
+          previewPage={
+            d.blocks?.find((b) => "block-" + b.id === focus)?.page || ""
+          }
+        />
       </>
     );
   async function save() {
@@ -272,6 +357,8 @@ export default function Admin({ initial }) {
     say("Private draft saved");
   }
   function publish() {
+    const error = validateSite(d);
+    if (error) throw Error(error);
     if (!d.first.trim() || !d.email.match(/^[^@\s]+@[^@\s]+\.[^@\s]+$/))
       throw Error("Enter a name and a valid contact email.");
     if (
@@ -453,6 +540,20 @@ export default function Admin({ initial }) {
         <strong>
           NETASH <span>/</span> Studio
         </strong>
+        <div className="trail">
+          <button
+            disabled={busy || !past.length}
+            onClick={() => travel(past, undoStack, redoStack)}
+          >
+            Undo
+          </button>
+          <button
+            disabled={busy || !future.length}
+            onClick={() => travel(future, redoStack, undoStack)}
+          >
+            Redo
+          </button>
+        </div>
         <button
           disabled={busy}
           onClick={() => {
@@ -463,183 +564,207 @@ export default function Admin({ initial }) {
         </button>
       </div>
       <div className="frame">
-        <aside>
-          <select
-            aria-label="Site"
-            disabled={busy}
-            value={slug}
-            onChange={(e) => {
-              if (leave()) task(() => load(token, e.target.value));
-            }}
-          >
-            {[...new Set(["netash", ...sites, slug])].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-          <button disabled={busy} onClick={() => create(!creating)}>
-            + Client site
-          </button>
-          {creating && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const f = new FormData(e.currentTarget),
-                  s = f.get("slug");
-                if (s === "netash" || sites.includes(s))
-                  return say("Address taken");
-                if (!leave()) return;
-                choose(s);
-                rev(null);
-                set(client(f.get("kind")));
-                mark(true);
-                versions([]);
-                select("Profile");
-                create(false);
-                say("Private until published");
+        <div className="sidebar">
+          <aside>
+            <select
+              aria-label="Site"
+              disabled={busy}
+              value={slug}
+              onChange={(e) => {
+                if (leave()) task(() => load(token, e.target.value));
               }}
             >
-              <label>
-                /sites/
-                <input
-                  required
-                  name="slug"
-                  placeholder="lake-hotel"
-                  pattern="[a-z0-9][a-z0-9\-]{1,48}"
-                />
-              </label>
-              <select name="kind">
-                <option>Hotel</option>
-                <option>Marketing</option>
-                <option>Business</option>
-              </select>
-              <button disabled={busy}>Create draft</button>
-            </form>
-          )}
-          <nav>
-            {[...Object.keys(groups), "History"]
-              .filter((x) => slug === "netash" || x !== "App & gallery")
-              .map((x) => (
-                <button
-                  key={x}
-                  aria-current={tab === x}
-                  onClick={() => select(x)}
-                >
-                  {x}
-                </button>
+              {[...new Set(["netash", ...sites, slug])].map((s) => (
+                <option key={s}>{s}</option>
               ))}
-          </nav>
-          <a target="_blank" rel="noreferrer" href={pathFor(slug)}>
-            Open public page ↗
-          </a>
-        </aside>
-        <main>
-          <div
-            className="mini"
-            style={{
-              background: d.background,
-              color: d.accent,
-              fontFamily: d.font === "System" ? undefined : d.font,
-            }}
-          >
-            <div>
-              <small>{d.role}</small>
-              <h2>
-                {d.first} {d.last}
-              </h2>
-            </div>
-            {photo(d.portrait) && <img src={photo(d.portrait)} alt="" />}
-          </div>
-          <h1>{tab}</h1>
-          {tab === "Search" && (
-            <p>
-              Changes the browser title and description after loading. Social
-              previews use the deployed HTML.
-            </p>
-          )}
-          <fieldset disabled={busy}>
-            {groups[tab]?.split(" ").map(field)}
-          </fieldset>
-          {tab === "History" && (
-            <>
-              <p>
-                Restore a published version into the editor, then preview and
-                publish to roll back.
-              </p>
-              <button
-                onClick={() => {
-                  const a = document.createElement("a");
-                  a.download = slug + ".json";
-                  a.href = URL.createObjectURL(
-                    new Blob([JSON.stringify(d, null, 2)]),
-                  );
-                  a.click();
-                  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+            </select>
+            <button disabled={busy} onClick={() => create(!creating)}>
+              + Client site
+            </button>
+            {creating && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const f = new FormData(e.currentTarget),
+                    s = f.get("slug");
+                  if (s === "netash" || sites.includes(s))
+                    return say("Address taken");
+                  if (!leave()) return;
+                  resetTrail();
+                  choose(s);
+                  rev(null);
+                  const kind = f.get("kind");
+                  const draft = client(kind);
+                  draft.layout =
+                    {
+                      Hotel: "Banner",
+                      Portfolio: "Centred",
+                      Marketing: "Reverse",
+                      Restaurant: "Banner",
+                    }[kind] || "Classic";
+                  draft.blocks = [
+                    makeBlock(
+                      {
+                        Hotel: "Rooms",
+                        Marketplace: "Shop",
+                        Restaurant: "Menu",
+                        Portfolio: "Gallery",
+                      }[kind] || "Feature",
+                    ),
+                  ];
+                  set(draft);
+                  mark(true);
+                  versions([]);
+                  select("Profile");
+                  create(false);
+                  say("Private until published");
                 }}
               >
-                Export draft
-              </button>
-              {slug === "netash" && (
+                <label>
+                  /sites/
+                  <input
+                    required
+                    name="slug"
+                    placeholder="lake-hotel"
+                    pattern="[a-z0-9][a-z0-9\-]{1,48}"
+                  />
+                </label>
+                <select name="kind">
+                  <option>Hotel</option>
+                  <option>Portfolio</option>
+                  <option>Marketplace</option>
+                  <option>Restaurant</option>
+                  <option>Marketing</option>
+                  <option>Business</option>
+                </select>
+                <button disabled={busy}>Create draft</button>
+              </form>
+            )}
+            <nav>
+              {[...Object.keys(groups), "History"]
+                .filter((x) => slug === "netash" || x !== "App & gallery")
+                .map((x) => (
+                  <button
+                    key={x}
+                    aria-current={tab === x}
+                    onClick={() => openPanel(x)}
+                  >
+                    {x}
+                  </button>
+                ))}
+            </nav>
+            <a target="_blank" rel="noreferrer" href={pathFor(slug)}>
+              Open public page ↗
+            </a>
+          </aside>
+          <main>
+            <h1>{tab}</h1>
+            {tab === "Search" && (
+              <p>
+                Changes the browser title and description after loading. Social
+                previews use the deployed HTML.
+              </p>
+            )}
+            <fieldset disabled={busy}>
+              {tab === "Appearance" && <Layout d={d} patch={patch} />}
+              {tab === "Blocks" && (
+                <Additions
+                  key={slug}
+                  current={focus}
+                  {...{ d, patch, focus: focusOn, Picture, readImage }}
+                />
+              )}
+              {tab === "Payments" && <Business {...{ d, patch, token }} />}
+              {groups[tab] && groups[tab].split(" ").map(field)}
+            </fieldset>
+            {tab === "History" && (
+              <>
+                <p>
+                  Restore a published version into the editor, then preview and
+                  publish to roll back.
+                </p>
                 <button
                   onClick={() => {
-                    if (leave()) {
-                      set(original);
-                      mark(true);
-                      say("Original design loaded");
-                    }
+                    const a = document.createElement("a");
+                    a.download = slug + ".json";
+                    a.href = URL.createObjectURL(
+                      new Blob([JSON.stringify(d, null, 2)]),
+                    );
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
                   }}
                 >
-                  Load original
+                  Export draft
                 </button>
-              )}
-              {history.map((h) => (
-                <div key={h.rev} className="line">
-                  {new Date(h.saved).toLocaleString()}
+                {slug === "netash" && (
+                  <button
+                    onClick={() => {
+                      if (leave()) {
+                        patch(original);
+                        set(original);
+                        mark(true);
+                        say("Original design loaded");
+                      }
+                    }}
+                  >
+                    Load original
+                  </button>
+                )}
+                {history.map((h) => (
+                  <div key={h.rev} className="line">
+                    {new Date(h.saved).toLocaleString()}
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        if (leave())
+                          task(async () => {
+                            set(
+                              (await api("history?rev=eq." + h.rev, token))[0]
+                                .body,
+                            );
+                            mark(true);
+                            say("Version loaded for review");
+                          });
+                      }}
+                    >
+                      Restore
+                    </button>
+                  </div>
+                ))}
+                {history.length > 0 && (
                   <button
                     disabled={busy}
                     onClick={() => {
-                      if (leave())
+                      if (
+                        confirm(
+                          "Remove publication? The root site falls back to the original portfolio.",
+                        )
+                      )
                         task(async () => {
-                          set(
-                            (await api("history?rev=eq." + h.rev, token))[0]
-                              .body,
+                          await api(
+                            "live?slug=eq." + slug,
+                            token,
+                            undefined,
+                            "DELETE",
                           );
-                          mark(true);
-                          say("Version loaded for review");
+                          say("Publication removed");
                         });
                     }}
                   >
-                    Restore
+                    Unpublish
                   </button>
-                </div>
-              ))}
-              {history.length > 0 && (
-                <button
-                  disabled={busy}
-                  onClick={() => {
-                    if (
-                      confirm(
-                        "Remove publication? The root site falls back to the original portfolio.",
-                      )
-                    )
-                      task(async () => {
-                        await api(
-                          "live?slug=eq." + slug,
-                          token,
-                          undefined,
-                          "DELETE",
-                        );
-                        say("Publication removed");
-                      });
-                  }}
-                >
-                  Unpublish
-                </button>
-              )}
-            </>
-          )}
-        </main>
+                )}
+              </>
+            )}
+          </main>
+        </div>
+        <Canvas {...{ d, slug, focus, tab, jump }} />
       </div>
       <div className="dock">
+        <small className="meter">
+          {Math.ceil(new Blob([JSON.stringify(d)]).size / 23500)}% of page
+          storage
+        </small>
         <small role="status">{busy ? "Working…" : msg}</small>
         <button disabled={busy} onClick={() => show(true)}>
           Preview

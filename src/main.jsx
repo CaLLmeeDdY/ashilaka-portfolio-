@@ -1,3 +1,5 @@
+import { Blocks, PageLinks } from "./Blocks";
+import "./builder.css";
 import React, { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
@@ -5,40 +7,73 @@ import App from "./App";
 import { api, safe, photo } from "./store";
 import "./studio.css";
 const Admin = lazy(() => import("./Admin"));
-export function PublicSite({ data: d, slug }) {
-  if (slug === "netash") return <App data={d} />;
+export function PublicSite({ data: d, slug, previewPage }) {
+  const page =
+    previewPage ??
+    path.match(/^\/(?:pages|sites\/[a-z0-9-]+)\/([a-z0-9-]+)$/)?.[1];
+  const base = slug === "netash" ? "/pages" : "/sites/" + slug;
+  if (slug === "netash" && !page) return <App data={d} />;
+  const visible = page
+    ? (d.blocks || []).filter((b) => !b.hidden && b.page === page)
+    : [];
+  if (page && !visible.length)
+    return (
+      <p>
+        This page is unavailable.{" "}
+        <a href={slug === "netash" ? "/" : base}>Home</a>
+      </p>
+    );
+
   return (
     <div
-      className="client"
+      className={"client layout-" + (d.layout || "Classic")}
       style={{
         background: d.background,
+        "--curve": (d.radius ?? 16) + "px",
+        "--gap": (d.gap ?? 60) + "px",
+        "--accent": d.accent,
         "--tone": d.accent,
         fontFamily: d.font === "System" ? undefined : d.font,
       }}
     >
       <nav>
-        <strong>{d.first}</strong>
+        <strong>
+          {page ? (
+            <a data-page="" href={slug === "netash" ? "/" : base}>
+              ← {d.first}
+            </a>
+          ) : (
+            d.first
+          )}
+        </strong>
         <a href="#contact">{d.hello} ↗</a>
       </nav>
-      <section>
-        <div>
-          <b>
-            {d.location} / {d.role}
-          </b>
-          <h1>{d.first}</h1>
-          <p>{d.intro}</p>
-        </div>
-        {photo(d.portrait) && <img src={photo(d.portrait)} alt={d.first} />}
-      </section>
-      {d.about && <p>{d.about}</p>}
-      {[...d.services, ...d.extra].map(([title, copy, url, img], i) => (
-        <article key={i}>
-          <h2>{title}</h2>
-          <p>{copy}</p>
-          {photo(img) && <img src={photo(img)} alt="" />}
-          {safe(url) && <a href={safe(url)}>Learn more ↗</a>}
-        </article>
-      ))}
+      <PageLinks d={d} base={base} />
+      {!page && (
+        <>
+          <section id="home" className="client-hero">
+            <div>
+              <b>
+                {d.location} / {d.role}
+              </b>
+              <h1>{d.first}</h1>
+              <p>{d.intro}</p>
+            </div>
+            {photo(d.portrait) && <img src={photo(d.portrait)} alt={d.first} />}
+          </section>
+          {d.about && <p id="about">{d.about}</p>}
+          <div id="expertise" />
+          {[...d.services, ...d.extra].map(([title, copy, url, img], i) => (
+            <article key={i}>
+              <h2>{title}</h2>
+              <p>{copy}</p>
+              {photo(img) && <img src={photo(img)} alt="" />}
+              {safe(url) && <a href={safe(url)}>Learn more ↗</a>}
+            </article>
+          ))}
+        </>
+      )}
+      <Blocks d={page ? { ...d, blocks: visible } : d} all={!!page} />
       <footer id="contact">
         <h2>{d.hello}</h2>
         {d.email && <a href={"mailto:" + d.email}>{d.email}</a>}
@@ -54,8 +89,13 @@ export function PublicSite({ data: d, slug }) {
 }
 const root = createRoot(document.getElementById("root"));
 const path = location.pathname.replace(/\/$/, "");
-const slug = path.match(/^\/sites\/([a-z0-9-]{2,49})$/)?.[1] || "netash";
-if (path === "/admin" || path.startsWith("/sites/")) {
+const slug =
+  path.match(/^\/sites\/([a-z0-9-]{2,49})(?:\/[a-z0-9-]+)?$/)?.[1] || "netash";
+if (
+  path === "/admin" ||
+  path.startsWith("/sites/") ||
+  path.startsWith("/pages/")
+) {
   document.querySelector('script[type="application/ld+json"]')?.remove();
   document
     .querySelectorAll('[property^="og:"],[name^="twitter:"]')
@@ -64,7 +104,22 @@ if (path === "/admin" || path.startsWith("/sites/")) {
   document.title = path === "/admin" ? "NETASH Studio" : "Portfolio";
   document.querySelector("meta[name=description]").content = "";
 }
-if (path === "/admin") {
+if (path === "" && location.search === "?studioCanvas=1" && parent !== window) {
+  let revision = 0;
+  import("./Builder").then(({ startCanvas }) => {
+    startCanvas((data, slug, previewPage) =>
+      root.render(
+        <PublicSite
+          previewPage={previewPage}
+          data={data}
+          slug={slug}
+          key={++revision}
+        />,
+      ),
+    );
+    parent.postMessage({ type: "studio-ready" }, location.origin);
+  });
+} else if (path === "/admin") {
   const params = new URLSearchParams(location.hash.slice(1));
   const recovery =
     params.get("type") === "recovery" ||
@@ -83,7 +138,7 @@ if (path === "/admin") {
     </Suspense>,
   );
 } else {
-  if (slug === "netash") root.render(<App />);
+  if (slug === "netash" && !path.startsWith("/pages/")) root.render(<App />);
   else root.render("Loading…");
   api("live?select=body&slug=eq." + slug)
     .then((rows) => {
@@ -93,11 +148,11 @@ if (path === "/admin") {
         document.querySelector("meta[name=description]").content =
           d.description || d.intro;
         root.render(<PublicSite slug={slug} data={d} />);
-      } else if (slug !== "netash")
+      } else if (slug !== "netash" || path.startsWith("/pages/"))
         root.render("This site has not been published.");
     })
     .catch(() => {
-      if (slug !== "netash")
+      if (slug !== "netash" || path.startsWith("/pages/"))
         root.render("Unable to load this site. Please refresh.");
     });
 }

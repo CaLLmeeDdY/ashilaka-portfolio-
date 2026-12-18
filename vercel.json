@@ -7,6 +7,14 @@
     {
       "source": "/sites/:slug",
       "destination": "/index.html"
+    },
+    {
+      "source": "/sites/:slug/:page",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/pages/:page",
+      "destination": "/index.html"
     }
   ],
   "headers": [

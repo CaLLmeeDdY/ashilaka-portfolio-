@@ -40,6 +40,27 @@ export async function api(path, token, body, method = body ? "POST" : "GET") {
 export const pathFor = (s) => (s === "netash" ? "/" : "/sites/" + s);
 export function client(kind) {
   const [first, role, intro, service, accent] = {
+    Portfolio: [
+      "Your name",
+      "Portfolio",
+      "Introduce yourself and your work.",
+      "Selected work",
+      "#86def1",
+    ],
+    Marketplace: [
+      "Your shop",
+      "Marketplace",
+      "Discover products from our sellers.",
+      "How to order",
+      "#ffbe8b",
+    ],
+    Restaurant: [
+      "Your restaurant",
+      "Dining",
+      "Share your menu and where to find you.",
+      "Reservations",
+      "#ffd584",
+    ],
     Hotel: [
       "Your hotel",
       "Stay with us",

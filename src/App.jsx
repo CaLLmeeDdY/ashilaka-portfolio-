@@ -1,3 +1,4 @@
+import { Blocks, PageLinks } from "./Blocks";
 import { useEffect, useRef } from "react";
 import MatrixBackground from "./MatrixBackground";
 import EquipmentLab from "./EquipmentLab";
@@ -437,9 +438,11 @@ export default function App({ data = original }) {
   return (
     <div
       ref={ref}
-      className="portfolio dark"
+      className={"portfolio dark layout-" + (d.layout || "Classic")}
       style={{
         "--custom": d.accent,
+        "--curve": (d.radius ?? 16) + "px",
+        "--gap": d.gap ? d.gap + "px" : undefined,
         "--base": d.background,
         fontFamily: d.font === "System" ? undefined : d.font,
       }}
@@ -450,6 +453,7 @@ export default function App({ data = original }) {
       {d.matrix && <MatrixBackground settings={d} />}
       <Header />
       <main>
+        <PageLinks d={d} base="/pages" />
         <Hero />
         {d.order.map((k) => (
           <div key={k} hidden={!visible(k)} style={{ display: "contents" }}>
@@ -484,6 +488,7 @@ export default function App({ data = original }) {
             </div>
           </section>
         ))}
+        <Blocks d={d} />
         <Contact />
       </main>
       <footer className="wrap">
@@ -543,8 +548,8 @@ function enhance(root, light) {
   }
   try {
     setMode(
-      (localStorage.getItem("netash-theme") ?? (light ? "light" : "dark")) !==
-        "light",
+      ((window === parent ? localStorage.getItem("netash-theme") : null) ??
+        (light ? "light" : "dark")) !== "light",
     );
   } catch {
     /* use default theme */
@@ -552,10 +557,11 @@ function enhance(root, light) {
   on(theme, "click", () => {
     setMode(!root.classList.contains("dark"));
     try {
-      localStorage.setItem(
-        "netash-theme",
-        root.classList.contains("dark") ? "dark" : "light",
-      );
+      if (window === parent)
+        localStorage.setItem(
+          "netash-theme",
+          root.classList.contains("dark") ? "dark" : "light",
+        );
     } catch {
       /* private browsing */
     }
