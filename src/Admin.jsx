@@ -1,3 +1,4 @@
+import Recovery from "./Recovery";
 import React, { useState, useEffect, useRef } from "react";
 import { api, client, pathFor, photo, safe } from "./store";
 import { original } from "./data";
@@ -107,7 +108,9 @@ function Picture({ value, onChange }) {
     </div>
   );
 }
-export default function Admin() {
+export default function Admin({ initial }) {
+  const [recovery, recover] = useState(initial);
+
   const [token, login] = useState(""),
     [msg, say] = useState(""),
     [busy, lock] = useState(false),
@@ -184,6 +187,17 @@ export default function Admin() {
       login(t);
     });
   }
+  if (recovery)
+    return (
+      <Recovery
+        initial={recovery}
+        email={recovery.email || ""}
+        back={() => {
+          recover(null);
+          say("");
+        }}
+      />
+    );
   if (!token)
     return (
       <main className="st gate">
@@ -214,6 +228,16 @@ export default function Admin() {
             {busy ? "Checking…" : "Sign in   ↗"}
           </button>
           <p role="status">{msg}</p>
+          <button
+            type="button"
+            style={{ marginBottom: 20, color: "var(--te)" }}
+            disabled={busy}
+            onClick={(e) =>
+              recover({ email: e.currentTarget.form.elements.email.value })
+            }
+          >
+            Forgot password?
+          </button>
           <a href="/">← Portfolio</a>
         </form>
       </main>

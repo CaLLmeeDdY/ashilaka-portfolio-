@@ -65,13 +65,21 @@ if (path === "/admin" || path.startsWith("/sites/")) {
   document.querySelector("meta[name=description]").content = "";
 }
 if (path === "/admin") {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const recovery =
+    params.get("type") === "recovery" ||
+    params.has("error") ||
+    params.has("error_code");
+  const token = params.get("type") === "recovery" && params.get("access_token");
+  if (recovery || params.has("access_token"))
+    window.history.replaceState(null, "", "/admin");
   const m = document.createElement("meta");
   m.name = "robots";
   m.content = "noindex";
   document.head.append(m);
   root.render(
     <Suspense fallback="Opening Studio…">
-      <Admin />
+      <Admin initial={recovery ? { token, error: !token } : null} />
     </Suspense>,
   );
 } else {
