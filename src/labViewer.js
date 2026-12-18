@@ -373,7 +373,7 @@ function renderer(canvas) {
   };
 }
 
-export function mountLab(root) {
+export function mountLab(root,items) {
   root.innerHTML=`<p class="eyebrow">02 / Hardware Lab</p>
     <h2>Explore the hardware<span>.</span></h2>
     <div class="nx-launch"><div class="nx-select" role="group" aria-label="Hardware">${equipment.map(([name])=>'<button type="button">'+name+'</button>').join('')}</div>
@@ -395,7 +395,7 @@ export function mountLab(root) {
   function reset(){yaw=[-28,-23,-38,-32][active];pitch=[20,22,12,23][active];zoom=1;lastTap=null;fingers.clear();request();}
   function select(i){
     active=i;reset();
-    const [,title,copy,a,b]=equipment[i];
+    const [,title,copy,a,b]=(items||equipment)[i];
     tabs.forEach((t,j)=>t.setAttribute('aria-pressed',String(i===j)));
     get('.nx-notes span').textContent='0'+(i+1)+'  /  04';
     get('.nx-notes h3').textContent=title;
@@ -476,3 +476,4 @@ export function mountLab(root) {
   visible.observe(root);
   return ()=>{visible.disconnect();resize.disconnect();cancelAnimationFrame(frame);engine?.dispose();root.replaceChildren();};
 }
+

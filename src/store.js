@@ -1,0 +1,85 @@
+const host = "https://qdkeqkzwsegqyoogeenp.supabase.co";
+const apikey = "sb_publishable_iyqew8nnSUIOez0sEY78pw_BnEpN671";
+export const safe = (s) => (/^https:\/\/[^/\s]/i.test(s || "") ? s : "");
+export const photo = (s) =>
+  safe(s) ||
+  (/^data:image\/(webp|png|jpeg);base64,|^\/[a-zA-Z0-9_-]/.test(s || "")
+    ? s
+    : "");
+export async function api(path, token, body, method = body ? "POST" : "GET") {
+  const r = await fetch(
+    host + (path.startsWith("/") ? path : "/rest/v1/studio_" + path),
+    {
+      method,
+      signal: AbortSignal.timeout(16000),
+      headers: {
+        apikey,
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+        "Content-Type": "application/json",
+        Prefer: path.includes("on_conflict")
+          ? "return=representation,resolution=merge-duplicates"
+          : "return=representation",
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    },
+  );
+  if (!r.ok)
+    throw Error(
+      r.status === 401
+        ? "Session expired or invalid login. Sign in again."
+        : r.status === 403
+          ? "Owner access required."
+          : r.status === 429
+            ? "Please wait before trying again."
+            : "Request failed (" +
+              r.status +
+              "). Check your connection and account.",
+    );
+  return r.status === 204 ? null : r.json();
+}
+export const pathFor = (s) => (s === "netash" ? "/" : "/sites/" + s);
+export function client(kind) {
+  const [first, role, intro, service, accent] = {
+    Hotel: [
+      "Your hotel",
+      "Stay with us",
+      "Introduce your location and what makes your rooms special.",
+      "Rooms & rates",
+      "#f5c88b",
+    ],
+    Marketing: [
+      "Your agency",
+      "Creative studio",
+      "Show the audience you help and the results you deliver.",
+      "Campaign strategy",
+      "#e7bbff",
+    ],
+    Business: [
+      "Your business",
+      "Local services",
+      "Describe your offer and how customers can book.",
+      "Our services",
+      "#67edcb",
+    ],
+  }[kind];
+  return {
+    kind,
+    first,
+    role,
+    intro,
+    accent,
+    location: "Kenya",
+    services: [[service, "Add details, availability and pricing."]],
+    email: "",
+    chat: "",
+    portrait: "",
+    extra: [],
+    social: [],
+    about: "",
+    hello: "Get in touch",
+    background: "#0b151d",
+    font: "System",
+    seo: "",
+    description: "",
+  };
+}

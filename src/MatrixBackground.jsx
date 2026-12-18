@@ -1,23 +1,23 @@
 import { useEffect, useRef } from 'react';
 
-export default function MatrixBackground(){
+export default function MatrixBackground({settings}){
   const ref=useRef(null);
-  useEffect(()=>startMatrix(ref.current),[]);
+  useEffect(()=>startMatrix(ref.current,settings),[settings]);
   return <canvas ref={ref} className="matrix-background" aria-hidden="true"/>;
 }
 
-function startMatrix(canvas){
+function startMatrix(canvas,settings){
   const ctx=canvas.getContext('2d');
   if(!ctx)return;
   const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
   let timer,width,height,columns=[];
-  const spacing=19;
+  const spacing=Number(settings.density)||19;
   const bit=()=>Math.random()<.5?'0':'1';
   function paint(advance){
     ctx.clearRect(0,0,width,height);
     for(const rain of columns){
       if(advance){
-        rain.row+=rain.speed;
+        rain.row+=rain.speed*settings.speed;
         if(Math.floor(rain.row)!==rain.last){
           rain.bits.pop();
           rain.bits.unshift(bit());
@@ -29,7 +29,7 @@ function startMatrix(canvas){
       for(let j=0;j<rain.bits.length;j++){
         const y=(row-j)*spacing;
         if(y<0||y>height+spacing)continue;
-        ctx.fillStyle=j===0?'#baffff':'#00e5ff';
+        ctx.fillStyle=j===0?'#baffff':settings.rain;
         ctx.globalAlpha=rain.intensity*(1-j/rain.bits.length)**1.65;
         ctx.fillText(rain.bits[j],rain.x,y);
       }
@@ -68,3 +68,4 @@ function startMatrix(canvas){
     motion.removeEventListener('change',sync);
   };
 }
+

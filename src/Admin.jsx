@@ -1,0 +1,632 @@
+import React, { useState, useEffect, useRef } from "react";
+import { api, client, pathFor, photo, safe } from "./store";
+import { original } from "./data";
+import { PublicSite } from "./main";
+
+const groups = {
+  Profile: "first last role location intro portrait title about more",
+  Appearance: "accent background font light matrix rain speed density",
+  Contact: "hello invite email chat github social",
+  Sections: "order serviceIntro services experience extra",
+  "App & gallery":
+    "work hub version button url notes sha256 testFlight captures equipment",
+  Search: "seo description",
+};
+const names = {
+  first: "Name / first line",
+  last: "Second line",
+  role: "Headline",
+  location: "Location",
+  intro: "Introduction",
+  portrait: "Portrait or cover",
+  title: "About heading",
+  about: "Biography",
+  more: "Second paragraph",
+  hello: "Contact heading",
+  invite: "Invitation",
+  chat: "WhatsApp URL • https://wa.me/…",
+  github: "GitHub URL",
+  social: "Social links",
+  version: "Android version and size",
+  button: "Download label",
+  url: "APK download URL",
+  notes: "Release notes URL",
+  sha256: "APK SHA-256",
+  testFlight: "TestFlight URL (optional)",
+  seo: "Page title",
+  description: "Search description",
+  light: "Start in light mode",
+  matrix: "Show Matrix animation in dark mode",
+  rain: "Matrix colour",
+  density: "Column spacing",
+  speed: "Rain speed",
+  work: "App description",
+  hub: "Technician Hub description",
+  extra: "Additional projects",
+  serviceIntro: "Services introduction",
+  captures: "Screenshot gallery",
+  equipment: "Hardware descriptions",
+};
+const labels = {
+  services: ["Service", "Details"],
+  social: ["Label", "URL"],
+  experience: ["Title", "Summary"],
+  extra: ["Title", "Description", "Link", "Image"],
+  captures: ["", "Name", "Description"],
+  equipment: ["", "Title", "Description", "Specification", "Feature"],
+};
+const rich = "intro about more invite work hub description serviceIntro".split(
+  " ",
+);
+const move = (a, i, n) => {
+  const b = a.slice();
+  b.splice(n, 0, ...b.splice(i, 1));
+  return b;
+};
+async function readImage(file) {
+  if (
+    !file ||
+    !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+    file.size > 12000000
+  )
+    throw Error("Choose a JPEG, PNG or WebP under 12 MB.");
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 1440 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = img.width * scale;
+  c.height = img.height * scale;
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  img.close();
+  return c.toDataURL("image/webp", 0.8);
+}
+function Picture({ value, onChange }) {
+  return (
+    <div className="picture">
+      {photo(value) && <img src={photo(value)} alt="Current selection" />}
+      <input
+        aria-label="Select image"
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        onChange={async (e) => {
+          try {
+            onChange(await readImage(e.target.files[0]));
+          } catch (err) {
+            alert(err.message);
+          }
+        }}
+      />
+      <input
+        aria-label="Image URL"
+        placeholder={
+          value?.startsWith("data:") ? "Uploaded photo" : "https://…"
+        }
+        value={value?.startsWith("data:") ? "" : value || ""}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {value && <button onClick={() => onChange("")}>Clear image</button>}
+    </div>
+  );
+}
+export default function Admin() {
+  const [token, login] = useState(""),
+    [msg, say] = useState(""),
+    [busy, lock] = useState(false),
+    [preview, show] = useState(false);
+  const [slug, choose] = useState("netash"),
+    [d, set] = useState(original),
+    [tab, select] = useState("Profile"),
+    [sites, list] = useState([]),
+    [history, versions] = useState([]);
+  const [dirty, mark] = useState(false),
+    [creating, create] = useState(false),
+    [version, rev] = useState(null);
+  const guard = useRef(false);
+  async function task(fn) {
+    if (guard.current) return;
+    guard.current = true;
+    lock(true);
+    say("");
+    try {
+      await fn();
+    } catch (e) {
+      say(e.message);
+    } finally {
+      guard.current = false;
+      lock(false);
+    }
+  }
+  function edit(key, v) {
+    set((prev) => ({ ...prev, [key]: v }));
+    mark(true);
+    say("Unsaved changes");
+  }
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  const rows = (t, s) =>
+    api("history?select=rev,saved&slug=eq." + s + "&order=saved.desc", t);
+  async function load(t, s) {
+    const [draft, h, live] = await Promise.all([
+      api("drafts?slug=eq." + s, t),
+      rows(t, s),
+      api("live?slug=eq." + s, t),
+    ]);
+    const body = draft[0]?.body || live[0]?.body;
+    if (!body && s !== "netash") throw Error("No saved site found");
+    choose(s);
+    rev(draft[0]?.rev || null);
+    set(s === "netash" ? { ...original, ...body } : body);
+    versions(h);
+    mark(false);
+    select("Profile");
+    create(false);
+    say(draft.length ? "Draft loaded" : "Ready to edit");
+  }
+  async function sign(e) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    await task(async () => {
+      const { access_token: t } = await api(
+        "/auth/v1/token?grant_type=password",
+        null,
+        Object.fromEntries(form),
+      );
+      if (!(await api("access?select=account", t)).length)
+        throw Error("This account has no Studio access.");
+      list((await api("drafts?select=slug&order=slug", t)).map((x) => x.slug));
+      await load(t, "netash");
+      login(t);
+    });
+  }
+  if (!token)
+    return (
+      <main className="st gate">
+        <form onSubmit={sign}>
+          <div className="stamp">
+            N<span> / </span> NETASH
+          </div>
+          <h1>
+            Studio<span>.</span>
+          </h1>
+          <p>
+            Sign in with your authorised NETASH account to manage your sites.
+          </p>
+          <label>
+            Email
+            <input type="email" required autoComplete="username" name="email" />
+          </label>
+          <label>
+            Password
+            <input
+              type="password"
+              autoComplete="current-password"
+              required
+              name="password"
+            />
+          </label>
+          <button disabled={busy} className="go">
+            {busy ? "Checking…" : "Sign in   ↗"}
+          </button>
+          <p role="status">{msg}</p>
+          <a href="/">← Portfolio</a>
+        </form>
+      </main>
+    );
+  if (preview)
+    return (
+      <>
+        <div className="st ribbon">
+          <button onClick={() => show(false)}>← Edit draft</button> Preview ·{" "}
+          {slug}
+        </div>
+        <PublicSite data={d} slug={slug} />
+      </>
+    );
+  async function save() {
+    if (new Blob([JSON.stringify(d)]).size > 2350000)
+      throw Error(
+        "Draft exceeds 2.35 MB. Use smaller images or HTTPS image URLs.",
+      );
+    const fresh = crypto.randomUUID();
+    const saved = await api(
+      "drafts" + (version ? "?slug=eq." + slug + "&rev=eq." + version : ""),
+      token,
+      { slug, body: d, rev: fresh },
+      version ? "PATCH" : "POST",
+    );
+    if (!saved.length)
+      throw Error("Edited elsewhere. Export your copy before reloading.");
+    rev(fresh);
+    mark(false);
+    list([...new Set([...sites, slug])]);
+    say("Private draft saved");
+  }
+  function publish() {
+    if (!d.first.trim() || !d.email.match(/^[^@\s]+@[^@\s]+\.[^@\s]+$/))
+      throw Error("Enter a name and a valid contact email.");
+    if (
+      [
+        d.chat,
+        d.github,
+        d.testFlight,
+        d.notes,
+        d.url,
+        ...d.social.map((x) => x[1]),
+        ...d.extra.map((x) => x[2]),
+      ].some((x) => x && !safe(x))
+    )
+      throw Error("Use full HTTPS links.");
+    if (
+      slug === "netash" &&
+      (!safe(d.url) || !/^([a-f0-9]{64})$/i.test(d.sha256))
+    )
+      throw Error("Check APK link and SHA-256.");
+    if (!confirm("Publish changes publicly at " + pathFor(slug) + "?")) return;
+    return (async () => {
+      await save();
+      await api("live?on_conflict=slug", token, {
+        slug,
+        body: d,
+        rev: crypto.randomUUID(),
+      });
+      say("Published at " + pathFor(slug));
+      versions(await rows(token, slug));
+    })();
+  }
+  const leave = () => !dirty || confirm("Discard unsaved edits?");
+  const controls = (arr, i, update, remove = true) => (
+    <div className="tools">
+      <button disabled={!i} onClick={() => update(move(arr, i, i - 1))}>
+        ↑ Up
+      </button>
+      <button
+        disabled={i === arr.length - 1}
+        onClick={() => update(move(arr, i, i + 1))}
+      >
+        ↓ Down
+      </button>
+      {remove && (
+        <button onClick={() => update(arr.filter((_, j) => j !== i))}>
+          Remove
+        </button>
+      )}
+    </div>
+  );
+  function field(k) {
+    const v = d[k];
+    if (v === undefined) return null;
+    const title = names[k] || k[0].toUpperCase() + k.slice(1);
+    const change = (x) => edit(k, x);
+    const bind = { value: v, onChange: (e) => change(e.target.value) };
+    if (k === "order")
+      return (
+        <div key={k}>
+          <h3>Section order</h3>
+          {v.map((x, i) => (
+            <div className="line" key={x}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={!d.hidden.includes(x)}
+                  onChange={(e) =>
+                    edit(
+                      "hidden",
+                      e.target.checked
+                        ? d.hidden.filter((y) => x !== y)
+                        : [...d.hidden, x],
+                    )
+                  }
+                />
+                {x}
+              </label>
+              {controls(v, i, change, false)}
+            </div>
+          ))}
+        </div>
+      );
+    if (labels[k]) {
+      const fixed = ["equipment", "captures"].includes(k);
+      return (
+        <div key={k}>
+          <h3>{title}</h3>
+          {v.map((row, i) => (
+            <details key={i}>
+              <summary>{row[0] || "New item"}</summary>
+              {labels[k].map((n, j) => {
+                const update = (x) => {
+                  const a = structuredClone(v);
+                  a[i][j] = x;
+                  change(a);
+                };
+                return !n ? null : n === "Image" ? (
+                  <Picture key={j} value={row[j]} onChange={update} />
+                ) : (
+                  <label key={j}>
+                    {n}
+                    <textarea
+                      rows={j === 1 || n === "Description" ? 3 : 1}
+                      value={row[j]}
+                      onChange={(e) => update(e.target.value)}
+                    />
+                  </label>
+                );
+              })}
+              {k === "captures" && (
+                <Picture
+                  value={d.photos[i]}
+                  onChange={(x) =>
+                    edit(
+                      "photos",
+                      d.photos.map((p, j) => (i === j ? x : p)),
+                    )
+                  }
+                />
+              )}
+              {!fixed && controls(v, i, change)}
+            </details>
+          ))}
+          {!fixed && (
+            <button onClick={() => change([...v, labels[k].map(() => "")])}>
+              + Add item
+            </button>
+          )}
+        </div>
+      );
+    }
+    if (k === "portrait")
+      return (
+        <div key={k}>
+          <h3>{title}</h3>
+          <Picture value={v} onChange={change} />
+        </div>
+      );
+    return (
+      <label key={k}>
+        {title}
+        {typeof v === "boolean" ? (
+          <input
+            type="checkbox"
+            checked={v}
+            onChange={(e) => change(e.target.checked)}
+          />
+        ) : k === "font" ? (
+          <select {...bind}>
+            {["System", "Georgia", "Arial", "monospace"].map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+        ) : typeof v === "number" ? (
+          <input
+            type="range"
+            min={k === "speed" ? 0.2 : 12}
+            max={k === "speed" ? 3 : 36}
+            step={k === "speed" ? 0.1 : 1}
+            value={v}
+            onChange={(e) => change(+e.target.value)}
+          />
+        ) : rich.includes(k) ? (
+          <textarea rows={4} {...bind} />
+        ) : (
+          <input
+            type={
+              ["accent", "background", "rain"].includes(k) ? "color" : "text"
+            }
+            {...bind}
+          />
+        )}
+      </label>
+    );
+  }
+  return (
+    <div className="st desk">
+      <div className="bar">
+        <strong>
+          NETASH <span>/</span> Studio
+        </strong>
+        <button
+          disabled={busy}
+          onClick={() => {
+            if (leave()) location.reload();
+          }}
+        >
+          Sign out
+        </button>
+      </div>
+      <div className="frame">
+        <aside>
+          <select
+            aria-label="Site"
+            disabled={busy}
+            value={slug}
+            onChange={(e) => {
+              if (leave()) task(() => load(token, e.target.value));
+            }}
+          >
+            {[...new Set(["netash", ...sites, slug])].map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+          <button disabled={busy} onClick={() => create(!creating)}>
+            + Client site
+          </button>
+          {creating && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget),
+                  s = f.get("slug");
+                if (s === "netash" || sites.includes(s))
+                  return say("Address taken");
+                if (!leave()) return;
+                choose(s);
+                rev(null);
+                set(client(f.get("kind")));
+                mark(true);
+                versions([]);
+                select("Profile");
+                create(false);
+                say("Private until published");
+              }}
+            >
+              <label>
+                /sites/
+                <input
+                  required
+                  name="slug"
+                  placeholder="lake-hotel"
+                  pattern="[a-z0-9][a-z0-9\-]{1,48}"
+                />
+              </label>
+              <select name="kind">
+                <option>Hotel</option>
+                <option>Marketing</option>
+                <option>Business</option>
+              </select>
+              <button disabled={busy}>Create draft</button>
+            </form>
+          )}
+          <nav>
+            {[...Object.keys(groups), "History"]
+              .filter((x) => slug === "netash" || x !== "App & gallery")
+              .map((x) => (
+                <button
+                  key={x}
+                  aria-current={tab === x}
+                  onClick={() => select(x)}
+                >
+                  {x}
+                </button>
+              ))}
+          </nav>
+          <a target="_blank" rel="noreferrer" href={pathFor(slug)}>
+            Open public page ↗
+          </a>
+        </aside>
+        <main>
+          <div
+            className="mini"
+            style={{
+              background: d.background,
+              color: d.accent,
+              fontFamily: d.font === "System" ? undefined : d.font,
+            }}
+          >
+            <div>
+              <small>{d.role}</small>
+              <h2>
+                {d.first} {d.last}
+              </h2>
+            </div>
+            {photo(d.portrait) && <img src={photo(d.portrait)} alt="" />}
+          </div>
+          <h1>{tab}</h1>
+          {tab === "Search" && (
+            <p>
+              Changes the browser title and description after loading. Social
+              previews use the deployed HTML.
+            </p>
+          )}
+          <fieldset disabled={busy}>
+            {groups[tab]?.split(" ").map(field)}
+          </fieldset>
+          {tab === "History" && (
+            <>
+              <p>
+                Restore a published version into the editor, then preview and
+                publish to roll back.
+              </p>
+              <button
+                onClick={() => {
+                  const a = document.createElement("a");
+                  a.download = slug + ".json";
+                  a.href = URL.createObjectURL(
+                    new Blob([JSON.stringify(d, null, 2)]),
+                  );
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                }}
+              >
+                Export draft
+              </button>
+              {slug === "netash" && (
+                <button
+                  onClick={() => {
+                    if (leave()) {
+                      set(original);
+                      mark(true);
+                      say("Original design loaded");
+                    }
+                  }}
+                >
+                  Load original
+                </button>
+              )}
+              {history.map((h) => (
+                <div key={h.rev} className="line">
+                  {new Date(h.saved).toLocaleString()}
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      if (leave())
+                        task(async () => {
+                          set(
+                            (await api("history?rev=eq." + h.rev, token))[0]
+                              .body,
+                          );
+                          mark(true);
+                          say("Version loaded for review");
+                        });
+                    }}
+                  >
+                    Restore
+                  </button>
+                </div>
+              ))}
+              {history.length > 0 && (
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Remove publication? The root site falls back to the original portfolio.",
+                      )
+                    )
+                      task(async () => {
+                        await api(
+                          "live?slug=eq." + slug,
+                          token,
+                          undefined,
+                          "DELETE",
+                        );
+                        say("Publication removed");
+                      });
+                  }}
+                >
+                  Unpublish
+                </button>
+              )}
+            </>
+          )}
+        </main>
+      </div>
+      <div className="dock">
+        <small role="status">{busy ? "Working…" : msg}</small>
+        <button disabled={busy} onClick={() => show(true)}>
+          Preview
+        </button>
+        <button disabled={busy} onClick={() => task(save)}>
+          Save draft
+        </button>
+        <button className="go" disabled={busy} onClick={() => task(publish)}>
+          Publish ↗
+        </button>
+      </div>
+    </div>
+  );
+}
