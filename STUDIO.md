@@ -1,29 +1,30 @@
 # NETASH Studio
 
-Open [NETASH Studio](https://netash.co.ke/admin). Owners can manage the full collection. Clients sign in with their own verified account and see assigned sites only. Never share your password or put clients in studio_access. That table grants full owner privileges.
+Open [NETASH Studio](https://netash.co.ke/admin). Edwin Ashilaka is the sole super admin. Only the owner creates, edits and publishes sites. Client accounts are invitation-only. Never share your credentials or add clients to studio_access.
 
-## Give a client access
+## Create a project and invite a reviewer
 
-1. Save a client site. Select its address in the site picker. The main NETASH portfolio is owner-only.
-2. Open **Clients**, enter the client's exact email and choose **Grant access**. Confirm the site and email. No invitation is sent automatically.
-3. Choose **Copy login link** and share the address yourself. New users select **Create client account**, use the assigned email and a unique password of at least ten characters, open the confirmation email and sign in. Existing verified NETASH users simply sign in. **Forgot password?** is available for recovery.
-4. Access activates at verified sign-in. Editors can read existing drafts, history and all photos on that site, manage payment instructions, publish and unpublish. Use a fresh site for each business. Do not reassign an old client site with its history and media to a different business.
-5. Choose **Revoke** to remove the assignment. New private reads and edits are blocked. Public pages remain online. Previously viewed or downloaded content cannot be recalled.
+1. Choose **+ New project**. Enter a project name and short address, select a template and create the draft. Save your work. If the site already exists select it from the site picker. The root portfolio stays private to the owner for editing.
+2. Open **Clients**. Check the project name, enter the client's name and email and choose **Create client & send invite**. This saves a private review copy for all assigned reviewers of that project. Check the content before sharing it. The public website remains unchanged.
+3. New clients open the invitation to set their password. Existing verified NETASH account holders may use their existing sign-in. Registration at the Studio login is disabled. A separate NETASH account alone grants no Studio privileges.
+4. An accepted email request does not confirm delivery. If an email is missing, check the address, spam folder, Supabase Auth logs, SMTP sender settings and rate limits. Use **New private link** and **Open email draft** to send from your own email. Anyone with that link can see the shared preview and comment for seven days. Keep it private. Generating a new link invalidates its predecessor. **Disable link** leaves account access intact. **Revoke** removes both.
+5. Reviewers choose **Request changes** and type a message. Open the project’s **Clients** panel and click **Refresh requests**. Mark completed requests done or reopen them. A request from a link identifies its assigned reviewer, not the identity of the person holding the link. Confirm sensitive changes independently.
+6. Use **Update private preview** to share changes, up to 11.5 MB per review including photos. Autosave does not change the review. **Publish** is a separate public action. Reviewers cannot see working drafts, history or the media library.
 
 ## Cloud photos
 
-Use **Media → Site cloud** to upload images, then **Library → Use photo** at any image field. The cloud is shared among editors of this site. Photos placed via image fields or galleries are also uploaded on save. Existing embedded WebP pictures move to the cloud as you save each draft. Your public site changes only on publication. The owner's earlier browser library remains available under **This browser**. Pick a local photo and save it to add it to a site.
+Use **Media → Site cloud** to upload images, then **Library → Use photo** at any image field. The cloud is available to the owner. Photos placed via image fields or galleries are also uploaded on save. Existing embedded WebP pictures move to the cloud as you save each draft. Your public site changes only on publication. The owner's earlier browser library remains available under **This browser**. Pick a local photo and save it to add it to a site.
 
 The private Supabase bucket accepts compressed WebP up to 1.5 MB each. Originals stay on your device. Pages store short references. Published photos are visible to everyone. Drafts, live pages and the 15 retained versions prevent deletion of referenced files. Keep original photos and monitor project storage and traffic. No automatic backup of original files is provided.
 
 ## Build a practice site
 
-1. Choose **+ Client site**, give it a new address like **my-first-hotel**, choose **Hotel**, tick **Start with sample content (demo)** and click **Create draft**. Other starters include a network installation company, a restaurant, a designer portfolio, a shop and a marketing agency.
+1. Choose **+ New project**, give it a new address like **my-first-hotel**, choose **Hotel**, tick **Start with sample content (demo)** and click **Create draft**. Other starters include a network installation company, a restaurant, a designer portfolio, a shop and a marketing agency.
 2. Change the name in Profile or double-click the name in the canvas. The sample illustration disappears when you add a cover photo. Try a colour set in Appearance and use Blocks to change room prices.
 3. Open **Media** to upload site photos. Use **Library** to select one from a picture field. Crop the image and use Undo to revert.
 4. Auto ✓ saves private drafts after about five seconds without editing. Wait for **Autosaved privately** or click **Save draft** before closing. Autosave pauses after errors or when reviewing a restored version. Re-enable it from the toolbar. If another tab saved first, export your draft under History before reloading.
 5. Preview and follow the sample page links. A demo lets visitors test a basket without sending an order. It strips standard contact fields, social links, ordering and payment destinations from the public copy. Review the actual text, images and video for personal details. **Publish is public even for demos.** Leave it as a private draft to practise.
-6. For a real business turn off Demo mode under Profile and complete Contact, Payments and seller details before publishing. To reuse an existing client layout choose **+ Client site** and **Duplicate current site as a demo**. This copies visible content, dropping hidden or empty blocks, link blocks and contact destinations. Review the copy before sharing it.
+6. For a real business turn off Demo mode under Profile and complete Contact, Payments and seller details before publishing. To reuse an existing client layout choose **+ New project** and **Duplicate current site as a demo**. This copies visible content, dropping hidden or empty blocks, link blocks and contact destinations. Review the copy before sharing it.
 
 ## First change
 
@@ -31,13 +32,13 @@ Select netash, edit Profile, then Preview. Return with Edit draft. Save draft ke
 
 ## Client projects
 
-Choose + Client site and enter a unique lowercase slug such as lake-hotel. Choose a starter, replace all sample text, enter a contact email, save, preview and publish. The URL is /sites/lake-hotel on the active host. Client sites share a visual editor and reusable sections. The owner assigns editors per site. Unpublish removes a live client page. Removing the root publication restores the bundled portfolio. Search fields update the browser after page load. Static social metadata is still set in index.html. Custom domains, billing and subscription enforcement are separate work.
+Choose + New project and enter a unique lowercase slug such as lake-hotel. Choose a starter, replace all sample text, enter a contact email, save, preview and publish. The URL is /sites/lake-hotel on the active host. Client sites share a visual editor and reusable sections. The owner assigns reviewers per site. Unpublish removes a live client page. Removing the root publication restores the bundled portfolio. Search fields update the browser after page load. Static social metadata is still set in index.html. Custom domains, billing and subscription enforcement are separate work.
 
 ## Maintenance
 
 Use npm ci, npm run dev, npm run build and npm run preview. Vercel rewrites are in vercel.json. Keep the GitHub release and existing Flutter project separate. Edit the APK URL, version, button, checksum and notes together. The root falls back to the bundled original when the backend cannot be reached. Do not rely on hiding an outdated download to revoke it. Remove an unsafe asset at its source.
 
-The schema in studio.sql is a one-time reference for a fresh database only. Production is already provisioned. Back up all studio tables privately. Use a verified Auth user UUID to provision an operator via a trusted database console. No service keys belong in the frontend. src/store.js contains the public endpoint and publishable client key. RLS protects drafts and writes. For a fresh project apply studio-clients.sql after studio.sql, then studio-history.sql. Both migrations are already applied in production. Back up the studio-photos bucket separately.
+The schema in studio.sql is a one-time reference for a fresh database only. Production is already provisioned. Back up all studio tables privately. Use a verified Auth user UUID to provision an operator via a trusted database console. No service keys belong in the frontend. src/store.js contains the public endpoint and publishable client key. RLS protects drafts and writes. For a fresh project apply studio-clients.sql after studio.sql, then studio-history.sql and studio-review.sql. Production is already migrated. Deploy the studio-invite Supabase Edge Function with its server-only service key and owner verification. Configure SMTP for external recipients and allow the exact /admin return URL. Back up the studio-photos bucket separately.
 
 Before commercial use check Vercel plan eligibility, client ownership, hosting budget, content rights and privacy obligations. No paid service is activated by this code.
 
@@ -53,7 +54,7 @@ Gallery accepts multiple JPEG, PNG or WebP pictures. Use short captions. Uploade
 
 ### Example client workflow
 
-1. Choose + Client site, pick a unique slug and choose Hotel, Marketing, Business, Portfolio, Restaurant or Marketplace. Complete the profile and contact email. Templates use the same building blocks with different starting settings.
+1. Choose + New project, pick a unique slug and choose Hotel, Marketing, Business, Portfolio, Restaurant or Marketplace. Complete the profile and contact email. Templates use the same building blocks with different starting settings.
 2. In Blocks, add an item to the starter section. For rooms use a price per night and your booking URL. For a shop, give each product a KES price, image and seller name. Enter the seller's phone number or set the default WhatsApp link under Contact to https://wa.me/ followed by the international digits.
 3. Under Payments add a business phone, street address, hours and HTTPS map link. PayBill and Till are manual instructions. Confirm the merchant number, public reference and recipient before publishing. For independent sellers leave a shared payment destination off unless the same merchant handles every order.
 4. Check phone layout, save a draft, then publish only with the business owner's approval. In another browser inspect the menu and test a basket. The basket groups orders by WhatsApp destination. The visitor must send the message. It does not reserve stock, collect money, store orders or settle funds.

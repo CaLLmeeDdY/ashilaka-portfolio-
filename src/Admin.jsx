@@ -1,4 +1,4 @@
-import { Clients } from "./Clients";
+import { Clients, Review } from "./Clients";
 import { compact, expand, storePhotos } from "./cloud";
 import { populate } from "./starters";
 import { Library, Media, PhotoTools } from "./Media";
@@ -120,9 +120,9 @@ function Picture({ value, onChange }) {
     </div>
   );
 }
-export default function Admin({ initial }) {
+export default function Admin({ initial, ticket, magic }) {
   const [manager, manage] = useState(false);
-  const [register, signup] = useState(false);
+  const [reviewer, review] = useState(null);
   const [owner, identify] = useState("");
   const [auto, autosave] = useState(true);
   const [page, setPage] = useState("");
@@ -300,20 +300,6 @@ export default function Admin({ initial }) {
     await task(async () => {
       const credentials = Object.fromEntries(form);
       credentials.email = credentials.email.trim().toLowerCase();
-      if (register) {
-        await api(
-          "/auth/v1/signup?redirect_to=" +
-            encodeURIComponent("https://netash.co.ke/admin"),
-          null,
-          credentials,
-        );
-        signup(false);
-        e.target.reset();
-        say(
-          "Check your email to verify your account. Already registered? Sign in or reset your password.",
-        );
-        return;
-      }
       const { access_token: t, user } = await api(
         "/auth/v1/token?grant_type=password",
         null,
@@ -321,14 +307,13 @@ export default function Admin({ initial }) {
       );
       const access = await api("access?select=account", t);
       const isOwner = !!access.length;
-      if (!isOwner) await api("/rest/v1/rpc/studio_claim", t, {});
+      if (!isOwner) {
+        await enterReview(t);
+        return;
+      }
       const allowed = (await api("drafts?select=slug&order=slug", t)).map(
         (x) => x.slug,
       );
-      if (!isOwner && !allowed.length)
-        throw Error(
-          "No site has been assigned to this verified email. Ask the site owner for access.",
-        );
       list(allowed);
       await load(t, isOwner ? "netash" : allowed[0]);
       manage(isOwner);
@@ -336,6 +321,21 @@ export default function Admin({ initial }) {
       login(t);
     });
   }
+  async function enterReview(t) {
+    await api("/rest/v1/rpc/studio_claim", t, {});
+    const projects = await api("/rest/v1/rpc/studio_portal", t, {
+      site: null,
+      ticket: null,
+      note: null,
+    });
+    if (!projects?.length)
+      throw Error("No reviews assigned. Ask Edwin for a project invitation.");
+    review({ token: t, sites: projects });
+  }
+  useEffect(() => {
+    if (magic) task(() => enterReview(magic));
+  }, [magic]);
+  if (ticket || reviewer) return <Review ticket={ticket} {...reviewer} />;
   if (recovery)
     return (
       <Recovery
@@ -358,9 +358,8 @@ export default function Admin({ initial }) {
             Studio<span>.</span>
           </h1>
           <p>
-            {register
-              ? "Use your assigned email and at least 10 password characters. Confirm your email, then sign in."
-              : "Sign in with your NETASH account to manage your sites."}
+            Sign in to manage your projects or review a site Edwin has shared
+            with you. Client access is by invitation only.
           </p>
           <label>
             Email
@@ -370,30 +369,15 @@ export default function Admin({ initial }) {
             Password
             <input
               type="password"
-              minLength={register ? 10 : undefined}
-              autoComplete={register ? "new-password" : "current-password"}
+              autoComplete="current-password"
               required
               name="password"
             />
           </label>
           <button disabled={!!busy} className="go">
-            {busy
-              ? "Checking…"
-              : register
-                ? "Register and verify"
-                : "Sign in   ↗"}
+            {busy ? "Checking…" : "Sign in   ↗"}
           </button>
           <p role="status">{msg}</p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              signup(!register);
-              say("");
-            }}
-          >
-            {register ? "Back to sign in" : "Create client account"}
-          </button>
           <button
             type="button"
             style={{ marginBottom: 20, color: "var(--te)" }}
@@ -663,7 +647,8 @@ export default function Admin({ initial }) {
       <div className="st desk">
         <div className="bar">
           <strong>
-            NETASH <span>/</span> Studio
+            NETASH <span>/</span> Studio{" "}
+            <small className="owner-tag">Edwin Ashilaka · Super admin</small>
           </strong>
           <div className="trail">
             <button
@@ -719,10 +704,10 @@ export default function Admin({ initial }) {
               </select>
               {manager ? (
                 <button disabled={!!busy} onClick={() => create(!creating)}>
-                  + Client site
+                  + New project
                 </button>
               ) : (
-                <strong>Client editor</strong>
+                <strong>Review</strong>
               )}
               {manager && creating && (
                 <form
@@ -738,6 +723,7 @@ export default function Admin({ initial }) {
                     rev(null);
                     const kind = f.get("kind");
                     const draft = client(kind === "Copy" ? "Business" : kind);
+                    draft.projectName = f.get("projectName").trim() || s;
                     draft.layout =
                       {
                         Hotel: "Banner",
@@ -764,6 +750,7 @@ export default function Admin({ initial }) {
                       copy.hours = "";
                       copy.map = "";
                       copy.demo = true;
+                      copy.projectName = draft.projectName;
                       set(copy);
                     } else {
                       draft.demo = f.has("demo");
@@ -777,7 +764,15 @@ export default function Admin({ initial }) {
                   }}
                 >
                   <label>
-                    /sites/
+                    Project name
+                    <input
+                      name="projectName"
+                      maxLength={120}
+                      placeholder="Lake Hotel website"
+                    />
+                  </label>
+                  <label>
+                    Website address · /sites/
                     <input
                       required
                       name="slug"
@@ -785,7 +780,11 @@ export default function Admin({ initial }) {
                       pattern="[a-z0-9][a-z0-9\-]{1,48}"
                     />
                   </label>
-                  <select name="kind" defaultValue="Hotel">
+                  <select
+                    aria-label="Project type"
+                    name="kind"
+                    defaultValue="Hotel"
+                  >
                     {slug !== "netash" && (
                       <option value="Copy">
                         Duplicate current site as a demo
@@ -849,6 +848,7 @@ export default function Admin({ initial }) {
                     key={slug}
                     slug={slug}
                     token={token}
+                    d={d}
                     saved={!!version}
                   />
                 )}

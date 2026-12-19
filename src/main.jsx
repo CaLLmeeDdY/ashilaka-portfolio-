@@ -136,12 +136,18 @@ if (path === "" && location.search === "?studioCanvas=1" && parent !== window) {
   });
 } else if (path === "/admin") {
   const params = new URLSearchParams(location.hash.slice(1));
+  const ticket = params.get("review");
+  const invite = params.get("type") === "invite";
+  const magic =
+    params.get("type") === "magiclink" ? params.get("access_token") : null;
   const recovery =
+    invite ||
     params.get("type") === "recovery" ||
     params.has("error") ||
     params.has("error_code");
-  const token = params.get("type") === "recovery" && params.get("access_token");
-  if (recovery || params.has("access_token"))
+  const token =
+    (invite || params.get("type") === "recovery") && params.get("access_token");
+  if (ticket || recovery || params.has("access_token"))
     window.history.replaceState(null, "", "/admin");
   const m = document.createElement("meta");
   m.name = "robots";
@@ -149,7 +155,11 @@ if (path === "" && location.search === "?studioCanvas=1" && parent !== window) {
   document.head.append(m);
   root.render(
     <Suspense fallback="Opening Studio…">
-      <Admin initial={recovery ? { token, error: !token } : null} />
+      <Admin
+        ticket={ticket}
+        magic={magic}
+        initial={recovery ? { token, invite, error: !token } : null}
+      />
     </Suspense>,
   );
 } else {

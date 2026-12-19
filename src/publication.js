@@ -1,6 +1,7 @@
 // Only this copy can be sent to the public table. Preserve the editable source.
 export function publicCopy(site) {
   const d = structuredClone(site);
+  delete d.projectName;
   d.blocks = (d.blocks || []).filter((b) => !b.hidden && b.items.length);
   if (d.payment === "Off" || !d.payment || d.demo) {
     for (const k of ["merchant", "recipient", "reference"]) delete d[k];

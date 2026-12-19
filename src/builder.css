@@ -724,3 +724,67 @@
     max-height: 44vh;
   }
 }
+.review-room {
+  min-height: 100dvh;
+  background: #081116;
+}
+.review-nav {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 4vw;
+  color: #f5fffd;
+  background: #0d1d24;
+  border-bottom: 1px solid #31505a;
+  font: 14px/1.45 system-ui;
+}
+.review-nav strong,
+.review-nav small {
+  color: #83ecd4;
+}
+.review-nav span {
+  flex: 1;
+}
+.review-nav form {
+  flex-basis: 100%;
+  max-width: 760px;
+}
+.review-nav :is(select, button, textarea) {
+  color: #eefaff;
+  background: #162d35;
+  border: 1px solid #39646b;
+  border-radius: 9px;
+  padding: 10px;
+  font: inherit;
+  max-width: 100%;
+}
+.review-nav button {
+  cursor: pointer;
+}
+.review-nav button:first-of-type {
+  background: #73f1d0;
+  color: #071a1e;
+  font-weight: 700;
+}
+.review-nav textarea {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+}
+.st.desk .tip .tools {
+  flex-wrap: wrap;
+}
+.owner-tag {
+  font: 500 13px system-ui;
+  color: #83ecd4;
+  padding-left: 14px;
+}
+@media (max-width: 800px) {
+  .owner-tag {
+    display: none;
+  }
+}

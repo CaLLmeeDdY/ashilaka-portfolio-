@@ -68,7 +68,7 @@ export default function Recovery({ initial, email, back }) {
     request: "Reset password",
     sent: "Check your email",
     checking: "Checking link…",
-    reset: "New password",
+    reset: initial?.invite ? "Accept invitation" : "New password",
     done: "Password updated",
   };
   return (
@@ -108,8 +108,10 @@ export default function Recovery({ initial, email, back }) {
         {mode === "reset" && (
           <>
             <p>
-              Changing the password for <strong>{account}</strong> also changes
-              your Technician Hub login. Use at least 12 characters.
+              {initial?.invite
+                ? "Set a password to review your project as "
+                : "This also changes the Technician Hub password for "}
+              <strong>{account}</strong>. Use at least 12 characters.
             </p>
             <label>
               New password
@@ -132,7 +134,11 @@ export default function Recovery({ initial, email, back }) {
               />
             </label>
             <button className="go" disabled={busy}>
-              {busy ? "Updating…" : "Update password"}
+              {busy
+                ? "Updating…"
+                : initial?.invite
+                  ? "Set password"
+                  : "Update password"}
             </button>
           </>
         )}
