@@ -2,9 +2,18 @@
 
 Open /admin on the production site. Use your existing NETASH Field Beta email and password. Only an account explicitly added to studio_access may edit. Never share your account or add clients to this table. Every editor has access to the whole site collection. Use a trusted device, save regularly and sign out afterwards. A refresh ends the in-memory editor session.
 
+## Build a practice site
+
+1. Choose **+ Client site**, give it a new address like **my-first-hotel**, choose **Hotel**, tick **Start with sample content (demo)** and click **Create draft**. Other starters include a network installation company, a restaurant, a designer portfolio, a shop and a marketing agency.
+2. Change the name in Profile or double-click the name in the canvas. The sample illustration disappears when you add a cover photo. Try a colour set in Appearance and use Blocks to change room prices.
+3. Use **Media** to store pictures in the current browser on a trusted device. Choose **Library** in an image field to reuse a photo. Crop uploaded pictures and use Undo to revert. Browser data can be cleared. Keep your originals. A picture placed in a saved site is part of that site and counts toward the size limit.
+4. Auto ✓ saves private drafts after about five seconds without editing. Wait for **Autosaved privately** or click **Save draft** before closing. Autosave pauses after errors or when reviewing a restored version. Re-enable it from the toolbar. If another tab saved first, export your draft under History before reloading.
+5. Preview and follow the sample page links. A demo lets visitors test a basket without sending an order. It strips standard contact fields, social links, ordering and payment destinations from the public copy. Review the actual text, images and video for personal details. **Publish is public even for demos.** Leave it as a private draft to practise.
+6. For a real business turn off Demo mode under Profile and complete Contact, Payments and seller details before publishing. To reuse an existing client layout choose **+ Client site** and **Duplicate current site as a demo**. This copies visible content, dropping hidden or empty blocks, link blocks and contact destinations. Review the copy before sharing it.
+
 ## First change
 
-Select netash, edit Profile, then Preview. Return with Edit draft. Save draft keeps the change private. Publish makes the entire document public, including fields hidden from layout. Keep confidential data out of published content. Refresh the public URL in another window to check it. History keeps the last 15 published copies per site. Restore into the editor, preview, then publish. Export draft downloads JSON including any embedded pictures. Upload images for owned material only. Keep the document below 2.35 MB. Large images can be linked using HTTPS.
+Select netash, edit Profile, then Preview. Return with Edit draft. Save draft keeps the change private. Publish updates the selected site and all its pages. New publications omit hidden blocks and fields mapped to hidden portfolio sections. Previously published records are unchanged until republished. Keep confidential data out of published content. Refresh the public URL in another window to check it. History keeps the last 15 published copies per site. Restore into the editor, preview, then publish. Export draft downloads JSON including any embedded pictures. Upload images for owned material only. Keep the document below 2.35 MB. Large images can be linked using HTTPS.
 
 ## Client projects
 
@@ -20,9 +29,9 @@ Before commercial use check Vercel plan eligibility, client ownership, hosting b
 
 ## Visual editor
 
-Save any older drafts before refreshing Studio. Use Profile for name and cover, Appearance for the hero layout, colour set, fonts, spacing and corners. The Matrix and hardware controls apply to the main NETASH portfolio. The preview on the right (above the controls on a phone) follows your changes. Choose Fit, Desktop, Tablet or Phone. Double-click a section heading in the live view to jump to its controls. External links are disabled in this view. Use Preview to inspect the full page. Undo and Redo are in-memory and reset on a site switch or refresh. Save draft before leaving.
+Save any older drafts before refreshing Studio. Use Profile for name and cover, Appearance for the hero layout, colour set, fonts, spacing and corners. The Matrix and hardware controls apply to the main NETASH portfolio. The preview on the right (above the controls on a phone) follows your changes. Choose Fit, Desktop, Tablet or Phone. Double-click outlined text to edit it. Press Enter to apply or Escape to cancel. Double-click section backgrounds to open their controls. External links are disabled in this view. Use Preview to inspect the full page. Undo and Redo are in-memory and reset on a site switch or refresh. Save draft before leaving.
 
-Use Blocks to add photos, catalogues, menus, rooms, feature cards, FAQs, videos, testimonials and links. Click the section row to edit it. Expand each item to fill the fields. Move blocks by dragging their names or use arrows. Reorder and duplicate items with the buttons. Hidden means omitted from the layout, not private. Do not include secrets or personal customer records. A blank section with no items is omitted on publication.
+Use Blocks to add photos, catalogues, menus, rooms, feature cards, FAQs, videos, testimonials and links. Click the section row to edit it. Expand each item to fill the fields. Move blocks by dragging their names or use arrows. Reorder and duplicate items with the buttons. Keep sensitive information out of site content, even in hidden sections. Do not include secrets or personal customer records. A blank section with no items is omitted on publication.
 
 For a separate page, enter a short lowercase Page address such as shop. Sections with that address share a page. Add a menu label. On NETASH the result is /pages/shop. On a client site named lake-hotel it is /sites/lake-hotel/shop. Blank addresses stay on the home page. Select Home or the page name above the preview. The separate pages share the site's contact details. Save and publish apply to all pages of the selected site together.
 

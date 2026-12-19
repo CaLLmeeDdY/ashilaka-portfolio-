@@ -35,6 +35,7 @@ export const digits = (s) =>
 const validPhone = (s) => /^[1-9]\d{7,14}$/.test(digits(s));
 const money = (n) => "KSh " + Number(n).toLocaleString("en-KE");
 function wa(site, number, text) {
+  if (site.demo) return "";
   const base = number
     ? validPhone(number)
       ? "https://wa.me/" + digits(number)
@@ -69,7 +70,7 @@ export function validateSite(d) {
     for (const row of b.items) {
       if (!row[0]?.trim())
         return "Complete the first field of each item in " + b.title;
-      if (b.type === "Shop" && !wa(d, row[5], "Order"))
+      if (!d.demo && b.type === "Shop" && !wa(d, row[5], "Order"))
         return "Add a WhatsApp number for each seller or a WhatsApp URL under Contact.";
       for (const [i, key] of types[b.type].entries()) {
         const v = row[i];
@@ -146,15 +147,21 @@ function Cart({ b, d, cart, set }) {
                 Order via WhatsApp ↗
               </a>
             ) : (
-              <small>Add a WhatsApp contact in Studio.</small>
+              <small>
+                {d.demo
+                  ? "Demo basket · Orders are disabled."
+                  : "Add a WhatsApp contact in Studio."}
+              </small>
             )}
           </div>
         );
       })}
-      <p>
-        Send your order in WhatsApp. Confirm availability and delivery with the
-        seller before paying.
-      </p>
+      {!d.demo && (
+        <p>
+          Send your order in WhatsApp. Confirm availability and delivery with
+          the seller before paying.
+        </p>
+      )}
     </div>
   );
 }
@@ -164,8 +171,8 @@ function Block({ b, d }) {
   const type = b.type;
   return (
     <section id={"block-" + b.id} className={"made wrap kind-" + type}>
-      <h2>{b.title}</h2>
-      {b.description && <p>{b.description}</p>}
+      <h2 data-edit="title">{b.title}</h2>
+      {b.description && <p data-edit="description">{b.description}</p>}
       <div className="tiles" style={{ "--cols": b.columns }}>
         {b.items.map((r, i) => {
           const [a, c, x, y, z, n] = r;
@@ -173,7 +180,7 @@ function Block({ b, d }) {
             return (
               <details key={i}>
                 <summary>{a}</summary>
-                <p>{c}</p>
+                <p data-edit={i + ":1"}>{c}</p>
               </details>
             );
           if (type === "Gallery")
@@ -187,7 +194,7 @@ function Block({ b, d }) {
                     <img src={photo(a)} alt={c} />
                   </button>
                 )}
-                <figcaption>{c}</figcaption>
+                <figcaption data-edit={i + ":1"}>{c}</figcaption>
               </figure>
             );
           if (type === "Links")
@@ -199,7 +206,7 @@ function Block({ b, d }) {
           if (type === "Video")
             return (
               <div key={i}>
-                <h3>{a}</h3>
+                <h3 data-edit={i + ":0"}>{a}</h3>
                 <video
                   controls
                   preload="none"
@@ -216,8 +223,8 @@ function Block({ b, d }) {
               {image && <img src={image} alt={a} loading="lazy" />}
               <div>
                 {type === "Shop" && z && <small>{z}</small>}
-                <h3>{a}</h3>
-                <p>{c}</p>
+                <h3 data-edit={i + ":0"}>{a}</h3>
+                <p data-edit={i + ":1"}>{c}</p>
                 {["Shop", "Rooms", "Menu"].includes(type) && x && (
                   <strong>
                     {money(x)}

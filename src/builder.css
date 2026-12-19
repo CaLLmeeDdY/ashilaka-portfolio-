@@ -593,3 +593,134 @@
     font-size: 11px;
   }
 }
+.editing-canvas [data-edit]:hover,
+.editing-canvas [contenteditable] {
+  outline: 2px dashed #55ebc7;
+  outline-offset: 4px;
+  cursor: text;
+}
+.editing-canvas [contenteditable] {
+  outline-style: solid;
+  white-space: pre-wrap;
+}
+.demo-note {
+  background: #ffffff0e;
+  color: var(--tone);
+  border: 1px solid #ffffff30;
+  padding: 12px;
+  border-radius: 12px;
+  font: 600 14px/1.5 system-ui;
+  text-align: center;
+  margin-bottom: 24px;
+}
+.photo-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.st.desk .photo-list img {
+  width: 100%;
+  height: 98px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.photo-list small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 6px 0;
+}
+.st.desk .cropper canvas {
+  width: 100%;
+  max-height: 200px;
+  object-fit: contain;
+}
+.st.desk .photo-shelf,
+.st.desk .cropper,
+.st.desk .tip {
+  padding: 12px;
+  border: 1px solid #2b454e;
+  border-radius: 12px;
+  background: #10242e;
+  margin: 10px 0;
+}
+.st.desk .tip {
+  color: #cee5ec;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.st.desk .tip b {
+  color: var(--te);
+}
+.st.desk .devices {
+  overflow-x: auto;
+  justify-content: safe center;
+  white-space: nowrap;
+}
+.client {
+  overflow-wrap: anywhere;
+}
+.st.desk .tip input[type="checkbox"] {
+  width: auto;
+  margin: 0 8px 0 0;
+  vertical-align: middle;
+}
+.st.desk .tip label {
+  display: block;
+  margin: 0 0 6px;
+}
+.st.desk .tip p {
+  margin: 6px 0;
+}
+.st.desk .sidebar main,
+.st.desk fieldset {
+  min-width: 0;
+}
+.starter-art {
+  color: var(--tone);
+  background: linear-gradient(145deg, #ffffff14, #ffffff03);
+  border: 1px solid #ffffff16;
+  border-radius: var(--curve);
+  width: 42%;
+  flex: none;
+}
+.layout-Banner .starter-art {
+  position: absolute;
+  right: 0;
+  top: 0;
+  opacity: 0.24;
+  height: 100%;
+  z-index: -1;
+}
+@media (max-width: 700px) {
+  .starter-art {
+    width: 100%;
+  }
+  .st.desk .bar strong {
+    white-space: nowrap;
+  }
+  .st.desk .bar strong span {
+    margin: 0;
+  }
+}
+.st.desk .sidebar aside:has(form) {
+  max-height: 65vh;
+}
+.st.desk .sidebar aside:has(form) nav,
+.st.desk .sidebar aside:has(form) > a {
+  display: none;
+}
+.st.desk .sidebar aside form {
+  display: grid;
+  gap: 6px;
+}
+.st.desk .sidebar aside form label {
+  margin: 3px 0;
+}
+@media (max-width: 820px) {
+  .st.desk .sidebar aside:has(form) {
+    max-height: 44vh;
+  }
+}

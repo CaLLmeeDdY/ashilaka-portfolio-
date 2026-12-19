@@ -3,7 +3,7 @@ import { makeBlock, types } from "./Blocks";
 
 import "./builder.css";
 
-export function Canvas({ d, slug, focus, tab, jump }) {
+export function Canvas({ d, slug, focus, tab, jump, patch }) {
   const ref = useRef(),
     area = useRef();
   const [page, goPage] = useState("");
@@ -44,6 +44,50 @@ export function Canvas({ d, slug, focus, tab, jump }) {
   useEffect(() => {
     const go = (e) => {
       if (
+        e.source !== ref.current?.contentWindow ||
+        e.origin !== location.origin
+      )
+        return;
+      if (e.data?.type === "inline-edit") {
+        const { site, field, block, value } = e.data;
+        if (site !== slug || typeof value !== "string" || !value.trim()) return;
+        if (
+          !block &&
+          [
+            "first",
+            "role",
+            "intro",
+            "location",
+            "about",
+            "more",
+            "hello",
+          ].includes(field)
+        )
+          patch({ [field]: value });
+        if (block && d.blocks?.some((b) => b.id === block)) {
+          patch({
+            blocks: d.blocks.map((b) => {
+              if (b.id !== block) return b;
+              if (["title", "description"].includes(field))
+                return { ...b, [field]: value };
+              if (!/^\d+:[01]$/.test(field)) return b;
+              const [row, col] = field.split(":").map(Number);
+              if (
+                !b.items[row] ||
+                (b.type === "Gallery" && col !== 1) ||
+                (["Video", "Links"].includes(b.type) && col !== 0)
+              )
+                return b;
+              const items = b.items.slice();
+              items[row] = items[row].slice();
+              items[row][col] = value;
+              return { ...b, items };
+            }),
+          });
+        }
+        return;
+      }
+      if (
         e.origin === location.origin &&
         e.source === ref.current?.contentWindow &&
         e.data?.type === "pick-section"
@@ -58,7 +102,7 @@ export function Canvas({ d, slug, focus, tab, jump }) {
     };
     window.addEventListener("message", go);
     return () => window.removeEventListener("message", go);
-  }, [jump]);
+  }, [jump, d, slug, patch]);
   const pages = [
     ...new Set(
       (d.blocks || []).filter((b) => !b.hidden && b.page).map((b) => b.page),
@@ -119,8 +163,44 @@ export function Canvas({ d, slug, focus, tab, jump }) {
   );
 }
 export function startCanvas(render) {
-  let last = "";
+  let last = "",
+    site = "";
+  document.body.classList.add("editing-canvas");
   document.addEventListener("dblclick", (e) => {
+    const text = e.target.closest("[data-edit]");
+    if (text && !text.isContentEditable) {
+      e.preventDefault();
+      const before = text.textContent;
+      const block = text.closest("section[id^='block-']")?.id.slice(6);
+      const field = text.dataset.edit,
+        editingSite = site;
+      text.contentEditable = "plaintext-only";
+      text.focus();
+      window.getSelection().selectAllChildren(text);
+      text.onkeydown = (event) => {
+        if (event.isComposing) return;
+        if (event.key === "Escape") text.textContent = before;
+        if (["Escape", "Enter"].includes(event.key) && !event.shiftKey) {
+          event.preventDefault();
+          text.blur();
+        }
+      };
+      text.onblur = () => {
+        text.removeAttribute("contenteditable");
+        text.onkeydown = text.onblur = null;
+        const value = text.innerText.trim();
+        if (!value || value === before) {
+          text.textContent = before;
+          return;
+        }
+        parent.postMessage(
+          { type: "inline-edit", field, block, value, site: editingSite },
+          location.origin,
+        );
+      };
+      return;
+    }
+    if (text) return;
     const el = e.target.closest("section[id],footer[id],#about");
     if (el && !e.target.closest("button,a,input,summary,video"))
       parent.postMessage({ type: "pick-section", id: el.id }, location.origin);
@@ -148,6 +228,7 @@ export function startCanvas(render) {
     )
       return;
     const { slug, data, focus, tab, page } = e.data;
+    site = slug;
     const y = window.scrollY;
     render(data, slug, page);
     requestAnimationFrame(() =>
@@ -205,6 +286,8 @@ export function Layout({ d, patch }) {
           ["Lagoon", "#60edcb", "#06171d"],
           ["Bronze", "#ffd38d", "#201810"],
           ["Orchid", "#dbb5ff", "#21152e"],
+          ["Forest", "#dcf39a", "#11251e"],
+          ["Rose", "#ffadac", "#2b141f"],
           ["Ice", "#a1cdff", "#101b31"],
         ].map(([n, a, b]) => (
           <button

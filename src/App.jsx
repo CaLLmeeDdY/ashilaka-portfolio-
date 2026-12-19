@@ -121,8 +121,12 @@ export default function App({ data = original }) {
             {d.last}
             <span>.</span>
           </h1>
-          <p className="role">{d.role}</p>
-          <p className="intro">{d.intro}</p>
+          <p className="role" data-edit="role">
+            {d.role}
+          </p>
+          <p className="intro" data-edit="intro">
+            {d.intro}
+          </p>
           <div className="actions">
             <a
               href={visible("projects") ? "#projects" : "#contact"}
@@ -388,8 +392,8 @@ export default function App({ data = original }) {
           </h2>
         </div>
         <div>
-          <p>{d.about}</p>
-          <p>{d.more}</p>
+          <p data-edit="about">{d.about}</p>
+          <p data-edit="more">{d.more}</p>
           <details hidden={d.hidden.length > 0} className="guide">
             <summary>
               <img
@@ -455,7 +459,7 @@ export default function App({ data = original }) {
       <main>
         <PageLinks d={d} base="/pages" />
         <Hero />
-        {d.order.map((k) => (
+        {d.order.filter(visible).map((k) => (
           <div key={k} hidden={!visible(k)} style={{ display: "contents" }}>
             {
               {
@@ -576,93 +580,99 @@ function enhance(root, light) {
   };
   tick();
   const clock = setInterval(tick, 15000);
-  const choices = all(".picker button"),
-    images = all(".capture"),
-    dialog = get("dialog");
-  const big = dialog.querySelector("img"),
-    pane = get(".shot-scroll"),
-    zoom = get(".zoom-shot");
-  let current = 0;
-  function magnify(large) {
-    pane.classList.toggle("magnified", large);
-    zoom.textContent = large ? "Fit screen" : "Zoom in";
-    zoom.setAttribute("aria-pressed", String(large));
-    pane.scrollTo(large ? (pane.scrollWidth - pane.clientWidth) / 2 : 0, 0);
-  }
-  function show(index) {
-    current = (index + images.length) % images.length;
-    choices.forEach((button, i) => {
-      button.setAttribute("aria-pressed", String(i === current));
-      images[i].hidden = i !== current;
-    });
-    const title = choices[current].querySelector("span").textContent;
-    all(".shot-title").forEach((el) => {
-      el.textContent =
-        String(current + 1).padStart(2, "0") +
-        " / " +
-        String(images.length).padStart(2, "0") +
-        " · " +
-        title;
-    });
-    if (dialog.open) {
-      const img = images[current].querySelector("img");
-      big.src = img.src;
-      big.alt = img.alt;
-      magnify(false);
+  if (get(".project")) {
+    const choices = all(".picker button"),
+      images = all(".capture"),
+      dialog = get("dialog");
+    const big = dialog.querySelector("img"),
+      pane = get(".shot-scroll"),
+      zoom = get(".zoom-shot");
+    let current = 0;
+    function magnify(large) {
+      pane.classList.toggle("magnified", large);
+      zoom.textContent = large ? "Fit screen" : "Zoom in";
+      zoom.setAttribute("aria-pressed", String(large));
+      pane.scrollTo(large ? (pane.scrollWidth - pane.clientWidth) / 2 : 0, 0);
     }
-  }
-  function openShot() {
-    dialog.showModal();
-    show(current);
-  }
-  choices.forEach((el, i) =>
-    on(el, "click", () => {
-      show(i);
-      if (window.matchMedia("(max-width:700px)").matches)
-        get(".gallery-bar").scrollIntoView({ block: "start" });
-    }),
-  );
-  images.forEach((el) => on(el, "click", openShot));
-  on(get(".open-shot"), "click", openShot);
-  all(".prev-shot").forEach((el) => on(el, "click", () => show(current - 1)));
-  all(".next-shot").forEach((el) => on(el, "click", () => show(current + 1)));
-  on(zoom, "click", () => magnify(!pane.classList.contains("magnified")));
-  on(big, "click", () => zoom.click());
-  on(dialog, "click", (e) => {
-    if (e.target === pane || e.target === dialog || e.target.closest(".close"))
-      dialog.close();
-  });
-  on(get(".project"), "keydown", (e) => {
-    if (dialog.open && pane.classList.contains("magnified")) return;
-    if (!e.target.closest(".screens,.picker")) return;
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-      e.preventDefault();
-      show(current + (e.key === "ArrowRight" ? 1 : -1));
-      if (e.target.closest(".picker")) choices[current].focus();
-      else if (e.target.closest(".capture")) images[current].focus();
+    function show(index) {
+      current = (index + images.length) % images.length;
+      choices.forEach((button, i) => {
+        button.setAttribute("aria-pressed", String(i === current));
+        images[i].hidden = i !== current;
+      });
+      const title = choices[current].querySelector("span").textContent;
+      all(".shot-title").forEach((el) => {
+        el.textContent =
+          String(current + 1).padStart(2, "0") +
+          " / " +
+          String(images.length).padStart(2, "0") +
+          " · " +
+          title;
+      });
+      if (dialog.open) {
+        const img = images[current].querySelector("img");
+        big.src = img.src;
+        big.alt = img.alt;
+        magnify(false);
+      }
     }
-  });
-  for (const surface of [get(".handset"), pane]) {
-    let start = null;
-    on(surface, "touchstart", (e) => {
-      start = e.touches.length === 1 ? e.touches[0] : null;
+    function openShot() {
+      dialog.showModal();
+      show(current);
+    }
+    choices.forEach((el, i) =>
+      on(el, "click", () => {
+        show(i);
+        if (window.matchMedia("(max-width:700px)").matches)
+          get(".gallery-bar").scrollIntoView({ block: "start" });
+      }),
+    );
+    images.forEach((el) => on(el, "click", openShot));
+    on(get(".open-shot"), "click", openShot);
+    all(".prev-shot").forEach((el) => on(el, "click", () => show(current - 1)));
+    all(".next-shot").forEach((el) => on(el, "click", () => show(current + 1)));
+    on(zoom, "click", () => magnify(!pane.classList.contains("magnified")));
+    on(big, "click", () => zoom.click());
+    on(dialog, "click", (e) => {
+      if (
+        e.target === pane ||
+        e.target === dialog ||
+        e.target.closest(".close")
+      )
+        dialog.close();
     });
-    on(surface, "touchcancel", () => {
-      start = null;
-    });
-    on(surface, "touchend", (e) => {
-      if (!start || surface.classList.contains("magnified")) return;
-      const end = e.changedTouches[0],
-        dx = end.clientX - start.clientX,
-        dy = end.clientY - start.clientY;
-      start = null;
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-        if (e.cancelable) e.preventDefault();
-        show(current + (dx < 0 ? 1 : -1));
+    on(get(".project"), "keydown", (e) => {
+      if (dialog.open && pane.classList.contains("magnified")) return;
+      if (!e.target.closest(".screens,.picker")) return;
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        show(current + (e.key === "ArrowRight" ? 1 : -1));
+        if (e.target.closest(".picker")) choices[current].focus();
+        else if (e.target.closest(".capture")) images[current].focus();
       }
     });
+    for (const surface of [get(".handset"), pane]) {
+      let start = null;
+      on(surface, "touchstart", (e) => {
+        start = e.touches.length === 1 ? e.touches[0] : null;
+      });
+      on(surface, "touchcancel", () => {
+        start = null;
+      });
+      on(surface, "touchend", (e) => {
+        if (!start || surface.classList.contains("magnified")) return;
+        const end = e.changedTouches[0],
+          dx = end.clientX - start.clientX,
+          dy = end.clientY - start.clientY;
+        start = null;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          if (e.cancelable) e.preventDefault();
+          show(current + (dx < 0 ? 1 : -1));
+        }
+      });
+    }
+    show(0);
   }
-  show(0);
   const sections = all("main section[id]").filter(
     (x) => !x.closest("[hidden]"),
   );

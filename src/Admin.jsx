@@ -1,3 +1,6 @@
+import { populate } from "./starters";
+import { Library, Media, PhotoTools } from "./Media";
+import { publicCopy } from "./publication";
 import { Canvas, Layout, Additions, Business } from "./Builder";
 import { makeBlock, validateSite } from "./Blocks";
 import Recovery from "./Recovery";
@@ -110,11 +113,15 @@ function Picture({ value, onChange }) {
         value={value?.startsWith("data:") ? "" : value || ""}
         onChange={(e) => onChange(e.target.value)}
       />
+      <PhotoTools {...{ value, onChange }} />
       {value && <button onClick={() => onChange("")}>Clear image</button>}
     </div>
   );
 }
 export default function Admin({ initial }) {
+  const [owner, identify] = useState("");
+  const [auto, autosave] = useState(true);
+  const [page, setPage] = useState("");
   const [recovery, recover] = useState(initial);
 
   const [token, login] = useState(""),
@@ -132,6 +139,8 @@ export default function Admin({ initial }) {
   const [focus, focusOn] = useState("home");
   const [past, undoStack] = useState([]),
     [future, redoStack] = useState([]);
+  const latest = useRef(d);
+  latest.current = d;
   const previous = useRef({ key: "", at: 0 });
   function patch(props) {
     const key = Object.keys(props).join(","),
@@ -230,8 +239,38 @@ export default function Admin({ initial }) {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
+  useEffect(() => {
+    if (!auto || !dirty || !token || busy || creating) return;
+    const timer = setTimeout(() => {
+      if (guard.current || latest.current !== d) return;
+      guard.current = true;
+      lock("autosave");
+      save(true)
+        .catch((e) => {
+          autosave(false);
+          say("Autosave paused. " + e.message);
+        })
+        .finally(() => {
+          guard.current = false;
+          lock(false);
+        });
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [auto, dirty, token, busy, creating, d, slug, version]);
   const rows = (t, s) =>
     api("history?select=rev,saved&slug=eq." + s + "&order=saved.desc", t);
+  function editable(site, body) {
+    if (site === "netash") return { ...original, ...body };
+    return {
+      email: "",
+      chat: "",
+      phone: "",
+      address: "",
+      hours: "",
+      map: "",
+      ...body,
+    };
+  }
   async function load(t, s) {
     const [draft, h, live] = await Promise.all([
       api("drafts?slug=eq." + s, t),
@@ -243,7 +282,7 @@ export default function Admin({ initial }) {
     resetTrail();
     choose(s);
     rev(draft[0]?.rev || null);
-    set(s === "netash" ? { ...original, ...body } : body);
+    set(editable(s, body));
     versions(h);
     mark(false);
     select("Profile");
@@ -259,10 +298,11 @@ export default function Admin({ initial }) {
         null,
         Object.fromEntries(form),
       );
-      if (!(await api("access?select=account", t)).length)
-        throw Error("This account has no Studio access.");
+      const access = await api("access?select=account", t);
+      if (!access.length) throw Error("This account has no Studio access.");
       list((await api("drafts?select=slug&order=slug", t)).map((x) => x.slug));
       await load(t, "netash");
+      identify(access[0].account);
       login(t);
     });
   }
@@ -303,14 +343,14 @@ export default function Admin({ initial }) {
               name="password"
             />
           </label>
-          <button disabled={busy} className="go">
+          <button disabled={!!busy} className="go">
             {busy ? "Checking…" : "Sign in   ↗"}
           </button>
           <p role="status">{msg}</p>
           <button
             type="button"
             style={{ marginBottom: 20, color: "var(--te)" }}
-            disabled={busy}
+            disabled={!!busy}
             onClick={(e) =>
               recover({ email: e.currentTarget.form.elements.email.value })
             }
@@ -323,21 +363,24 @@ export default function Admin({ initial }) {
     );
   if (preview)
     return (
-      <>
+      <div
+        onClickCapture={(e) => {
+          const a = e.target.closest("a[data-page]");
+          if (a) {
+            e.preventDefault();
+            setPage(a.dataset.page);
+            window.scrollTo(0, 0);
+          }
+        }}
+      >
         <div className="st ribbon">
           <button onClick={() => show(false)}>← Edit draft</button> Preview ·{" "}
           {slug}
         </div>
-        <PublicSite
-          data={d}
-          slug={slug}
-          previewPage={
-            d.blocks?.find((b) => "block-" + b.id === focus)?.page || ""
-          }
-        />
-      </>
+        <PublicSite data={d} slug={slug} previewPage={page} />
+      </div>
     );
-  async function save() {
+  async function save(automatic = false) {
     if (new Blob([JSON.stringify(d)]).size > 2350000)
       throw Error(
         "Draft exceeds 2.35 MB. Use smaller images or HTTPS image URLs.",
@@ -352,24 +395,34 @@ export default function Admin({ initial }) {
     if (!saved.length)
       throw Error("Edited elsewhere. Export your copy before reloading.");
     rev(fresh);
-    mark(false);
+    if (latest.current === d) mark(false);
     list([...new Set([...sites, slug])]);
-    say("Private draft saved");
+    say(
+      latest.current !== d
+        ? "Unsaved changes"
+        : automatic
+          ? "Autosaved privately"
+          : "Private draft saved",
+    );
   }
   function publish() {
-    const error = validateSite(d);
+    const payload = publicCopy(d);
+    const error = validateSite(payload);
     if (error) throw Error(error);
-    if (!d.first.trim() || !d.email.match(/^[^@\s]+@[^@\s]+\.[^@\s]+$/))
+    if (
+      !d.first.trim() ||
+      (!d.demo && !d.email.match(/^[^@\s]+@[^@\s]+\.[^@\s]+$/))
+    )
       throw Error("Enter a name and a valid contact email.");
     if (
       [
-        d.chat,
-        d.github,
-        d.testFlight,
-        d.notes,
-        d.url,
-        ...d.social.map((x) => x[1]),
-        ...d.extra.map((x) => x[2]),
+        payload.chat,
+        payload.github,
+        payload.testFlight,
+        payload.notes,
+        payload.url,
+        ...payload.social.map((x) => x[1]),
+        ...payload.extra.map((x) => x[2]),
       ].some((x) => x && !safe(x))
     )
       throw Error("Use full HTTPS links.");
@@ -378,12 +431,25 @@ export default function Admin({ initial }) {
       (!safe(d.url) || !/^([a-f0-9]{64})$/i.test(d.sha256))
     )
       throw Error("Check APK link and SHA-256.");
-    if (!confirm("Publish changes publicly at " + pathFor(slug) + "?")) return;
+    if (
+      !confirm(
+        "Publish " +
+          (d.demo ? "a PUBLIC DEMO" : "all pages") +
+          " at " +
+          location.origin +
+          pathFor(slug) +
+          "?\n" +
+          (d.demo
+            ? "Contact and ordering controls are disabled. Text and photos will be public."
+            : "Check the contact and payment details before continuing."),
+      )
+    )
+      return;
     return (async () => {
       await save();
       await api("live?on_conflict=slug", token, {
         slug,
-        body: d,
+        body: payload,
         rev: crypto.randomUUID(),
       });
       say("Published at " + pathFor(slug));
@@ -490,6 +556,16 @@ export default function Admin({ initial }) {
         </div>
       );
     }
+    if (k === "portrait" && d.art)
+      return (
+        <div key={k}>
+          <h3>{title}</h3>
+          <Picture value={v} onChange={change} />
+          <button onClick={() => edit("art", false)}>
+            Remove illustration
+          </button>
+        </div>
+      );
     if (k === "portrait")
       return (
         <div key={k}>
@@ -535,247 +611,338 @@ export default function Admin({ initial }) {
     );
   }
   return (
-    <div className="st desk">
-      <div className="bar">
-        <strong>
-          NETASH <span>/</span> Studio
-        </strong>
-        <div className="trail">
+    <Library.Provider value={{ owner, readImage }}>
+      <div className="st desk">
+        <div className="bar">
+          <strong>
+            NETASH <span>/</span> Studio
+          </strong>
+          <div className="trail">
+            <button
+              aria-pressed={auto}
+              title="Save drafts privately after a pause"
+              onClick={() => autosave(!auto)}
+            >
+              Auto{auto ? " ✓" : " off"}
+            </button>
+            <button
+              disabled={busy || !past.length}
+              onClick={() => travel(past, undoStack, redoStack)}
+            >
+              Undo
+            </button>
+            <button
+              disabled={busy || !future.length}
+              onClick={() => travel(future, redoStack, undoStack)}
+            >
+              Redo
+            </button>
+          </div>
           <button
-            disabled={busy || !past.length}
-            onClick={() => travel(past, undoStack, redoStack)}
+            disabled={!!busy}
+            onClick={() => {
+              if (leave()) location.reload();
+            }}
           >
-            Undo
-          </button>
-          <button
-            disabled={busy || !future.length}
-            onClick={() => travel(future, redoStack, undoStack)}
-          >
-            Redo
+            Sign out
           </button>
         </div>
-        <button
-          disabled={busy}
-          onClick={() => {
-            if (leave()) location.reload();
-          }}
-        >
-          Sign out
-        </button>
-      </div>
-      <div className="frame">
-        <div className="sidebar">
-          <aside>
-            <select
-              aria-label="Site"
-              disabled={busy}
-              value={slug}
-              onChange={(e) => {
-                if (leave()) task(() => load(token, e.target.value));
-              }}
-            >
-              {[...new Set(["netash", ...sites, slug])].map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-            <button disabled={busy} onClick={() => create(!creating)}>
-              + Client site
-            </button>
-            {creating && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const f = new FormData(e.currentTarget),
-                    s = f.get("slug");
-                  if (s === "netash" || sites.includes(s))
-                    return say("Address taken");
-                  if (!leave()) return;
-                  resetTrail();
-                  choose(s);
-                  rev(null);
-                  const kind = f.get("kind");
-                  const draft = client(kind);
-                  draft.layout =
-                    {
-                      Hotel: "Banner",
-                      Portfolio: "Centred",
-                      Marketing: "Reverse",
-                      Restaurant: "Banner",
-                    }[kind] || "Classic";
-                  draft.blocks = [
-                    makeBlock(
-                      {
-                        Hotel: "Rooms",
-                        Marketplace: "Shop",
-                        Restaurant: "Menu",
-                        Portfolio: "Gallery",
-                      }[kind] || "Feature",
-                    ),
-                  ];
-                  set(draft);
-                  mark(true);
-                  versions([]);
-                  select("Profile");
-                  create(false);
-                  say("Private until published");
+        <div className="frame">
+          <div className="sidebar">
+            <aside>
+              <select
+                aria-label="Site"
+                disabled={!!busy}
+                value={slug}
+                onChange={(e) => {
+                  if (leave()) task(() => load(token, e.target.value));
                 }}
               >
-                <label>
-                  /sites/
-                  <input
-                    required
-                    name="slug"
-                    placeholder="lake-hotel"
-                    pattern="[a-z0-9][a-z0-9\-]{1,48}"
-                  />
-                </label>
-                <select name="kind">
-                  <option>Hotel</option>
-                  <option>Portfolio</option>
-                  <option>Marketplace</option>
-                  <option>Restaurant</option>
-                  <option>Marketing</option>
-                  <option>Business</option>
-                </select>
-                <button disabled={busy}>Create draft</button>
-              </form>
-            )}
-            <nav>
-              {[...Object.keys(groups), "History"]
-                .filter((x) => slug === "netash" || x !== "App & gallery")
-                .map((x) => (
-                  <button
-                    key={x}
-                    aria-current={tab === x}
-                    onClick={() => openPanel(x)}
-                  >
-                    {x}
-                  </button>
+                {[...new Set(["netash", ...sites, slug])].map((s) => (
+                  <option key={s}>{s}</option>
                 ))}
-            </nav>
-            <a target="_blank" rel="noreferrer" href={pathFor(slug)}>
-              Open public page ↗
-            </a>
-          </aside>
-          <main>
-            <h1>{tab}</h1>
-            {tab === "Search" && (
-              <p>
-                Changes the browser title and description after loading. Social
-                previews use the deployed HTML.
-              </p>
-            )}
-            <fieldset disabled={busy}>
-              {tab === "Appearance" && <Layout d={d} patch={patch} />}
-              {tab === "Blocks" && (
-                <Additions
-                  key={slug}
-                  current={focus}
-                  {...{ d, patch, focus: focusOn, Picture, readImage }}
-                />
-              )}
-              {tab === "Payments" && <Business {...{ d, patch, token }} />}
-              {groups[tab] && groups[tab].split(" ").map(field)}
-            </fieldset>
-            {tab === "History" && (
-              <>
-                <p>
-                  Restore a published version into the editor, then preview and
-                  publish to roll back.
-                </p>
-                <button
-                  onClick={() => {
-                    const a = document.createElement("a");
-                    a.download = slug + ".json";
-                    a.href = URL.createObjectURL(
-                      new Blob([JSON.stringify(d, null, 2)]),
-                    );
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+              </select>
+              <button
+                disabled={!!busy}
+                disabled={!!busy}
+                onClick={() => create(!creating)}
+              >
+                + Client site
+              </button>
+              {creating && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget),
+                      s = f.get("slug");
+                    if (s === "netash" || s === slug || sites.includes(s))
+                      return say("Address taken");
+                    if (f.get("kind") !== "Copy" && !leave()) return;
+                    resetTrail();
+                    choose(s);
+                    rev(null);
+                    const kind = f.get("kind");
+                    const draft = client(kind === "Copy" ? "Business" : kind);
+                    draft.layout =
+                      {
+                        Hotel: "Banner",
+                        Portfolio: "Centred",
+                        Marketing: "Reverse",
+                        Restaurant: "Banner",
+                      }[kind] || "Classic";
+                    draft.blocks = [
+                      makeBlock(
+                        {
+                          Hotel: "Rooms",
+                          Marketplace: "Shop",
+                          Restaurant: "Menu",
+                          Portfolio: "Gallery",
+                        }[kind] || "Feature",
+                      ),
+                    ];
+                    if (kind === "Copy") {
+                      const copy = publicCopy({ ...d, demo: true });
+                      copy.email = "";
+                      copy.chat = "";
+                      copy.phone = "";
+                      copy.address = "";
+                      copy.hours = "";
+                      copy.map = "";
+                      copy.demo = true;
+                      set(copy);
+                    } else {
+                      draft.demo = f.has("demo");
+                      set(f.has("sample") ? populate(draft) : draft);
+                    }
+                    mark(true);
+                    versions([]);
+                    select("Profile");
+                    create(false);
+                    say("Private until published");
                   }}
                 >
-                  Export draft
-                </button>
-                {slug === "netash" && (
+                  <label>
+                    /sites/
+                    <input
+                      required
+                      name="slug"
+                      placeholder="lake-hotel"
+                      pattern="[a-z0-9][a-z0-9\-]{1,48}"
+                    />
+                  </label>
+                  <select name="kind" defaultValue="Hotel">
+                    {slug !== "netash" && (
+                      <option value="Copy">
+                        Duplicate current site as a demo
+                      </option>
+                    )}
+                    <option>Hotel</option>
+                    <option>Portfolio</option>
+                    <option>Marketplace</option>
+                    <option>Restaurant</option>
+                    <option>Marketing</option>
+                    <option>Business</option>
+                  </select>
+                  <label>
+                    <input type="checkbox" name="sample" />
+                    Start with sample content (demo)
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      name="demo"
+                      style={{ width: "auto", marginRight: 8 }}
+                    />
+                    Demo mode
+                  </label>
+                  <button disabled={!!busy}>Create draft</button>
+                </form>
+              )}
+              <nav>
+                {[...Object.keys(groups), "Media", "History"]
+                  .filter((x) => slug === "netash" || x !== "App & gallery")
+                  .map((x) => (
+                    <button
+                      key={x}
+                      aria-current={tab === x}
+                      onClick={() => openPanel(x)}
+                    >
+                      {x}
+                    </button>
+                  ))}
+              </nav>
+              <a target="_blank" rel="noreferrer" href={pathFor(slug)}>
+                Open public page ↗
+              </a>
+            </aside>
+            <main>
+              <h1>{tab}</h1>
+              {tab === "Search" && (
+                <p>
+                  Changes the browser title and description after loading.
+                  Social previews use the deployed HTML.
+                </p>
+              )}
+              <fieldset disabled={busy === true}>
+                {tab === "Media" && <Media />}
+                {tab === "Profile" && (
+                  <div className="tip">
+                    <b>Try it on the canvas</b>
+                    <p>
+                      Double-click outlined text to edit. Press Enter to apply
+                      or Esc to cancel. Use Blocks to add sections.
+                    </p>
+                    {slug !== "netash" && (
+                      <>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={!!d.demo}
+                            onChange={(e) => patch({ demo: e.target.checked })}
+                          />
+                          Demo mode
+                        </label>
+                        {d.demo && (
+                          <p>
+                            Basket only. Contact, payment and order controls are
+                            hidden. Publishing still creates a public link.
+                          </p>
+                        )}
+                      </>
+                    )}
+                    <small>
+                      {auto
+                        ? "Private autosave after 5 seconds."
+                        : "Autosave paused. Use Save draft."}
+                    </small>
+                  </div>
+                )}
+                {tab === "Appearance" && <Layout d={d} patch={patch} />}
+                {tab === "Blocks" && (
+                  <Additions
+                    key={slug}
+                    current={focus}
+                    {...{ d, patch, focus: focusOn, Picture, readImage }}
+                  />
+                )}
+                {tab === "Payments" && <Business {...{ d, patch, token }} />}
+                {groups[tab] && groups[tab].split(" ").map(field)}
+              </fieldset>
+              {tab === "History" && (
+                <>
+                  <p>
+                    Restore a published version into the editor, then preview
+                    and publish to roll back.
+                  </p>
                   <button
                     onClick={() => {
-                      if (leave()) {
-                        patch(original);
-                        set(original);
-                        mark(true);
-                        say("Original design loaded");
-                      }
+                      const a = document.createElement("a");
+                      a.download = slug + ".json";
+                      a.href = URL.createObjectURL(
+                        new Blob([JSON.stringify(d, null, 2)]),
+                      );
+                      a.click();
+                      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
                     }}
                   >
-                    Load original
+                    Export draft
                   </button>
-                )}
-                {history.map((h) => (
-                  <div key={h.rev} className="line">
-                    {new Date(h.saved).toLocaleString()}
+                  {slug === "netash" && (
                     <button
-                      disabled={busy}
                       onClick={() => {
-                        if (leave())
+                        if (leave()) {
+                          patch(original);
+                          set(original);
+                          mark(true);
+                          say("Original design loaded");
+                        }
+                      }}
+                    >
+                      Load original
+                    </button>
+                  )}
+                  {history.map((h) => (
+                    <div key={h.rev} className="line">
+                      {new Date(h.saved).toLocaleString()}
+                      <button
+                        disabled={!!busy}
+                        onClick={() => {
+                          if (leave())
+                            task(async () => {
+                              const [snapshot] = await api(
+                                "history?rev=eq." + h.rev,
+                                token,
+                              );
+                              set(editable(slug, snapshot.body));
+                              mark(true);
+                              autosave(false);
+                              say("Version for review · Autosave paused");
+                            });
+                        }}
+                      >
+                        Restore
+                      </button>
+                    </div>
+                  ))}
+                  {history.length > 0 && (
+                    <button
+                      disabled={!!busy}
+                      onClick={() => {
+                        if (
+                          confirm(
+                            "Remove publication? The root site falls back to the original portfolio.",
+                          )
+                        )
                           task(async () => {
-                            set(
-                              (await api("history?rev=eq." + h.rev, token))[0]
-                                .body,
+                            await api(
+                              "live?slug=eq." + slug,
+                              token,
+                              undefined,
+                              "DELETE",
                             );
-                            mark(true);
-                            say("Version loaded for review");
+                            say("Publication removed");
                           });
                       }}
                     >
-                      Restore
+                      Unpublish
                     </button>
-                  </div>
-                ))}
-                {history.length > 0 && (
-                  <button
-                    disabled={busy}
-                    onClick={() => {
-                      if (
-                        confirm(
-                          "Remove publication? The root site falls back to the original portfolio.",
-                        )
-                      )
-                        task(async () => {
-                          await api(
-                            "live?slug=eq." + slug,
-                            token,
-                            undefined,
-                            "DELETE",
-                          );
-                          say("Publication removed");
-                        });
-                    }}
-                  >
-                    Unpublish
-                  </button>
-                )}
-              </>
-            )}
-          </main>
+                  )}
+                </>
+              )}
+            </main>
+          </div>
+          <Canvas {...{ d, slug, focus, tab, jump, patch }} />
         </div>
-        <Canvas {...{ d, slug, focus, tab, jump }} />
+        <div className="dock">
+          <small className="meter">
+            {Math.ceil(new Blob([JSON.stringify(d)]).size / 23500)}% of page
+            storage
+          </small>
+          <small role="status">{busy ? "Working…" : msg}</small>
+          <button
+            disabled={!!busy}
+            onClick={() => {
+              setPage(
+                d.blocks?.find((b) => "block-" + b.id === focus)?.page || "",
+              );
+              show(true);
+              window.scrollTo(0, 0);
+            }}
+          >
+            Preview
+          </button>
+          <button disabled={!!busy} onClick={() => task(save)}>
+            Save draft
+          </button>
+          <button
+            className="go"
+            disabled={!!busy}
+            onClick={() => task(publish)}
+          >
+            Publish ↗
+          </button>
+        </div>
       </div>
-      <div className="dock">
-        <small className="meter">
-          {Math.ceil(new Blob([JSON.stringify(d)]).size / 23500)}% of page
-          storage
-        </small>
-        <small role="status">{busy ? "Working…" : msg}</small>
-        <button disabled={busy} onClick={() => show(true)}>
-          Preview
-        </button>
-        <button disabled={busy} onClick={() => task(save)}>
-          Save draft
-        </button>
-        <button className="go" disabled={busy} onClick={() => task(publish)}>
-          Publish ↗
-        </button>
-      </div>
-    </div>
+    </Library.Provider>
   );
 }

@@ -1,3 +1,5 @@
+import Art from "./Art";
+import { publicCopy } from "./publication";
 import { Blocks, PageLinks } from "./Blocks";
 import "./builder.css";
 import React, { lazy, Suspense } from "react";
@@ -8,6 +10,7 @@ import { api, safe, photo } from "./store";
 import "./studio.css";
 const Admin = lazy(() => import("./Admin"));
 export function PublicSite({ data: d, slug, previewPage }) {
+  if (d.demo && slug !== "netash") d = publicCopy(d);
   const page =
     previewPage ??
     path.match(/^\/(?:pages|sites\/[a-z0-9-]+)\/([a-z0-9-]+)$/)?.[1];
@@ -29,6 +32,7 @@ export function PublicSite({ data: d, slug, previewPage }) {
       className={"client layout-" + (d.layout || "Classic")}
       style={{
         background: d.background,
+        "--ink": d.background,
         "--curve": (d.radius ?? 16) + "px",
         "--gap": (d.gap ?? 60) + "px",
         "--accent": d.accent,
@@ -36,6 +40,11 @@ export function PublicSite({ data: d, slug, previewPage }) {
         fontFamily: d.font === "System" ? undefined : d.font,
       }}
     >
+      {d.demo && (
+        <div className="demo-note">
+          Demo site · Sample basket only · No orders or payments
+        </div>
+      )}
       <nav>
         <strong>
           {page ? (
@@ -54,14 +63,20 @@ export function PublicSite({ data: d, slug, previewPage }) {
           <section id="home" className="client-hero">
             <div>
               <b>
-                {d.location} / {d.role}
+                <span data-edit="location">{d.location}</span> /{" "}
+                <span data-edit="role">{d.role}</span>
               </b>
-              <h1>{d.first}</h1>
-              <p>{d.intro}</p>
+              <h1 data-edit="first">{d.first}</h1>
+              <p data-edit="intro">{d.intro}</p>
             </div>
+            {!photo(d.portrait) && d.art && <Art kind={d.kind} />}
             {photo(d.portrait) && <img src={photo(d.portrait)} alt={d.first} />}
           </section>
-          {d.about && <p id="about">{d.about}</p>}
+          {d.about && (
+            <p id="about" data-edit="about">
+              {d.about}
+            </p>
+          )}
           <div id="expertise" />
           {[...d.services, ...d.extra].map(([title, copy, url, img], i) => (
             <article key={i}>
@@ -75,7 +90,7 @@ export function PublicSite({ data: d, slug, previewPage }) {
       )}
       <Blocks d={page ? { ...d, blocks: visible } : d} all={!!page} />
       <footer id="contact">
-        <h2>{d.hello}</h2>
+        <h2 data-edit="hello">{d.hello}</h2>
         {d.email && <a href={"mailto:" + d.email}>{d.email}</a>}
         {safe(d.chat) && <a href={safe(d.chat)}>WhatsApp ↗</a>}
         {d.social.map(([a, b], i) => (
