@@ -1,0 +1,351 @@
+.client.scenic {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  counter-reset: chapter;
+  min-height: 100vh;
+}
+.scenic nav {
+  padding-block: 16px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  font: 600 15px system-ui;
+}
+.scenic nav strong:before {
+  content: "";
+  display: inline-block;
+  background: var(--tone);
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 10px;
+  border-radius: 50% 50% 0;
+}
+.scenic .stage {
+  position: relative;
+  flex: 0 0 47%;
+  width: 47%;
+  min-width: 0;
+}
+.scenic .lens {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--curve);
+  background: radial-gradient(
+    ellipse at 75% 20%,
+    color-mix(in srgb, var(--tone) 40%, var(--ink)),
+    var(--ink)
+  );
+}
+.scenic .stage .lens img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  object-fit: cover;
+}
+.scenic .stage.model img {
+  opacity: 0.21;
+  filter: grayscale(75%);
+}
+.scenic .stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tone) 36%, transparent));
+}
+.scenic .stage canvas:active {
+  cursor: grabbing;
+}
+.scenic .stage .reel {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: white;
+  font: 600 12px/1.3 system-ui;
+  z-index: 2;
+}
+.scenic .reel span {
+  margin-right: auto;
+  max-width: 58%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: #081419c9;
+  padding: 9px 13px;
+  border-radius: 40px;
+  color: white;
+}
+.scenic .stage .reel button {
+  background: #081419d9;
+  color: white;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 50%;
+  border: 1px solid #fff6;
+  font: 18px system-ui;
+  padding: 0;
+  cursor: pointer;
+}
+.scenic .stage .reel button:hover {
+  background: white;
+  color: #081419;
+}
+.scenic .client-hero > div:first-child {
+  flex: 1;
+}
+.scenic.layout-Centred .stage {
+  width: min(560px, 100%);
+  flex: auto;
+}
+.scenic.layout-Banner section.client-hero {
+  display: flex;
+  min-height: clamp(460px, 55cqw, 720px);
+  padding-bottom: 92px;
+}
+.scenic.layout-Banner .client-hero > div:first-child {
+  max-width: 68%;
+  z-index: 1;
+  pointer-events: none;
+}
+.scenic.layout-Banner
+  .client-hero
+  > div:first-child
+  :is(a, [data-edit], button) {
+  pointer-events: auto;
+}
+.scenic.layout-Banner .stage,
+.scenic.layout-Banner .lens {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  aspect-ratio: auto;
+  background: #061219;
+}
+.scenic.layout-Banner .lens img {
+  mask-image: linear-gradient(105deg, #0002, #000b 72%, #000);
+}
+.scenic.layout-Banner .client-hero :is(h1, p, b) {
+  color: white;
+  text-shadow: 0 2px 22px #000a;
+}
+.scenic .made {
+  counter-increment: chapter;
+  border-top: 1px solid color-mix(in srgb, currentColor 23%, transparent);
+}
+.scenic .made > h2:before {
+  content: counter(chapter, decimal-leading-zero) " /";
+  display: block;
+  font: 500 14px/2 monospace;
+  letter-spacing: 2px;
+  color: var(--tone);
+}
+.scenic .tiles article {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.scenic .made .tiles article:has(img) {
+  padding: 0;
+}
+.scenic .made .tiles article:has(img) > div {
+  padding: 0 20px 20px;
+}
+.scenic .made .tiles article img {
+  border-radius: 0;
+}
+.scenic .tiles figure {
+  margin: 0;
+}
+.scenic .tiles figcaption {
+  font: 500 14px system-ui;
+  letter-spacing: 0.05em;
+}
+.scenic .made.kind-FAQ .tiles {
+  grid-template-columns: 1fr;
+}
+.scenic .made.kind-FAQ details {
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #8797ab55;
+  background: none;
+}
+.scenic .tiles details summary {
+  font-size: clamp(20px, 2.5cqw, 34px);
+}
+.scenic:is(.Tide, .Roast) .lens {
+  border-radius: 50% 50% var(--curve) var(--curve);
+  aspect-ratio: 4/5;
+}
+.scenic:is(.Tide, .Supper, .Atelier, .Trail, .Balance, .Roast) :is(h1, h2, h3) {
+  font-weight: 400;
+  letter-spacing: -0.045em;
+}
+.scenic.Tide {
+  background-image: linear-gradient(
+    150deg,
+    #338d8c2e,
+    transparent 55%
+  ) !important;
+}
+.scenic.Roast .lens {
+  outline: 1px solid var(--tone);
+  outline-offset: 7px;
+}
+.scenic:is(.Knot, .Sun) .lens {
+  border-radius: 50%;
+}
+.scenic.Knot .lens {
+  box-shadow: 0 0 80px #ccfc7e21;
+}
+.scenic:is(.Grid, .Globe) .client-hero {
+  background-image: radial-gradient(#9dbcd332 0.8px, transparent 0.8px);
+  background-size: 20px 20px;
+}
+.scenic.Grid .lens {
+  clip-path: polygon(0 0, 89% 0, 100% 11%, 100% 100%, 11% 100%, 0 89%);
+}
+.scenic:is(.Grid, .Knot) .client-hero h1 {
+  font-family: monospace;
+  letter-spacing: -0.08em;
+}
+.scenic.Echo .lens {
+  aspect-ratio: 1.4;
+  border-block: 1px solid var(--tone);
+}
+.scenic:is(.Sprint, .Drive, .Pace, .Echo) h1 {
+  text-transform: uppercase;
+  font-weight: 950;
+  font-style: italic;
+  line-height: 0.94;
+}
+.scenic.Sprint .lens {
+  transform: rotate(-4deg);
+  box-shadow: 12px 12px var(--tone);
+}
+.scenic.Pace .lens {
+  aspect-ratio: 4/5;
+  box-shadow: -12px 12px var(--tone);
+}
+.scenic.Atelier .lens {
+  aspect-ratio: 4/5;
+}
+.scenic.Balance .lens {
+  aspect-ratio: 1.25;
+  border-radius: 0 28% 0 0;
+}
+.scenic.Negative .lens {
+  border: 12px solid white;
+  box-shadow: 0 20px 40px #10243824;
+  transform: rotate(3deg);
+}
+.scenic:is(.Negative, .Atelier, .Tide) .kind-Gallery figure:nth-child(2) {
+  margin-top: 8cqw;
+}
+.scenic.Supper .client-hero h1 {
+  font-style: italic;
+}
+.scenic .client-hero .jump-start,
+.scenic .made .act {
+  transition: transform 0.25s;
+  color: var(--buttonText) !important;
+}
+.scenic .jump-start:hover,
+.scenic .made .act:hover {
+  transform: translateY(-3px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scenic.play .lens img {
+    transition: transform 0.55s;
+    transform: perspective(780px) rotateX(var(--rise, 0deg))
+      rotateY(var(--pan, 0deg)) scale(1.08);
+  }
+  .scenic.play .made .tiles article {
+    transition:
+      transform 0.3s,
+      border-color 0.3s;
+  }
+  .scenic.play .made .tiles article:hover {
+    transform: translateY(-6px);
+    border-color: var(--tone);
+  }
+  .scenic.play .lens img {
+    animation: expose 0.5s both;
+  }
+  @keyframes expose {
+    from {
+      filter: brightness(0.6);
+    }
+  }
+}
+@container (max-width:700px) {
+  .scenic section.client-hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 30px;
+  }
+  .scenic section.client-hero .stage {
+    width: 100%;
+    flex: auto;
+  }
+  .scenic section.client-hero .stage .lens img {
+    margin: 0;
+  }
+  .scenic.layout-Banner .client-hero > div:first-child {
+    max-width: 100%;
+  }
+  .scenic.layout-Banner .client-hero .lens img {
+    mask-image: linear-gradient(70deg, #0002, #0008);
+  }
+  .scenic .made .tiles {
+    grid-template-columns: 1fr;
+  }
+  .scenic .made.kind-Gallery figure:nth-child(2) {
+    margin: 0;
+  }
+  .scenic .client-hero .stage .lens:not(.layout-Banner *) {
+    max-height: 430px;
+  }
+}
+.st .scenic :is(nav, .made) span[data-edit],
+.st .scenic .made figcaption {
+  color: inherit;
+}
+.st .scenic nav a {
+  color: var(--tone);
+}
+.scenic .stage .lens img[hidden] {
+  display: none;
+}
+.scenic :is(.client-hero, .made) [data-edit] {
+  white-space: pre-line;
+}
+.scenic .client-hero .reel button:focus-visible,
+.scenic canvas:focus-visible {
+  outline: 3px solid var(--tone);
+  outline-offset: -5px;
+}
+@media (max-width: 560px) {
+  .scenic .stage .reel span {
+    max-width: 44%;
+  }
+  .scenic .stage .reel {
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+  }
+  .scenic .stage .reel button {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}

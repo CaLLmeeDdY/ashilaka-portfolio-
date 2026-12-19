@@ -179,7 +179,9 @@ function Block({ b, d }) {
           if (type === "FAQ")
             return (
               <details key={i}>
-                <summary>{a}</summary>
+                <summary>
+                  <span data-edit={i + ":0"}>{a}</span>
+                </summary>
                 <p data-edit={i + ":1"}>{c}</p>
               </details>
             );
@@ -200,7 +202,7 @@ function Block({ b, d }) {
           if (type === "Links")
             return (
               <a key={i} className="act" href={safe(c)}>
-                {a} ↗
+                <span data-edit={i + ":0"}>{a}</span> ↗
               </a>
             );
           if (type === "Video")
@@ -222,12 +224,16 @@ function Block({ b, d }) {
             <article key={i}>
               {image && <img src={image} alt={a} loading="lazy" />}
               <div>
-                {type === "Shop" && z && <small>{z}</small>}
+                {type === "Shop" && z && (
+                  <small data-edit={i + ":4"}>{z}</small>
+                )}
                 <h3 data-edit={i + ":0"}>{a}</h3>
                 <p data-edit={i + ":1"}>{c}</p>
                 {["Shop", "Rooms", "Menu"].includes(type) && x && (
                   <strong>
-                    {money(x)}
+                    <span data-edit={i + ":2"} data-amount={x}>
+                      {money(x)}
+                    </span>
                     {type === "Rooms" ? " / night" : ""}
                   </strong>
                 )}
@@ -242,7 +248,7 @@ function Block({ b, d }) {
                 )}
                 {type === "Feature" && safe(z) && (
                   <a className="act" href={safe(z)}>
-                    {y || "Learn more"} ↗
+                    <span data-edit={i + ":3"}>{y || "Learn more"}</span> ↗
                   </a>
                 )}
                 {type === "Rooms" &&
@@ -323,8 +329,8 @@ export function Blocks({ d, all = false }) {
               ? "Contact & payment"
               : "Visit or call"}
           </h2>
-          <p>{d.address}</p>
-          <p>{d.hours}</p>
+          <p data-edit="address">{d.address}</p>
+          <p data-edit="hours">{d.hours}</p>
           {validPhone(d.phone) && (
             <a className="act" href={"tel:+" + digits(d.phone)}>
               Call {d.phone}

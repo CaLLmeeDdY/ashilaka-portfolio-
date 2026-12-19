@@ -1,3 +1,4 @@
+import { installTools, changeOrder } from "./direct";
 import React, { useState, useEffect, useRef } from "react";
 import { makeBlock, types } from "./Blocks";
 
@@ -50,6 +51,11 @@ export function Canvas({ d, slug, focus, tab, jump, patch, readImage }) {
         e.origin !== location.origin
       )
         return;
+      if (e.data?.type === "arrange" && e.data.site === slug) {
+        const blocks = changeOrder(d.blocks || [], e.data);
+        if (blocks) patch({ blocks });
+        return;
+      }
       if (e.data?.type === "photo-drop") {
         const { site, block, index, file } = e.data;
         if (site !== slug || !(file instanceof File)) return;
@@ -87,6 +93,8 @@ export function Canvas({ d, slug, focus, tab, jump, patch, readImage }) {
             "about",
             "more",
             "hello",
+            "address",
+            "hours",
           ].includes(field)
         )
           patch({ [field]: value });
@@ -96,13 +104,17 @@ export function Canvas({ d, slug, focus, tab, jump, patch, readImage }) {
               if (b.id !== block) return b;
               if (["title", "description"].includes(field))
                 return { ...b, [field]: value };
-              if (!/^\d+:[01]$/.test(field)) return b;
+              if (!/^\d+:[0-4]$/.test(field)) return b;
               const [row, col] = field.split(":").map(Number);
+              const label = types[b.type]?.[col];
               if (
                 !b.items[row] ||
-                (b.type === "Gallery" && col !== 1) ||
-                (["Video", "Links"].includes(b.type) && col !== 0)
+                !label ||
+                ["Photo", "Poster", "WhatsApp number"].includes(label) ||
+                label.includes("URL")
               )
+                return b;
+              if (label.includes("KES") && !/^[1-9]\d{0,7}$/.test(value))
                 return b;
               const items = b.items.slice();
               items[row] = items[row].slice();
@@ -241,6 +253,19 @@ export function startCanvas(render) {
       location.origin,
     );
   });
+  document.addEventListener(
+    "click",
+    (e) => {
+      const field = e.target.closest("[data-edit]");
+      if (field && !field.isContentEditable && field.closest(".client")) {
+        e.preventDefault();
+        field.dispatchEvent(
+          new MouseEvent("dblclick", { bubbles: true, cancelable: true }),
+        );
+      }
+    },
+    true,
+  );
   document.addEventListener("dblclick", (e) => {
     const text = e.target.closest("[data-edit]");
     if (text && !text.isContentEditable) {
@@ -249,6 +274,7 @@ export function startCanvas(render) {
       const block = text.closest("section[id^='block-']")?.id.slice(6);
       const field = text.dataset.edit,
         editingSite = site;
+      if (text.dataset.amount) text.textContent = text.dataset.amount;
       text.contentEditable = "plaintext-only";
       text.focus();
       window.getSelection().selectAllChildren(text);
@@ -264,7 +290,21 @@ export function startCanvas(render) {
         text.removeAttribute("contenteditable");
         text.onkeydown = text.onblur = null;
         const value = text.innerText.trim();
-        if (!value || value === before) {
+        if (
+          text.dataset.amount &&
+          !/^[1-9]\d{0,7}$/.test(value) &&
+          value !== before
+        ) {
+          text.textContent = before;
+          alert("Use a whole KSh price between 1 and 99999999.");
+          return;
+        }
+        if (
+          !value ||
+          value === before ||
+          value === text.dataset.amount ||
+          value.length > 4000
+        ) {
           text.textContent = before;
           return;
         }
@@ -308,6 +348,7 @@ export function startCanvas(render) {
     render(data, slug, page);
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
+        installTools(slug, data);
         const key = slug + ":" + tab + ":" + focus + ":" + page;
         const el = document.getElementById(focus);
         if (key !== last && el)
@@ -322,6 +363,16 @@ export function startCanvas(render) {
 export function Layout({ d, patch }) {
   return (
     <>
+      {d.scene && (
+        <label>
+          <input
+            type="checkbox"
+            checked={d.motion !== false}
+            onChange={(e) => patch({ motion: e.target.checked })}
+          />{" "}
+          Interactive artwork and motion
+        </label>
+      )}
       <h3>Hero layout</h3>
       <div className="layouts">
         {["Classic", "Reverse", "Centred", "Banner"].map((x, i) => (

@@ -420,3 +420,50 @@
     height: auto;
   }
 }
+.t-art:is(.Sprint, .Pace, .Drive, .Echo) b {
+  font: italic 950 10cqw/0.94 system-ui;
+  text-transform: uppercase;
+}
+.t-art:is(.Grid, .Knot) b {
+  font-family: monospace;
+}
+.t-art:is(.Globe, .Sun, .Knot) img {
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 50%;
+  outline: 1px solid var(--highlight);
+  outline-offset: 5px;
+}
+.t-art:is(.Globe, .Sun, .Grid, .Echo, .Knot):after {
+  content: "";
+  position: absolute;
+  right: 7%;
+  width: 36%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    ellipse at center,
+    transparent 0 4px,
+    var(--highlight) 5px 5.6px
+  );
+  transform: skew(-14deg);
+  opacity: 0.65;
+}
+.t-art.Negative img {
+  border: 6px solid white;
+  transform: rotate(4deg);
+}
+.t-art.Sprint img {
+  transform: rotate(-6deg);
+}
+.t-art:is(.Tide, .Roast) b {
+  font-family: Georgia;
+  font-weight: 400;
+}
+.t-art.Atelier img {
+  height: 105%;
+  border-radius: 0;
+}
+.t-art.Drive b {
+  font-family: system-ui;
+}

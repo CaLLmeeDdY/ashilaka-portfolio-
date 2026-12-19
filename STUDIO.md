@@ -82,8 +82,17 @@ Check sandbox requests a sandbox token. Simulate KSh 1 sends a fixed test reques
 
 ## Template gallery
 
-Select **Templates** in the owner toolbar. Search by industry, reference, business name or town. The 42 cards include an editable adaptation of Edwin’s portfolio, an Amazon.co.ke-inspired surveying portfolio with project pages, a DataRadius-inspired ISP product site and a separate original Amazons.co.ke concept. The plural domain was unavailable during design. Reference names are gallery labels. Fictional businesses, offers and prices are examples.
+Open **Templates**. Search the 15 designs by trade, business or town. Orbit Fibre, Patch & Port, Zuri.dev, Jua Works and Loop Room have artwork you can drag to rotate. Pause the rotation beside the picture or turn off **Interactive artwork and motion** under Appearance. Use the photo arrows to see images from visible sections on the home page.
 
-Open a card to preview the page. Replace the name, choose a unique address and drop a JPEG, PNG or WebP cover onto the photo area. Mobile users can tap the file picker. **Create private draft** opens a new site in demo mode. Check that autosave finishes or press **Save draft**. The gallery never replaces an existing site.
+An owner picks a template, changes the name and chooses a unique address. **Create private draft** opens a separate project in demo mode. An assigned editor can instead choose **Try in my draft**. This replaces the current draft with sample content after confirmation and pauses autosave. Use Undo before saving to cancel. Only an owner can create projects or publish.
 
-Drop photos onto the cover, project cards or gallery tiles inside the editing canvas. Drag selected text onto an editable label or double-click to type. Use the sidebar on touchscreens. Choose **Blocks** to edit items, change their order and set page addresses. The designs use shared editable layouts. Sample photos are external Unsplash images except for Edwin’s portfolio portrait. Replace them with client-approved material, check contact details and prices, turn off demo mode and review the phone layout before publishing. Templates do not activate external services such as billing, bookings or network administration.
+### Five-minute acceptance test
+
+1. Choose **Maji Bay**, change the name to **Watamu Test** and choose an unused address. Create a private draft. Keep Demo mode on. Use fictional content.
+2. Tap the name directly on the canvas and type. Press Enter to apply or Escape to cancel. On a phone tap outside the text to apply. Try a whole-number rate in a room card.
+3. Drop a JPEG, PNG or WebP onto the cover or a card. On a phone use **Photo**. Try the arrows in the cover to browse the images. External sample photos come from Unsplash. Replace them before delivering a client site.
+4. Drag a section handle onto another section on the same page. Drag a card within its section. On mobile use the earlier and later arrows. The plus sign duplicates and the cross removes. Try Undo and Redo. Use **Blocks** for new section types, pages and links.
+5. Change the background in Appearance. Check Phone and Desktop. Save the draft, reload Studio and reopen it. Confirm the name, rate, picture, colours and card order survived.
+6. Select Preview and check the gallery, prices and contact section. A client chooses Submit for review. The owner checks the latest draft and chooses Approve preview. Publish only if the test can be public. Copy the site link from Open public page and test it in another browser. Use History → Unpublish to take a test site offline.
+
+A demo disables ordering and contact controls but still exposes published text and photos. For client delivery, turn off Demo mode, verify seller numbers, pricing and contact links, then review again. These templates do not automatically process payments or confirm bookings.

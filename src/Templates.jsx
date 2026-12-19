@@ -9,7 +9,14 @@ const slugify = (s) =>
     .replace(/[^a-z0-9]+/g, "-")
     .slice(0, 49)
     .replace(/^-|-$/g, "");
-export default function Templates({ close, apply, readImage, sites, busy }) {
+export default function Templates({
+  close,
+  apply,
+  readImage,
+  sites,
+  busy,
+  assigned,
+}) {
   const modal = useRef(null),
     [query, search] = useState(""),
     [cat, filter] = useState("All"),
@@ -28,6 +35,7 @@ export default function Templates({ close, apply, readImage, sites, busy }) {
     (t) =>
       (cat === "All" || cat === t.category) &&
       [
+        t.scene,
         t.title,
         t.category,
         t.first,
@@ -39,7 +47,8 @@ export default function Templates({ close, apply, readImage, sites, busy }) {
       ]
         .join(" ")
         .toLowerCase()
-        .replaceAll(" ", "").includes(query.trim().toLowerCase().replaceAll(" ", "")),
+        .replaceAll(" ", "")
+        .includes(query.trim().toLowerCase().replaceAll(" ", "")),
   );
   function view(t) {
     choose(t);
@@ -117,7 +126,7 @@ export default function Templates({ close, apply, readImage, sites, busy }) {
             {matches.map((t) => (
               <button className="t-card" key={t.title} onClick={() => view(t)}>
                 <div
-                  className={"t-art " + t.design}
+                  className={"t-art " + t.scene + " " + t.design}
                   style={{
                     background: t.background,
                     color:
@@ -144,7 +153,7 @@ export default function Templates({ close, apply, readImage, sites, busy }) {
                   <div>
                     <b>{t.title}</b>
                     <small>
-                      {t.category} · {t.type}
+                      {t.category} · {t.scene}
                     </small>
                   </div>
                   <span>Preview</span>
@@ -172,6 +181,8 @@ export default function Templates({ close, apply, readImage, sites, busy }) {
             onSubmit={(e) => {
               e.preventDefault();
               if (!d.first.trim()) return say("Enter a name.");
+              if (assigned)
+                return apply({ ...d, first: d.first.trim() }, assigned);
               if (!/^[a-z0-9][a-z0-9-]{1,48}$/.test(url) || sites.includes(url))
                 return say(
                   "Choose a new address of 2–49 lowercase letters, numbers or hyphens.",
@@ -184,18 +195,12 @@ export default function Templates({ close, apply, readImage, sites, busy }) {
           >
             <small>{pick.category.toUpperCase()}</small>
             <h2>{pick.title}</h2>
-            {["tower", "server"].includes(pick.photo) && (
-              <p>
-                Original layout inspired by the public site. Sample business and
-                content.
-              </p>
-            )}
-            {pick.photo === "lounge" && (
-              <p>
-                The reference site was unavailable. This is an independent
-                concept.
-              </p>
-            )}
+            <p>
+              {["Globe", "Knot", "Grid", "Sun", "Echo"].includes(pick.scene)
+                ? "Drag the 3D artwork to turn it."
+                : "Use the photo arrows to browse the collection."}{" "}
+              Open the draft to edit directly on the page.
+            </p>
             <label>
               Name on website
               <input
@@ -223,21 +228,23 @@ export default function Templates({ close, apply, readImage, sites, busy }) {
                 onChange={(e) => upload(e.target.files[0])}
               />
             </label>
-            <label>
-              Website address · /sites/
-              <input
-                required
-                value={url}
-                onChange={(e) => {
-                  custom(true);
-                  address(e.target.value.toLowerCase());
-                  say("");
-                }}
-              />
-            </label>
+            {!assigned && (
+              <label>
+                Website address · /sites/
+                <input
+                  required
+                  value={url}
+                  onChange={(e) => {
+                    custom(true);
+                    address(e.target.value.toLowerCase());
+                    say("");
+                  }}
+                />
+              </label>
+            )}
             {err && <p role="alert">{err}</p>}
             <button className="t-use" disabled={loading || busy}>
-              Create private draft
+              {assigned ? "Try in my draft" : "Create private draft"}
             </button>
             <p>
               Opens in demo mode. Replace sample photos and text before

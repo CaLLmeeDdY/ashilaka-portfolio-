@@ -788,3 +788,61 @@
     display: none;
   }
 }
+.editing-canvas .client .direct-tools {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 3;
+  pointer-events: auto;
+  margin: 0 0 10px;
+  padding: 4px;
+  width: fit-content;
+  background: #0b1924;
+  border: 1px solid #284358;
+  border-radius: 12px;
+  color: #a6ffef;
+  font: 600 12px system-ui;
+  letter-spacing: 0;
+}
+.editing-canvas .client .tiles article .direct-tools,
+.editing-canvas .client figure .direct-tools {
+  margin: 6px;
+  max-width: calc(100% - 12px);
+}
+.editing-canvas .client .direct-tools button {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  border-radius: 7px;
+  min-height: 30px;
+  min-width: 26px;
+  padding: 4px 6px;
+  width: auto;
+  margin: 0;
+  cursor: pointer;
+}
+.editing-canvas .client .direct-tools button:is(:hover, :focus-visible) {
+  background: #224053;
+  color: white;
+}
+.editing-canvas .client .direct-tools .reorder {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.editing-canvas .move-here {
+  outline: 3px dashed #69efd2;
+  outline-offset: -2px;
+}
+.editing-canvas .client [data-edit] {
+  cursor: text;
+}
+@media (pointer: coarse) {
+  .editing-canvas .client .direct-tools button {
+    min-height: 38px;
+    min-width: 34px;
+  }
+}

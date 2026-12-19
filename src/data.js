@@ -73,6 +73,10 @@ const services = [
     "I plan installations, coordinate field teams and supervise work on site.",
   ],
   [
+    "Web development",
+    "I design and build mobile-friendly portfolios and business websites that clients can update themselves.",
+  ],
+  [
     "Software development",
     "I build Android diagnostic tools and web utilities for networking technicians under the NETASH name.",
   ],
@@ -112,22 +116,22 @@ export const original = {
   ...{
     first: "Edwin",
     last: "Ashilaka Ouma",
-    role: "Lead Network Technician, ICT Consultant & Developer",
+    role: "Lead Network Technician, ICT Consultant & Web Developer",
     location: "Based in Kenya",
     intro:
-      "I build fiber and wireless networks, lead installation teams and develop the tools I use to troubleshoot connections in the field.",
+      "I build fibre and wireless networks, design portfolios and business websites, and develop NETASH_OS for technicians in the field.",
     portrait: "/avatar-clean.jpg",
     about:
       "I’m Edwin Ashilaka Ouma, a networking professional based in Kenya. Most of my work starts at the physical layer, following a cable route, organizing a rack or tracking a fault back to a connection.",
     more: "That work shapes what I build in software. NETASH_OS brings the checks I rely on into one mobile toolkit.",
     title: "Behind NETASH",
-    hello: "Let’s talk networks",
+    hello: "Let’s talk about your project",
     invite:
       "Tell me about your site, what you’re building or the issue you’re trying to solve.",
     work: "When a client reports slow Wi-Fi, I use NETASH_OS to check the signal, measure speed and see whether a busy connection is adding delay. I can save the reading with the site and compare it on my next visit.",
     hub: "In v4, sign in to sync private site records between phones. You can also join the Technician Hub by listing your name and specialty.",
     serviceIntro:
-      "From the first site survey to troubleshooting a live network.",
+      "From fibre installation and network support to websites for professionals and small businesses.",
     version: "Android 7+ · v4.0.0 field beta · 69.2 MB",
     button: "Download v4 APK",
     notes:
@@ -158,9 +162,9 @@ export const original = {
     order: ["projects", "equipment", "expertise", "experience", "about"],
     extra: [],
     social: [],
-    seo: "Edwin Ashilaka Ouma | Lead Network Technician, ICT Consultant & Developer",
+    seo: "Edwin Ashilaka Ouma | Lead Network Technician, ICT Consultant & Web Developer",
     description:
-      "Edwin Ashilaka Ouma is a lead network technician, ICT consultant and developer in Kenya specializing in fiber optics, wireless networks and CCTV. He created NETASH_OS.",
+      "Edwin Ashilaka Ouma is a Kenyan network technician, ICT consultant and web developer building portfolios, business websites and NETASH_OS.",
     photos: ["", "", "", "", ""],
   },
   ...contact,

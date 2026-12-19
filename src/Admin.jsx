@@ -714,9 +714,13 @@ export default function Admin({ initial, ticket, magic }) {
         <div className="bar">
           <strong>
             NETASH <span>/</span> Studio{" "}
-            <small className="owner-tag">Edwin Ashilaka · Super admin</small>
+            <small className="owner-tag">
+              {manager
+                ? "Edwin Ashilaka · Super admin"
+                : "Client · Draft editor"}
+            </small>
           </strong>
-          {manager && (
+          {(manager || slug !== "netash") && (
             <button
               className="open-templates"
               disabled={!!busy}
@@ -725,13 +729,36 @@ export default function Admin({ initial, ticket, magic }) {
               Templates
             </button>
           )}
-          {manager && templates && (
+          {templates && (
             <Templates
+              assigned={manager ? null : slug}
               readImage={readImage}
               close={() => browse(false)}
               busy={!!busy}
               sites={["netash", slug, ...sites]}
               apply={(draft, s) => {
+                if (!manager) {
+                  if (
+                    busy ||
+                    slug === "netash" ||
+                    !confirm(
+                      "Try this design in your assigned project? This replaces draft content with sample text and photos. Autosave will pause. Undo to cancel before saving.",
+                    )
+                  )
+                    return;
+                  const next = {
+                    ...draft,
+                    projectName: d.projectName,
+                    domainRequest: d.domainRequest,
+                  };
+                  autosave(false);
+                  patch(next);
+                  set(next);
+                  browse(false);
+                  select("Profile");
+                  say("Sample draft · Undo to cancel or Save draft to keep");
+                  return;
+                }
                 if (!leave() || busy) return;
                 resetTrail();
                 choose(s);
@@ -1022,9 +1049,10 @@ export default function Admin({ initial, ticket, magic }) {
                   <div className="tip">
                     <b>Try it on the canvas</b>
                     <p>
-                      Drop photos onto the cover or cards. Drop text onto an
-                      outlined field or double-click it to edit. Press Enter to
-                      apply or Esc to cancel. Use Blocks to add sections.
+                      Tap text to rewrite it. Press Enter to apply or Esc to
+                      cancel. Drop a photo on the cover or a card, or choose
+                      Photo. Drag the handles to reorder sections and cards. On
+                      a phone use the arrows. Use Blocks to add sections.
                     </p>
                     {slug !== "netash" && (
                       <>

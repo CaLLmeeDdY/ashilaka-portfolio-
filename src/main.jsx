@@ -9,6 +9,7 @@ import "./index.css";
 import App from "./App";
 import { api, safe, photo } from "./store";
 import "./studio.css";
+import Scene from "./Scene";
 const Admin = lazy(() => import("./Admin"));
 export function PublicSite({ data: d, slug, previewPage }) {
   if (d.demo && slug !== "netash") d = publicCopy(d);
@@ -32,6 +33,7 @@ export function PublicSite({ data: d, slug, previewPage }) {
   return (
     <div
       className={
+        (d.scene ? "scenic " + d.scene + (d.motion ? " play " : " ") : "") +
         "client layout-" +
         (d.layout || "Classic") +
         (d.design
@@ -48,6 +50,13 @@ export function PublicSite({ data: d, slug, previewPage }) {
       style={{
         background: d.background,
         "--ink": d.background,
+        "--buttonText":
+          parseInt(d.accent?.slice(1, 3), 16) * 0.3 +
+            parseInt(d.accent?.slice(3, 5), 16) * 0.6 +
+            parseInt(d.accent?.slice(5), 16) * 0.1 >
+          145
+            ? "#081419"
+            : "#fff",
         "--curve": (d.radius ?? 16) + "px",
         "--gap": (d.gap ?? 60) + "px",
         "--accent": d.accent,
@@ -69,10 +78,12 @@ export function PublicSite({ data: d, slug, previewPage }) {
               ← {d.first}
             </a>
           ) : (
-            d.first
+            <span data-edit="first">{d.first}</span>
           )}
         </strong>
-        <a href="#contact">{d.hello} ↗</a>
+        <a href="#contact">
+          <span data-edit="hello">{d.hello}</span> ↗
+        </a>
       </nav>
       <PageLinks d={d} base={base} />
       {!page && (
@@ -91,8 +102,11 @@ export function PublicSite({ data: d, slug, previewPage }) {
                 </a>
               )}
             </div>
-            {!photo(d.portrait) && d.art && <Art kind={d.kind} />}
-            {photo(d.portrait) && <img src={photo(d.portrait)} alt={d.first} />}
+            {d.scene && <Scene d={d} />}
+            {!d.scene && !photo(d.portrait) && d.art && <Art kind={d.kind} />}
+            {!d.scene && photo(d.portrait) && (
+              <img src={photo(d.portrait)} alt={d.first} />
+            )}
           </section>
           {d.about && (
             <p id="about" data-edit="about">
