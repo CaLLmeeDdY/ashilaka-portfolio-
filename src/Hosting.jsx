@@ -1,5 +1,6 @@
+import Launch from "./Launch";
 import React, { useState, useEffect } from "react";
-import { api, pathFor } from "./store";
+import { api } from "./store";
 export default function Hosting({ slug, token, d, manager, edit, saved }) {
   const [list, set] = useState([]),
     [message, say] = useState(""),
@@ -28,11 +29,12 @@ export default function Hosting({ slug, token, d, manager, edit, saved }) {
   }, [slug, manager]);
   return (
     <>
-      <div className="tip">
-        <b>Included address after publication</b>
-        <p>netash.co.ke{pathFor(slug)}</p>Keep this address to avoid buying a
-        domain.
-      </div>
+      <Launch
+        key={slug}
+        {...{ token, slug, saved, manager, valid, domain }}
+        refresh={() => run()}
+      />
+      <h3>Optional custom address</h3>
       <label>
         Preferred domain
         <input

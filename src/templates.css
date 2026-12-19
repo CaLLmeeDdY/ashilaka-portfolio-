@@ -467,3 +467,42 @@
 .t-art.Drive b {
   font-family: system-ui;
 }
+.clone-guide {
+  margin: clamp(24px, 6vw, 100px) auto;
+  max-width: 640px;
+  padding: 30px;
+}
+.st.desk .clone-guide h2 {
+  font-size: clamp(30px, 5vw, 64px);
+  letter-spacing: -0.05em;
+}
+.clone-guide small {
+  color: #72edd1;
+  letter-spacing: 0.15em;
+}
+.st.desk .template-dialog fieldset {
+  min-width: 0;
+  border: none;
+  padding: 0;
+}
+.st.desk .template-dialog fieldset input[type="checkbox"] {
+  width: auto;
+}
+.st.desk .template-dialog [role="status"] {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 820px) {
+  .clone-guide {
+    padding: 16px;
+    margin: 0;
+  }
+  .st.desk .template-dialog[aria-label="Clone Mode"] .t-work:has(.clone-guide) {
+    flex-direction: column-reverse;
+  }
+  .st.desk
+    .template-dialog[aria-label="Clone Mode"]
+    .t-work:has(.clone-guide)
+    form {
+    order: 1;
+  }
+}

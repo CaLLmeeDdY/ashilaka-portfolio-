@@ -1,3 +1,4 @@
+import Clone from "./Clone";
 import Hosting from "./Hosting";
 import Templates from "./Templates";
 import { Clients, Review } from "./Clients";
@@ -138,6 +139,7 @@ function Picture({ value, onChange }) {
 }
 export default function Admin({ initial, ticket, magic }) {
   const [templates, browse] = useState(false);
+  const Starter = templates === "clone" ? Clone : Templates;
   const [checked, approve] = useState(null),
     [pending, queue] = useState([]);
   const refreshQueue = async (t) =>
@@ -486,6 +488,7 @@ export default function Admin({ initial, ticket, magic }) {
   async function submit() {
     const expected = dirty ? await save() : version;
     await api("/rest/v1/rpc/studio_submit", token, { site: slug, expected });
+    openPanel("Hosting");
     say("Submitted to Edwin for review. The public site is unchanged.");
   }
   function publish() {
@@ -729,8 +732,12 @@ export default function Admin({ initial, ticket, magic }) {
               Templates
             </button>
           )}
+          <button disabled={!!busy} onClick={() => browse("clone")}>
+            Clone Mode
+          </button>
           {templates && (
-            <Templates
+            <Starter
+              token={token}
               assigned={manager ? null : slug}
               readImage={readImage}
               close={() => browse(false)}
@@ -742,7 +749,7 @@ export default function Admin({ initial, ticket, magic }) {
                     busy ||
                     slug === "netash" ||
                     !confirm(
-                      "Try this design in your assigned project? This replaces draft content with sample text and photos. Autosave will pause. Undo to cancel before saving.",
+                      "Try this design in your assigned project? This replaces your current draft content. Autosave will pause. Undo to cancel before saving.",
                     )
                   )
                     return;
@@ -756,7 +763,7 @@ export default function Admin({ initial, ticket, magic }) {
                   set(next);
                   browse(false);
                   select("Profile");
-                  say("Sample draft · Undo to cancel or Save draft to keep");
+                  say("Demo draft · Undo to cancel or Save draft to keep");
                   return;
                 }
                 if (!leave() || busy) return;
@@ -769,7 +776,9 @@ export default function Admin({ initial, ticket, magic }) {
                 select("Profile");
                 create(false);
                 browse(false);
-                say("New private draft · replace the sample content");
+                say(
+                  "New private draft · review the imported or sample content",
+                );
               }}
             />
           )}

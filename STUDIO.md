@@ -14,7 +14,7 @@ The editor saves and chooses Submit for review. The owner opens Profile → Refr
 
 ## Hosting
 
-The included site URL works after publication. Under Hosting enter a preferred hostname in the draft. Only the owner can map a domain. Confirm ownership, add it to the production project in Vercel Settings → Domains and use the exact DNS records shown there. Verify HTTPS and choose Map domain. Map www separately or redirect it. Disconnect removes routing only. Domain registration, billing and DNS changes happen outside Studio.
+The included site URL works after publication. Under Hosting enter a preferred hostname in the draft. Only the owner can map a domain. Confirm ownership, add it to the production project in Vercel Settings → Domains and use the exact DNS records shown there. Verify HTTPS and choose Map domain. Map www separately or redirect it. Disconnect removes routing only. Domain registration, provider billing and DNS changes happen outside Studio. Optional NETASH invoices and verified domain setup are described below.
 
 ## Create a project and invite a client
 
@@ -96,3 +96,22 @@ An owner picks a template, changes the name and chooses a unique address. **Crea
 6. Select Preview and check the gallery, prices and contact section. A client chooses Submit for review. The owner checks the latest draft and chooses Approve preview. Publish only if the test can be public. Copy the site link from Open public page and test it in another browser. Use History → Unpublish to take a test site offline.
 
 A demo disables ordering and contact controls but still exposes published text and photos. For client delivery, turn off Demo mode, verify seller numbers, pricing and contact links, then review again. These templates do not automatically process payments or confirm bookings.
+
+## Clone Mode
+
+1. Sign in and choose **Clone Mode** beside Templates. For a safe first test click **Try Kipepeo House**, confirm permission for this sample and choose **Preview import**.
+2. For your own page, paste a public HTTPS URL. A published netash.co.ke/sites/ address copies the public Studio layout and pages. The main portfolio becomes a simplified portfolio starter. Other public sites are converted one HTML page at a time. For a public GitHub repository use the repository URL with a root index.html or the link to an HTML file on a simple branch. The importer reads HTML without installing or running the repository.
+3. For JavaScript apps without readable HTML, export the rendered page as HTML and upload it. You may also enter the original page URL for relative images. No private URLs, credentials or sensitive content. Input is limited to 1.5 MB, the first 450 supported elements, 25 sections and 30 items per section. Some text is shortened. Styles, animations, scripts, forms and server features do not transfer faithfully. Replace external photo links with your own uploads. Confirm you have permission to reuse the material.
+4. The owner selects **Create private clone** with a fresh address. A client editor can only try it within the assigned project. This replaces the current draft in memory with a demo and pauses autosave. Use Undo before saving if needed. Check text, photos, page order, accessibility and contact details. Demo mode disables contact actions and payments. Switch it off and configure real contact information before delivering to a client.
+5. Client editors submit for review. The owner previews, approves and publishes. Hosting shows the included public link when a publication exists. Use Refresh status or Copy live link. A published version can be older than the current draft.
+
+## Optional hosting automation
+
+The included address needs no new purchase. Studio never charges for the provider's own bill or buys domains. These optional integrations use server-side Vercel environment variables on the production project. Keep keys out of public settings, GitHub and chat. Redeploy after configuration.
+
+- **One-time NETASH hosting invoices**. Configure a Kenyan Paystack account, use a test key first in PAYSTACK_SECRET_KEY and set NETASH_HOSTING_INVOICES to a JSON object. Example for a fictional test project only
+```json
+{"watamu-test":{"id":"example-2026-01","kes":100,"label":"Test hosting invoice"}}
+```
+- Use an agreed service description, positive whole KSh amount and a fresh 8–40 character invoice ID of letters, digits and hyphens. Keep the configuration until settlement. Hosting displays the offer to the owner and editors of that project. The payer explicitly opens Paystack in another tab. Return to Studio and refresh status. Studio checks the reference, amount, currency, environment and transaction status with Paystack. Test transactions are labelled separately. If an attempt remains pending, reconcile with the provider before issuing a new invoice ID. There is no automatic renewal or automatic publishing on payment. Keep your own invoice records.
+- **Vercel**. Set NETASH_VERCEL_TOKEN and NETASH_VERCEL_PROJECT to the production project's scoped token and project ID. Add NETASH_VERCEL_TEAM if required. After publication, the owner can enter the client's hostname and choose **Connect through Vercel**. Studio adds it to the project if needed and maps it only when Vercel reports verified ownership. If verification is pending, complete Vercel's ownership challenge, then repeat. Confirm DNS, HTTPS and email records separately. Manual mapping remains available.
