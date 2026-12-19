@@ -16,7 +16,7 @@ export function Clients({ slug, token, saved, d }) {
     const [clients, requests, reviews] = await Promise.all([
       api(
         path +
-          "&select=id,email,client_name,account,valid_until&order=created.desc",
+          "&select=id,email,client_name,account,can_edit,valid_until&order=created.desc",
         token,
       ),
       api("feedback?slug=eq." + slug + "&order=created.desc", token),
@@ -90,9 +90,8 @@ export function Clients({ slug, token, saved, d }) {
       <div className="tip">
         <b>Edwin Ashilaka · Super admin</b>
         <p>
-          Clients see the last review you share and can request changes. Only
-          you edit and publish. Every client on this project sees the same
-          preview.
+          Editors can change this entire draft and upload photos. Reviewers and
+          private links only see shared previews. Only Edwin can publish.
         </p>
       </div>
       <fieldset disabled={busy}>
@@ -125,6 +124,9 @@ export function Clients({ slug, token, saved, d }) {
                   email +
                   " for " +
                   project +
+                  " with " +
+                  f.elements.permission.selectedOptions[0].text +
+                  " access" +
                   "?",
               )
             )
@@ -137,6 +139,7 @@ export function Clients({ slug, token, saved, d }) {
                 slug,
                 email,
                 client_name,
+                can_edit: f.elements.permission.value === "edit",
               });
               f.reset();
               return await send(record.id);
@@ -150,6 +153,13 @@ export function Clients({ slug, token, saved, d }) {
           <label>
             Client email
             <input name="clientEmail" type="email" required maxLength={254} />
+          </label>
+          <label>
+            Access
+            <select name="permission">
+              <option value="edit">Draft editor</option>
+              <option value="review">Review only</option>
+            </select>
           </label>
           <button className="go">Create client &amp; send invite</button>
         </form>
@@ -197,84 +207,110 @@ export function Clients({ slug, token, saved, d }) {
             </button>
           </div>
         )}
-        {rows.map(({ id, email, client_name, account, valid_until }) => (
-          <div className="tip" key={id}>
-            <b>{client_name}</b>
-            <p>
-              {email}
-              <br />
-              {account ? "Review account active" : "Awaiting sign-in"}
-            </p>
-            <div className="tools">
-              <button
-                onClick={() => {
-                  if (confirm("Send a new invitation to " + email + "?"))
-                    run(() => send(id));
-                }}
-              >
-                Resend invite
-              </button>
-              <button
-                onClick={() =>
-                  run(async () => {
-                    const key = await api(
-                      "/rest/v1/rpc/studio_review_link",
-                      token,
-                      { client_id: id, enabled: true },
-                    );
-                    share({
-                      url: "https://netash.co.ke/admin#review=" + key,
-                      email,
-                      client_name,
-                    });
-                    return (
-                      "Private link ready for " +
-                      client_name +
-                      ". Any previous link has expired."
-                    );
-                  })
-                }
-              >
-                New private link
-              </button>
-              {Date.parse(valid_until) > Date.now() && (
-                <button
-                  onClick={() =>
-                    run(async () => {
-                      await api("/rest/v1/rpc/studio_review_link", token, {
-                        client_id: id,
-                        enabled: false,
-                      });
-                      share("");
-                      return "Link disabled.";
-                    })
-                  }
-                >
-                  Disable link
-                </button>
-              )}
+        {rows.map(
+          ({ id, email, client_name, account, can_edit, valid_until }) => (
+            <div className="tip" key={id}>
+              <b>{client_name}</b>
+              <p>
+                {email}
+                <br />
+                {account ? "Active" : "Awaiting sign-in"} ·{" "}
+                {can_edit ? "Draft editor" : "Review only"}
+              </p>
               <button
                 onClick={() => {
                   if (
-                    confirm("Revoke review access and links for " + email + "?")
+                    confirm(
+                      "Change access for " +
+                        email +
+                        " to " +
+                        (can_edit ? "review only" : "draft editing") +
+                        "?",
+                    )
                   )
                     run(async () => {
                       await api(
                         "clients?id=eq." + id,
                         token,
-                        undefined,
-                        "DELETE",
+                        { can_edit: !can_edit },
+                        "PATCH",
                       );
-                      share("");
-                      return "Review access removed.";
+                      return "Access updated. Sign in again to refresh the workspace.";
                     });
                 }}
               >
-                Revoke
+                {can_edit ? "Make review-only" : "Allow editing"}
               </button>
+              <p></p>
+              <div className="tools">
+                <button
+                  onClick={() => {
+                    if (confirm("Send a new invitation to " + email + "?"))
+                      run(() => send(id));
+                  }}
+                >
+                  Resend invite
+                </button>
+                <button
+                  onClick={() =>
+                    run(async () => {
+                      const key = await api(
+                        "/rest/v1/rpc/studio_review_link",
+                        token,
+                        { client_id: id, enabled: true },
+                      );
+                      share({
+                        url: "https://netash.co.ke/admin#review=" + key,
+                        email,
+                        client_name,
+                      });
+                      return (
+                        "Private link ready for " +
+                        client_name +
+                        ". Any previous link has expired."
+                      );
+                    })
+                  }
+                >
+                  New private link
+                </button>
+                {Date.parse(valid_until) > Date.now() && (
+                  <button
+                    onClick={() =>
+                      run(async () => {
+                        await api("/rest/v1/rpc/studio_review_link", token, {
+                          client_id: id,
+                          enabled: false,
+                        });
+                        share("");
+                        return "Link disabled.";
+                      })
+                    }
+                  >
+                    Disable link
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    if (confirm("Revoke access and links for " + email + "?"))
+                      run(async () => {
+                        await api(
+                          "clients?id=eq." + id,
+                          token,
+                          undefined,
+                          "DELETE",
+                        );
+                        share("");
+                        return "Review access removed.";
+                      });
+                  }}
+                >
+                  Revoke
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          ),
+        )}
         <h3>Change requests · {notes.filter((n) => !n.done).length} open</h3>
         <button onClick={() => run()}>Refresh requests</button>
         {notes.map((n) => (

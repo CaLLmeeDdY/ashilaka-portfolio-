@@ -1,3 +1,4 @@
+import Hosting from "./Hosting";
 import Templates from "./Templates";
 import { Clients, Review } from "./Clients";
 import { compact, expand, storePhotos } from "./cloud";
@@ -137,6 +138,10 @@ function Picture({ value, onChange }) {
 }
 export default function Admin({ initial, ticket, magic }) {
   const [templates, browse] = useState(false);
+  const [checked, approve] = useState(null),
+    [pending, queue] = useState([]);
+  const refreshQueue = async (t) =>
+    queue(await api("submissions?select=slug,rev&order=submitted.desc", t));
   const [manager, manage] = useState(false);
   const [reviewer, review] = useState(null);
   const [owner, identify] = useState("");
@@ -332,6 +337,7 @@ export default function Admin({ initial, ticket, magic }) {
       );
       list(allowed);
       await load(t, isOwner ? "netash" : allowed[0]);
+      await refreshQueue(t);
       manage(isOwner);
       identify(user?.id || access[0]?.account);
       login(t);
@@ -339,6 +345,17 @@ export default function Admin({ initial, ticket, magic }) {
   }
   async function enterReview(t) {
     await api("/rest/v1/rpc/studio_claim", t, {});
+    const assigned = (await api("drafts?select=slug&order=slug", t)).map(
+      (x) => x.slug,
+    );
+    if (assigned.length) {
+      list(assigned);
+      await load(t, assigned[0]);
+      manage(false);
+      identify("");
+      login(t);
+      return;
+    }
     const projects = await api("/rest/v1/rpc/studio_portal", t, {
       site: null,
       ticket: null,
@@ -422,7 +439,19 @@ export default function Admin({ initial, ticket, magic }) {
       >
         <div className="st ribbon">
           <button onClick={() => show(false)}>← Edit draft</button> Preview ·{" "}
-          {slug}
+          {slug}{" "}
+          {manager && (
+            <button
+              className="go"
+              onClick={() => {
+                approve(d);
+                show(false);
+                say("Preview approved. Publish when ready.");
+              }}
+            >
+              Approve preview
+            </button>
+          )}
         </div>
         <PublicSite data={d} slug={slug} previewPage={page} />
       </div>
@@ -442,7 +471,7 @@ export default function Admin({ initial, ticket, magic }) {
     );
     if (!saved.length)
       throw Error("Edited elsewhere. Export your copy before reloading.");
-    rev(fresh);
+    rev(saved[0].rev || fresh);
     if (latest.current === d) mark(false);
     list([...new Set([...sites, slug])]);
     say(
@@ -452,8 +481,21 @@ export default function Admin({ initial, ticket, magic }) {
           ? "Autosaved privately"
           : "Private draft saved",
     );
+    return saved[0].rev || fresh;
+  }
+  async function submit() {
+    const expected = dirty ? await save() : version;
+    await api("/rest/v1/rpc/studio_submit", token, { site: slug, expected });
+    say("Submitted to Edwin for review. The public site is unchanged.");
   }
   function publish() {
+    if (!manager) return;
+    if (checked !== d) {
+      setPage("");
+      show(true);
+      window.scrollTo(0, 0);
+      return;
+    }
     const payload = publicCopy(d);
     const error = validateSite(payload);
     if (error) throw Error(error);
@@ -494,12 +536,20 @@ export default function Admin({ initial, ticket, magic }) {
     )
       return;
     return (async () => {
-      await save();
-      await api("live?on_conflict=slug", token, {
-        slug,
-        body: compact(payload, slug),
-        rev: crypto.randomUUID(),
-      });
+      const expected = dirty || !version ? await save() : version;
+      if (
+        !(await api("/rest/v1/rpc/studio_release", token, {
+          site: slug,
+          expected,
+          document: compact(payload, slug),
+        }))
+      ) {
+        approve(null);
+        throw Error("Draft changed. Reload the project and preview again.");
+      }
+      queue(pending.filter((x) => x.slug !== slug));
+      approve(null);
+      openPanel("Hosting");
       say("Published at " + pathFor(slug));
       versions(await rows(token, slug));
     })();
@@ -745,7 +795,10 @@ export default function Admin({ initial, ticket, magic }) {
                 {[
                   ...new Set([...(manager ? ["netash"] : []), ...sites, slug]),
                 ].map((s) => (
-                  <option key={s}>{s}</option>
+                  <option key={s} value={s}>
+                    {s}
+                    {pending.some((x) => x.slug === s) ? " · Review" : ""}
+                  </option>
                 ))}
               </select>
               {manager ? (
@@ -753,7 +806,7 @@ export default function Admin({ initial, ticket, magic }) {
                   + New project
                 </button>
               ) : (
-                <strong>Review</strong>
+                <strong>Draft editor</strong>
               )}
               {manager && creating && (
                 <form
@@ -863,7 +916,8 @@ export default function Admin({ initial, ticket, magic }) {
                   ...Object.keys(groups),
                   "Media",
                   ...(manager && slug !== "netash" ? ["Clients"] : []),
-                  "History",
+                  "Hosting",
+                  ...(manager ? ["History"] : []),
                 ]
                   .filter((x) => slug === "netash" || x !== "App & gallery")
                   .map((x) => (
@@ -882,6 +936,33 @@ export default function Admin({ initial, ticket, magic }) {
             </aside>
             <main key={slug}>
               <h1>{tab}</h1>
+              {manager && tab === "Profile" && (
+                <div className="tip">
+                  <b>Review queue · {pending.length}</b>{" "}
+                  <button
+                    disabled={!!busy}
+                    onClick={() => task(() => refreshQueue(token))}
+                  >
+                    Refresh queue
+                  </button>
+                  {pending.map((x) => (
+                    <p key={x.slug}>
+                      <button
+                        disabled={!!busy}
+                        onClick={() => {
+                          if (leave()) task(() => load(token, x.slug));
+                        }}
+                      >
+                        Load latest · {x.slug}
+                      </button>{" "}
+                      {x.slug === slug &&
+                        (dirty || version !== x.rev
+                          ? "Draft differs from submission"
+                          : "Ready for preview")}
+                    </p>
+                  ))}
+                </div>
+              )}
               {tab === "Search" && (
                 <p>
                   Changes the browser title and description after loading.
@@ -898,7 +979,45 @@ export default function Admin({ initial, ticket, magic }) {
                     saved={!!version}
                   />
                 )}
+                {tab === "Hosting" && (
+                  <Hosting
+                    {...{ slug, token, d, manager, edit }}
+                    saved={!!version}
+                  />
+                )}
                 {tab === "Media" && <Media />}
+                {tab === "Appearance" && slug === "netash" && (
+                  <div className="tip">
+                    <button
+                      onClick={() => {
+                        const next = { ...d };
+                        for (const k of [
+                          "accent",
+                          "background",
+                          "rain",
+                          "font",
+                          "light",
+                          "speed",
+                          "density",
+                          "matrix",
+                        ])
+                          next[k] = original[k];
+                        for (const k of ["layout", "gap", "radius", "design"])
+                          delete next[k];
+                        patch(next);
+                        set(next);
+                        say(
+                          "Original style restored in draft. Undo to revert.",
+                        );
+                      }}
+                    >
+                      Reset original style and layout
+                    </button>
+                    <p>
+                      Keep your writing and photos. Preview before publishing.
+                    </p>
+                  </div>
+                )}
                 {tab === "Profile" && (
                   <div className="tip">
                     <b>Try it on the canvas</b>
@@ -945,7 +1064,7 @@ export default function Admin({ initial, ticket, magic }) {
                 )}
                 {groups[tab] && groups[tab].split(" ").map(field)}
               </fieldset>
-              {tab === "History" && (
+              {manager && tab === "History" && (
                 <>
                   <p>
                     Restore a published version into the editor, then preview
@@ -967,7 +1086,12 @@ export default function Admin({ initial, ticket, magic }) {
                   {slug === "netash" && (
                     <button
                       onClick={() => {
-                        if (leave()) {
+                        if (
+                          confirm(
+                            "Replace the entire draft including text and photos with the original portfolio?",
+                          )
+                        ) {
+                          autosave(false);
                           patch(original);
                           set(original);
                           mark(true);
@@ -1061,9 +1185,9 @@ export default function Admin({ initial, ticket, magic }) {
           <button
             className="go"
             disabled={!!busy}
-            onClick={() => task(publish)}
+            onClick={() => task(manager ? publish : submit)}
           >
-            Publish ↗
+            {manager ? "Publish ↗" : "Submit for review"}
           </button>
         </div>
       </div>

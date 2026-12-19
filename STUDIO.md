@@ -1,8 +1,22 @@
 # NETASH Studio
 
-Open [NETASH Studio](https://netash.co.ke/admin). Edwin Ashilaka is the sole super admin. Only the owner creates, edits and publishes sites. Client accounts are invitation-only. Never share your credentials or add clients to studio_access.
+Open [NETASH Studio](https://netash.co.ke/admin). Edwin Ashilaka is the sole super admin. Only the owner creates sites, assigns access, maps domains and publishes. Invited draft editors can edit their assigned sites. Client accounts are invitation-only. Never share your credentials or add clients to studio_access.
 
-## Create a project and invite a reviewer
+## Restore the portfolio
+
+Choose netash → Appearance → Reset original style and layout. This preserves the text and pictures. Undo and Redo work in the current session. History → Load original replaces all content. History also holds the last 15 publications. Restore a version into the draft, review and publish to make it live.
+
+## Client editing and publishing
+
+New invitations default to Draft editor. To upgrade an existing reviewer choose Clients → Allow editing. The client should sign in again. Editors see all current draft fields and project photos, including hidden sections. Check these before granting access. Use Make review-only to stop further draft access. Private links remain review-only.
+
+The editor saves and chooses Submit for review. The owner opens Profile → Refresh queue → Load latest. A later edit can differ from the submission. Ask the client to resubmit if necessary. Check all pages, phone layout, contact and payment details. Select Preview → Approve preview → Publish and confirm. If another editor saved first, reload the draft and review again.
+
+## Hosting
+
+The included site URL works after publication. Under Hosting enter a preferred hostname in the draft. Only the owner can map a domain. Confirm ownership, add it to the production project in Vercel Settings → Domains and use the exact DNS records shown there. Verify HTTPS and choose Map domain. Map www separately or redirect it. Disconnect removes routing only. Domain registration, billing and DNS changes happen outside Studio.
+
+## Create a project and invite a client
 
 1. Choose **+ New project**. Enter a project name and short address, select a template and create the draft. Save your work. If the site already exists select it from the site picker. The root portfolio stays private to the owner for editing.
 2. Open **Clients**. Check the project name, enter the client's name and email and choose **Create client & send invite**. This saves a private review copy for all assigned reviewers of that project. Check the content before sharing it. The public website remains unchanged.
@@ -13,7 +27,7 @@ Open [NETASH Studio](https://netash.co.ke/admin). Edwin Ashilaka is the sole sup
 
 ## Cloud photos
 
-Use **Media → Site cloud** to upload images, then **Library → Use photo** at any image field. The cloud is available to the owner. Photos placed via image fields or galleries are also uploaded on save. Existing embedded WebP pictures move to the cloud as you save each draft. Your public site changes only on publication. The owner's earlier browser library remains available under **This browser**. Pick a local photo and save it to add it to a site.
+Use **Media → Site cloud** to upload images, then **Library → Use photo** at any image field. The cloud is shared with assigned editors. Only the owner can remove unused files. Photos placed via image fields or galleries are also uploaded on save. Existing embedded WebP pictures move to the cloud as you save each draft. Your public site changes only on publication. The owner's earlier browser library remains available under **This browser**. Pick a local photo and save it to add it to a site.
 
 The private Supabase bucket accepts compressed WebP up to 1.5 MB each. Originals stay on your device. Pages store short references. Published photos are visible to everyone. Drafts, live pages and the 15 retained versions prevent deletion of referenced files. Keep original photos and monitor project storage and traffic. No automatic backup of original files is provided.
 
@@ -32,13 +46,13 @@ Select netash, edit Profile, then Preview. Return with Edit draft. Save draft ke
 
 ## Client projects
 
-Choose + New project and enter a unique lowercase slug such as lake-hotel. Choose a starter, replace all sample text, enter a contact email, save, preview and publish. The URL is /sites/lake-hotel on the active host. Client sites share a visual editor and reusable sections. The owner assigns reviewers per site. Unpublish removes a live client page. Removing the root publication restores the bundled portfolio. Search fields update the browser after page load. Static social metadata is still set in index.html. Custom domains, billing and subscription enforcement are separate work.
+Choose + New project and enter a unique lowercase slug such as lake-hotel. Choose a starter, replace all sample text, enter a contact email, save, preview and publish. The URL is /sites/lake-hotel on the active host. Client sites share a visual editor and reusable sections. The owner assigns reviewers per site. Unpublish removes a live client page. Removing the root publication restores the bundled portfolio. Search fields update the browser after page load. Static social metadata is still set in index.html. Domain purchases, billing and subscription enforcement are separate work.
 
 ## Maintenance
 
 Use npm ci, npm run dev, npm run build and npm run preview. Vercel rewrites are in vercel.json. Keep the GitHub release and existing Flutter project separate. Edit the APK URL, version, button, checksum and notes together. The root falls back to the bundled original when the backend cannot be reached. Do not rely on hiding an outdated download to revoke it. Remove an unsafe asset at its source.
 
-The schema in studio.sql is a one-time reference for a fresh database only. Production is already provisioned. Back up all studio tables privately. Use a verified Auth user UUID to provision an operator via a trusted database console. No service keys belong in the frontend. src/store.js contains the public endpoint and publishable client key. RLS protects drafts and writes. For a fresh project apply studio-clients.sql after studio.sql, then studio-history.sql and studio-review.sql. Production is already migrated. Deploy the studio-invite Supabase Edge Function with its server-only service key and owner verification. Configure SMTP for external recipients and allow the exact /admin return URL. Back up the studio-photos bucket separately.
+The schema in studio.sql is a one-time reference for a fresh database only. Production is already provisioned. Back up all studio tables privately. Use a verified Auth user UUID to provision an operator via a trusted database console. No service keys belong in the frontend. src/store.js contains the public endpoint and publishable client key. RLS protects drafts and writes. For a fresh project apply studio-clients.sql after studio.sql, then studio-history.sql, studio-review.sql and studio-approval.sql in order. Production is already migrated. Deploy the studio-invite Supabase Edge Function with its server-only service key and owner verification. Configure SMTP for external recipients and allow the exact /admin return URL. Back up the studio-photos bucket separately.
 
 Before commercial use check Vercel plan eligibility, client ownership, hosting budget, content rights and privacy obligations. No paid service is activated by this code.
 

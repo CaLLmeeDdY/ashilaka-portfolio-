@@ -15,7 +15,7 @@ export function PublicSite({ data: d, slug, previewPage }) {
   const page =
     previewPage ??
     path.match(/^\/(?:pages|sites\/[a-z0-9-]+)\/([a-z0-9-]+)$/)?.[1];
-  const base = slug === "netash" ? "/pages" : "/sites/" + slug;
+  const base = slug === "netash" || custom ? "/pages" : "/sites/" + slug;
   if (slug === "netash" && !page) return <App data={d} />;
   const lead = d.blocks?.find((b) => !b.hidden && !b.page && b.items.length);
   const visible = page
@@ -25,7 +25,7 @@ export function PublicSite({ data: d, slug, previewPage }) {
     return (
       <p>
         This page is unavailable.{" "}
-        <a href={slug === "netash" ? "/" : base}>Home</a>
+        <a href={slug === "netash" || custom ? "/" : base}>Home</a>
       </p>
     );
 
@@ -65,7 +65,7 @@ export function PublicSite({ data: d, slug, previewPage }) {
       <nav>
         <strong>
           {page ? (
-            <a data-page="" href={slug === "netash" ? "/" : base}>
+            <a data-page="" href={slug === "netash" || custom ? "/" : base}>
               ← {d.first}
             </a>
           ) : (
@@ -126,9 +126,18 @@ export function PublicSite({ data: d, slug, previewPage }) {
 }
 const root = createRoot(document.getElementById("root"));
 const path = location.pathname.replace(/\/$/, "");
+const custom =
+  ![
+    "netash.co.ke",
+    "www.netash.co.ke",
+    "localhost",
+    "127.0.0.1",
+    "[::1]",
+  ].includes(location.hostname) && !location.hostname.endsWith(".vercel.app");
 const slug =
   path.match(/^\/sites\/([a-z0-9-]{2,49})(?:\/[a-z0-9-]+)?$/)?.[1] || "netash";
 if (
+  custom ||
   path === "/admin" ||
   path.startsWith("/sites/") ||
   path.startsWith("/pages/")
@@ -141,7 +150,26 @@ if (
   document.title = path === "/admin" ? "NETASH Studio" : "Portfolio";
   document.querySelector("meta[name=description]").content = "";
 }
-if (path === "" && location.search === "?studioCanvas=1" && parent !== window) {
+if (custom) {
+  if (path === "/admin")
+    root.render(<a href="https://netash.co.ke/admin">Open NETASH Studio</a>);
+  else if (path && !path.startsWith("/pages/"))
+    root.render(<a href="/">Return home</a>);
+  else {
+    root.render("Loading…");
+    api("/rest/v1/rpc/studio_domain_site", null, {
+      hostname: location.hostname,
+    })
+      .then((site) =>
+        site ? renderLive(site) : root.render("Domain not connected."),
+      )
+      .catch(() => root.render("Could not check domain. Please refresh."));
+  }
+} else if (
+  path === "" &&
+  location.search === "?studioCanvas=1" &&
+  parent !== window
+) {
   let revision = 0;
   import("./Builder").then(({ startCanvas }) => {
     startCanvas((data, slug, previewPage) =>
@@ -184,8 +212,10 @@ if (path === "" && location.search === "?studioCanvas=1" && parent !== window) {
       />
     </Suspense>,
   );
-} else {
-  if (slug === "netash" && !path.startsWith("/pages/")) root.render(<App />);
+} else renderLive(slug);
+function renderLive(slug) {
+  if (!custom && slug === "netash" && !path.startsWith("/pages/"))
+    root.render(<App />);
   else root.render("Loading…");
   api("live?select=body&slug=eq." + slug)
     .then((rows) => {
@@ -195,11 +225,11 @@ if (path === "" && location.search === "?studioCanvas=1" && parent !== window) {
         document.querySelector("meta[name=description]").content =
           d.description || d.intro;
         root.render(<PublicSite slug={slug} data={d} />);
-      } else if (slug !== "netash" || path.startsWith("/pages/"))
+      } else if (custom || slug !== "netash" || path.startsWith("/pages/"))
         root.render("This site has not been published.");
     })
     .catch(() => {
-      if (slug !== "netash" || path.startsWith("/pages/"))
+      if (custom || slug !== "netash" || path.startsWith("/pages/"))
         root.render("Unable to load this site. Please refresh.");
     });
 }

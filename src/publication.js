@@ -2,6 +2,7 @@
 export function publicCopy(site) {
   const d = structuredClone(site);
   delete d.projectName;
+  delete d.domainRequest;
   d.blocks = (d.blocks || []).filter((b) => !b.hidden && b.items.length);
   if (d.payment === "Off" || !d.payment || d.demo) {
     for (const k of ["merchant", "recipient", "reference"]) delete d[k];

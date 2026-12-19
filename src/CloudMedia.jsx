@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { upload, gallery, download, remove } from "./cloud";
-export function CloudMedia({ slug, token, readImage, pick }) {
+export function CloudMedia({ slug, token, readImage, pick, manager }) {
   const [images, set] = useState([]),
     [busy, wait] = useState(false),
     [note, say] = useState(""),
@@ -15,12 +15,10 @@ export function CloudMedia({ slug, token, readImage, pick }) {
       for (let i = 0; i < rows.length; i += 4) {
         pictures.push(
           ...(await Promise.all(
-            rows
-              .slice(i, i + 4)
-              .map(async (r) => ({
-                ...r,
-                data: await download(slug, token, r.name),
-              })),
+            rows.slice(i, i + 4).map(async (r) => ({
+              ...r,
+              data: await download(slug, token, r.name),
+            })),
           )),
         );
       }
@@ -72,15 +70,17 @@ export function CloudMedia({ slug, token, readImage, pick }) {
             {pick ? (
               <button onClick={() => pick(data)}>Use photo</button>
             ) : (
-              <button
-                disabled={busy}
-                onClick={() => {
-                  if (confirm("Remove this unused cloud photo?"))
-                    refresh(() => remove(slug, token, name));
-                }}
-              >
-                Remove
-              </button>
+              manager && (
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    if (confirm("Remove this unused cloud photo?"))
+                      refresh(() => remove(slug, token, name));
+                  }}
+                >
+                  Remove
+                </button>
+              )
             )}
           </div>
         ))}
