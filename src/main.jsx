@@ -1,3 +1,4 @@
+import "./templates.css";
 import Art from "./Art";
 import { publicCopy } from "./publication";
 import { Blocks, PageLinks } from "./Blocks";
@@ -16,6 +17,7 @@ export function PublicSite({ data: d, slug, previewPage }) {
     path.match(/^\/(?:pages|sites\/[a-z0-9-]+)\/([a-z0-9-]+)$/)?.[1];
   const base = slug === "netash" ? "/pages" : "/sites/" + slug;
   if (slug === "netash" && !page) return <App data={d} />;
+  const lead = d.blocks?.find((b) => !b.hidden && !b.page && b.items.length);
   const visible = page
     ? (d.blocks || []).filter((b) => !b.hidden && b.page === page)
     : [];
@@ -29,7 +31,20 @@ export function PublicSite({ data: d, slug, previewPage }) {
 
   return (
     <div
-      className={"client layout-" + (d.layout || "Classic")}
+      className={
+        "client layout-" +
+        (d.layout || "Classic") +
+        (d.design
+          ? " folio " +
+            d.design +
+            (parseInt(d.background.slice(1, 3), 16) * 0.3 +
+              parseInt(d.background.slice(3, 5), 16) * 0.6 +
+              parseInt(d.background.slice(5), 16) * 0.1 >
+            158
+              ? " day"
+              : "")
+          : "")
+      }
       style={{
         background: d.background,
         "--ink": d.background,
@@ -42,7 +57,9 @@ export function PublicSite({ data: d, slug, previewPage }) {
     >
       {d.demo && (
         <div className="demo-note">
-          Demo site · Sample basket only · No orders or payments
+          {d.design
+            ? "Demo · Sample content · Enquiries and payments disabled"
+            : "Demo site · Sample basket only · No orders or payments"}
         </div>
       )}
       <nav>
@@ -68,6 +85,11 @@ export function PublicSite({ data: d, slug, previewPage }) {
               </b>
               <h1 data-edit="first">{d.first}</h1>
               <p data-edit="intro">{d.intro}</p>
+              {d.design && lead && (
+                <a className="jump-start" href={"#block-" + lead.id}>
+                  {lead.title} ↓
+                </a>
+              )}
             </div>
             {!photo(d.portrait) && d.art && <Art kind={d.kind} />}
             {photo(d.portrait) && <img src={photo(d.portrait)} alt={d.first} />}

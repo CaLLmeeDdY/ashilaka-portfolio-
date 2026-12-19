@@ -1,3 +1,4 @@
+import Templates from "./Templates";
 import { Clients, Review } from "./Clients";
 import { compact, expand, storePhotos } from "./cloud";
 import { populate } from "./starters";
@@ -95,18 +96,32 @@ function Picture({ value, onChange }) {
   return (
     <div className="picture">
       {photo(value) && <img src={photo(value)} alt="Current selection" />}
-      <input
-        aria-label="Select image"
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        onChange={async (e) => {
+      <label
+        className="drop-photo"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={async (e) => {
+          e.preventDefault();
           try {
-            onChange(await readImage(e.target.files[0]));
+            onChange(await readImage(e.dataTransfer.files[0]));
           } catch (err) {
             alert(err.message);
           }
         }}
-      />
+      >
+        Drop a photo here or choose a file
+        <input
+          aria-label="Select image"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          onChange={async (e) => {
+            try {
+              onChange(await readImage(e.target.files[0]));
+            } catch (err) {
+              alert(err.message);
+            }
+          }}
+        />
+      </label>
       <input
         aria-label="Image URL"
         placeholder={
@@ -121,6 +136,7 @@ function Picture({ value, onChange }) {
   );
 }
 export default function Admin({ initial, ticket, magic }) {
+  const [templates, browse] = useState(false);
   const [manager, manage] = useState(false);
   const [reviewer, review] = useState(null);
   const [owner, identify] = useState("");
@@ -650,6 +666,36 @@ export default function Admin({ initial, ticket, magic }) {
             NETASH <span>/</span> Studio{" "}
             <small className="owner-tag">Edwin Ashilaka · Super admin</small>
           </strong>
+          {manager && (
+            <button
+              className="open-templates"
+              disabled={!!busy}
+              onClick={() => browse(true)}
+            >
+              Templates
+            </button>
+          )}
+          {manager && templates && (
+            <Templates
+              readImage={readImage}
+              close={() => browse(false)}
+              busy={!!busy}
+              sites={["netash", slug, ...sites]}
+              apply={(draft, s) => {
+                if (!leave() || busy) return;
+                resetTrail();
+                choose(s);
+                rev(null);
+                set(draft);
+                mark(true);
+                versions([]);
+                select("Profile");
+                create(false);
+                browse(false);
+                say("New private draft · replace the sample content");
+              }}
+            />
+          )}
           <div className="trail">
             <button
               aria-pressed={auto}
@@ -857,8 +903,9 @@ export default function Admin({ initial, ticket, magic }) {
                   <div className="tip">
                     <b>Try it on the canvas</b>
                     <p>
-                      Double-click outlined text to edit. Press Enter to apply
-                      or Esc to cancel. Use Blocks to add sections.
+                      Drop photos onto the cover or cards. Drop text onto an
+                      outlined field or double-click it to edit. Press Enter to
+                      apply or Esc to cancel. Use Blocks to add sections.
                     </p>
                     {slug !== "netash" && (
                       <>
@@ -986,7 +1033,7 @@ export default function Admin({ initial, ticket, magic }) {
               )}
             </main>
           </div>
-          <Canvas {...{ d, slug, focus, tab, jump, patch }} />
+          <Canvas {...{ d, slug, focus, tab, jump, patch, readImage }} />
         </div>
         <div className="dock">
           <small className="meter">

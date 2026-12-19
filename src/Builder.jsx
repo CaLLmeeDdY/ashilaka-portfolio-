@@ -3,7 +3,9 @@ import { makeBlock, types } from "./Blocks";
 
 import "./builder.css";
 
-export function Canvas({ d, slug, focus, tab, jump, patch }) {
+export function Canvas({ d, slug, focus, tab, jump, patch, readImage }) {
+  const current = useRef();
+  current.current = { d, slug, patch };
   const ref = useRef(),
     area = useRef();
   const [page, goPage] = useState("");
@@ -48,6 +50,30 @@ export function Canvas({ d, slug, focus, tab, jump, patch }) {
         e.origin !== location.origin
       )
         return;
+      if (e.data?.type === "photo-drop") {
+        const { site, block, index, file } = e.data;
+        if (site !== slug || !(file instanceof File)) return;
+        readImage(file)
+          .then((image) => {
+            const now = current.current;
+            if (now.slug !== site) return;
+            if (!block) return now.patch({ portrait: image });
+            const blocks = now.d.blocks.map((b) => {
+              if (b.id !== block) return b;
+              const column = types[b.type]?.indexOf("Photo");
+              if (column < 0 || !b.items[index]) return b;
+              const items = b.items.map((row, i) =>
+                i === index
+                  ? row.map((v, j) => (j === column ? image : v))
+                  : row,
+              );
+              return { ...b, items };
+            });
+            now.patch({ blocks });
+          })
+          .catch((err) => alert(err.message));
+        return;
+      }
       if (e.data?.type === "inline-edit") {
         const { site, field, block, value } = e.data;
         if (site !== slug || typeof value !== "string" || !value.trim()) return;
@@ -166,6 +192,55 @@ export function startCanvas(render) {
   let last = "",
     site = "";
   document.body.classList.add("editing-canvas");
+  const spot = (e) =>
+    e.target.closest("#home,.made .tiles article,.made .tiles figure");
+  function clear() {
+    document.querySelector(".drop-ready")?.classList.remove("drop-ready");
+  }
+  document.addEventListener("dragover", (e) => {
+    if (!e.dataTransfer.types.includes("Files")) {
+      const field = e.target.closest("[data-edit]");
+      if (field && e.dataTransfer.types.includes("text/plain")) {
+        e.preventDefault();
+        clear();
+        field.classList.add("drop-ready");
+      }
+      return;
+    }
+    e.preventDefault();
+    clear();
+    spot(e)?.classList.add("drop-ready");
+  });
+  document.addEventListener("dragleave", clear);
+  document.addEventListener("drop", (e) => {
+    e.preventDefault();
+    clear();
+    const node = spot(e),
+      file = e.dataTransfer.files[0];
+    if (!file) {
+      const target = e.target.closest("[data-edit]"),
+        value = e.dataTransfer.getData("text/plain").trim();
+      if (target && value && value.length <= 4000)
+        parent.postMessage(
+          {
+            type: "inline-edit",
+            field: target.dataset.edit,
+            block: target.closest("section[id^='block-']")?.id.slice(6),
+            value,
+            site,
+          },
+          location.origin,
+        );
+      return;
+    }
+    if (!node) return;
+    const block = node.closest("section[id^='block-']")?.id.slice(6);
+    const index = [...node.parentElement.children].indexOf(node);
+    parent.postMessage(
+      { type: "photo-drop", site, block, index, file },
+      location.origin,
+    );
+  });
   document.addEventListener("dblclick", (e) => {
     const text = e.target.closest("[data-edit]");
     if (text && !text.isContentEditable) {
