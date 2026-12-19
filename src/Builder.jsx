@@ -1,10 +1,20 @@
+import Visual from "./Visual";
 import { installTools, changeOrder } from "./direct";
 import React, { useState, useEffect, useRef } from "react";
 import { makeBlock, types } from "./Blocks";
 
 import "./builder.css";
 
-export function Canvas({ d, slug, focus, tab, jump, patch, readImage }) {
+export function Canvas({
+  d,
+  slug,
+  focus,
+  tab,
+  jump,
+  patch,
+  readImage,
+  chooseVisual,
+}) {
   const current = useRef();
   current.current = { d, slug, patch };
   const ref = useRef(),
@@ -192,18 +202,34 @@ export function Canvas({ d, slug, focus, tab, jump, patch, readImage }) {
         ))}
       </div>
       <div className="surface" ref={area}>
-        <iframe
-          ref={ref}
-          src="/?studioCanvas=1"
-          title="Live website"
-          onLoad={() => mark((n) => n + 1)}
-          style={{
-            width,
-            height: scale ? h / scale : h,
-            transform: "scale(" + scale + ")",
-            left: Math.max(0, (w - width * scale) / 2),
-          }}
-        />
+        {d.design === "Visual" && d.visual ? (
+          <Visual
+            key={slug}
+            d={d}
+            patch={patch}
+            choose={chooseVisual}
+            readImage={readImage}
+            style={{
+              width,
+              height: scale ? h / scale : h,
+              transform: "scale(" + scale + ")",
+              left: Math.max(0, (w - width * scale) / 2),
+            }}
+          />
+        ) : (
+          <iframe
+            ref={ref}
+            src="/?studioCanvas=1"
+            title="Live website"
+            onLoad={() => mark((n) => n + 1)}
+            style={{
+              width,
+              height: scale ? h / scale : h,
+              transform: "scale(" + scale + ")",
+              left: Math.max(0, (w - width * scale) / 2),
+            }}
+          />
+        )}
       </div>
     </section>
   );

@@ -38,3 +38,23 @@ const root = publicCopy({
 });
 assert(!JSON.stringify(root).includes("private"));
 console.log("PASS publication filters and draft preservation");
+
+const imported = {
+  ...d,
+  design: "Visual",
+  visual: {
+    nodes: [
+      {
+        tag: "h1",
+        children: ["Original title", 1],
+        edit: { text: { 0: "New title" } },
+      },
+      { tag: "img", a: { src: "old.jpg" }, edit: { photo: "new.jpg" } },
+    ],
+  },
+};
+const visual = publicCopy(imported);
+assert.deepEqual(visual.visual.nodes[0].children, ["New title", 1]);
+assert.equal(visual.visual.nodes[1].a.src, "new.jpg");
+assert.equal(imported.visual.nodes[0].children[0], "Original title");
+assert.equal(JSON.stringify(visual).includes("old.jpg"), false);

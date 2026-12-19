@@ -1,3 +1,4 @@
+import { capture } from "./Visual";
 import { fibrePage } from "./fibreImport";
 import { extractDetails, pastedPage } from "./importPage";
 import React, { useRef, useEffect, useState } from "react";
@@ -38,13 +39,21 @@ function imageUrl(src, base) {
     return "";
   }
 }
-function rebuild(html, base) {
+function rebuild(html, base, preserve) {
   // Inert template contents never enter the document. Only text and image URLs are used.
   const template = document.createElement("template");
   template.innerHTML = html;
   const doc = template.content;
-  const fibre = fibrePage(doc, base);
+  const fibre = preserve && fibrePage(doc, base);
   if (fibre) return fibre;
+  if (preserve) {
+    const copy = capture(html, base);
+    if (new Blob([JSON.stringify(copy)]).size > 2200000)
+      throw Error(
+        "This page exceeds the draft limit. Try Studio blocks or paste a smaller section.",
+      );
+    return copy;
+  }
   const css = Array.from(doc.querySelectorAll("style"))
     .map((x) => x.textContent)
     .join(" ")
@@ -241,6 +250,7 @@ export default function Clone({ token, assigned, sites, close, apply }) {
     [original, reference] = useState("");
   const modal = useRef(),
     [url, change] = useState(""),
+    [preserve, mode] = useState(true),
     [file, upload] = useState(null),
     [busy, lock] = useState(false),
     [err, say] = useState(""),
@@ -272,11 +282,11 @@ export default function Clone({ token, assigned, sites, close, apply }) {
         throw Error("Use a public HTTPS address without a password.");
       if (base && imageUrl(base.href)) reference(base.href);
       if (paste) {
-        d = rebuild(paste, base?.href);
+        d = rebuild(paste, base?.href, preserve);
         label("Copied page");
       } else if (file) {
         if (file.size > 1500000) throw Error("Use an HTML file under 1.5 MB.");
-        d = rebuild(await file.text(), base?.href);
+        d = rebuild(await file.text(), base?.href, preserve);
         label("HTML file");
       } else {
         const link = base;
@@ -315,7 +325,7 @@ export default function Clone({ token, assigned, sites, close, apply }) {
             body = await r.json();
             if (!r.ok) throw Error(body.message);
           }
-          d = rebuild(body.html, body.base);
+          d = rebuild(body.html, body.base, preserve);
           label(body.git ? "GitHub HTML" : "Website HTML");
         }
       }
@@ -380,6 +390,25 @@ export default function Clone({ token, assigned, sites, close, apply }) {
               Try Kipepeo House
             </button>
             <label>
+              Import style
+              <select
+                value={preserve ? "layout" : "blocks"}
+                onChange={(e) => {
+                  mode(e.target.value === "layout");
+                  set(null);
+                  say("");
+                }}
+              >
+                <option value="layout">Preserve layout</option>
+                <option value="blocks">Studio blocks</option>
+              </select>
+            </label>
+            <small>
+              {preserve
+                ? "Keep the original design. Check for missing styles or images before saving."
+                : "Rebuild with standard Studio sections and controls."}
+            </small>
+            <label>
               Or upload HTML
               <input
                 type="file"
@@ -402,7 +431,10 @@ export default function Clone({ token, assigned, sites, close, apply }) {
                 placeholder="Paste content copied from the open page"
                 onPaste={(e) => {
                   e.preventDefault();
-                  const html = pastedPage(e.clipboardData);
+                  const plain = e.clipboardData.getData("text/plain").trim();
+                  const html = /^(?:<!doctype html|<html[ >])/i.test(plain)
+                    ? plain
+                    : pastedPage(e.clipboardData);
                   if (html.length > 1500000)
                     return say("Copy a smaller section.");
                   e.currentTarget.form.elements.sourceFile.value = "";
@@ -426,8 +458,8 @@ export default function Clone({ token, assigned, sites, close, apply }) {
             )}
             <small>
               For dynamic websites, open the page in a browser, select the
-              visible content and copy it here. Keep its original address above
-              for images.
+              visible content and copy it here. You can also paste the full
+              rendered HTML. Keep its original address above for images.
             </small>
             <small>
               Public pages only. For GitHub, use a repository with index.html or
@@ -459,11 +491,19 @@ export default function Clone({ token, assigned, sites, close, apply }) {
             {draft && (
               <>
                 <p>
-                  {kind} · {draft.blocks.length} sections ·{" "}
-                  {draft.blocks.reduce((n, b) => n + b.items.length, 0)} items
+                  {kind} ·{" "}
+                  {draft.visual
+                    ? draft.visual.images +
+                      " images · " +
+                      draft.visual.styles.length +
+                      " styles · linked assets"
+                    : draft.blocks.length +
+                      " sections · " +
+                      draft.blocks.reduce((n, b) => n + b.items.length, 0) +
+                      " items"}
                 </p>
                 <label>
-                  Site name
+                  {draft.visual ? "Project name" : "Site name"}
                   <input
                     value={draft.first}
                     onChange={(e) =>
@@ -538,10 +578,10 @@ export default function Clone({ token, assigned, sites, close, apply }) {
                 starter.
               </p>
               <p>
-                For other sites, Studio rebuilds one page from readable
-                headings, paragraphs, photos and basic colours. External images
-                remain linked. Replace them with your own uploads before
-                publishing.
+                Preserve layout brings in one page with its original structure,
+                colours and styling. Switch to Studio blocks if the site depends
+                on scripts or blocks its stylesheets. External images remain
+                linked. Replace them with your own uploads before publishing.
               </p>
               <p>
                 Scripts, forms, logins, database connections, checkout and

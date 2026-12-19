@@ -1,6 +1,21 @@
 // Only this copy can be sent to the public table. Preserve the editable source.
 export function publicCopy(site) {
   const d = structuredClone(site);
+  // The public document needs the edited copy, not its text revision history.
+  if (d.design === "Visual" && d.visual) {
+    for (const n of d.visual.nodes) {
+      if (n.edit?.text) {
+        n.children = n.children.map((v, i) =>
+          typeof v === "string" ? (n.edit.text[i] ?? v) : v,
+        );
+        delete n.edit.text;
+      }
+      if (n.tag === "img" && n.edit?.photo) {
+        n.a.src = n.edit.photo;
+        delete n.edit.photo;
+      }
+    }
+  } else delete d.visual;
   delete d.projectName;
   delete d.domainRequest;
   d.blocks = (d.blocks || []).filter((b) => !b.hidden && b.items.length);

@@ -1,3 +1,4 @@
+import Visual from "./Visual";
 import Fibre from "./Fibre";
 import "./templates.css";
 import Art from "./Art";
@@ -19,6 +20,7 @@ export function PublicSite({ data: d, slug, previewPage }) {
     path.match(/^\/(?:pages|sites\/[a-z0-9-]+)\/([a-z0-9-]+)$/)?.[1];
   const base = slug === "netash" || custom ? "/pages" : "/sites/" + slug;
   if (slug === "netash" && !page) return <App data={d} />;
+  if (!page && d.design === "Visual" && d.visual) return <Visual d={d} />;
   if (!page && d.design === "Fibre") return <Fibre {...{ d, slug, base }} />;
   const lead = d.blocks?.find((b) => !b.hidden && !b.page && b.items.length);
   const visible = page

@@ -1,3 +1,4 @@
+import { Inspector } from "./Visual";
 import Dashboard, { Pattern, useLook } from "./Dashboard";
 import Clone from "./Clone";
 import Hosting from "./Hosting";
@@ -170,6 +171,8 @@ export default function Admin({ initial, ticket, magic }) {
   const [dirty, mark] = useState(false),
     [creating, create] = useState(false),
     [version, rev] = useState(null);
+  const [selectedNode, setNode] = useState(null);
+  const visual = d?.design === "Visual" && d.visual;
   const [focus, focusOn] = useState("home");
   const [past, undoStack] = useState([]),
     [future, redoStack] = useState([]);
@@ -219,6 +222,7 @@ export default function Admin({ initial, ticket, magic }) {
     }
   }
   function resetTrail() {
+    setNode(null);
     undoStack([]);
     redoStack([]);
     previous.current.key = "";
@@ -1049,7 +1053,18 @@ export default function Admin({ initial, ticket, magic }) {
                   "Hosting",
                   ...(manager ? ["History"] : []),
                 ]
-                  .filter((x) => slug === "netash" || x !== "App & gallery")
+                  .filter((x) =>
+                    visual
+                      ? [
+                          "Profile",
+                          "Search",
+                          "Clients",
+                          "Media",
+                          "History",
+                          "Hosting",
+                        ].includes(x)
+                      : slug === "netash" || x !== "App & gallery",
+                  )
                   .map((x) => (
                     <button
                       key={x}
@@ -1148,7 +1163,18 @@ export default function Admin({ initial, ticket, magic }) {
                     </p>
                   </div>
                 )}
-                {tab === "Profile" && (
+                {visual && tab === "Profile" && (
+                  <Inspector
+                    d={d}
+                    patch={patch}
+                    Picture={Picture}
+                    selection={
+                      selectedNode?.slug === slug ? selectedNode : null
+                    }
+                    setSelection={(v) => setNode({ ...v, slug })}
+                  />
+                )}
+                {!visual && tab === "Profile" && (
                   <div className="tip">
                     <b>Try it on the canvas</b>
                     <p>
@@ -1193,7 +1219,9 @@ export default function Admin({ initial, ticket, magic }) {
                 {tab === "Payments" && (
                   <Business {...{ d, patch, token, manager }} />
                 )}
-                {groups[tab] && groups[tab].split(" ").map(field)}
+                {groups[tab] &&
+                  !(visual && tab === "Profile") &&
+                  groups[tab].split(" ").map(field)}
               </fieldset>
               {manager && tab === "History" && (
                 <>
@@ -1288,7 +1316,14 @@ export default function Admin({ initial, ticket, magic }) {
               )}
             </main>
           </div>
-          <Canvas {...{ d, slug, focus, tab, jump, patch, readImage }} />
+          <Canvas
+            {...{ d, slug, focus, tab, jump, patch, readImage }}
+            chooseVisual={(v) => {
+              select("Profile");
+              setNode({ ...v, slug });
+              document.querySelector(".desk main")?.scrollTo(0, 0);
+            }}
+          />
         </div>
         <div className="dock">
           <small className="meter">
