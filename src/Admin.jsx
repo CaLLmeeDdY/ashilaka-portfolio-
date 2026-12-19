@@ -1,3 +1,5 @@
+import { Clients } from "./Clients";
+import { compact, expand, storePhotos } from "./cloud";
 import { populate } from "./starters";
 import { Library, Media, PhotoTools } from "./Media";
 import { publicCopy } from "./publication";
@@ -119,6 +121,8 @@ function Picture({ value, onChange }) {
   );
 }
 export default function Admin({ initial }) {
+  const [manager, manage] = useState(false);
+  const [register, signup] = useState(false);
   const [owner, identify] = useState("");
   const [auto, autosave] = useState(true);
   const [page, setPage] = useState("");
@@ -279,10 +283,11 @@ export default function Admin({ initial }) {
     ]);
     const body = draft[0]?.body || live[0]?.body;
     if (!body && s !== "netash") throw Error("No saved site found");
+    const hydrated = await expand(body, s, t);
     resetTrail();
     choose(s);
     rev(draft[0]?.rev || null);
-    set(editable(s, body));
+    set(editable(s, hydrated));
     versions(h);
     mark(false);
     select("Profile");
@@ -293,16 +298,41 @@ export default function Admin({ initial }) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     await task(async () => {
-      const { access_token: t } = await api(
+      const credentials = Object.fromEntries(form);
+      credentials.email = credentials.email.trim().toLowerCase();
+      if (register) {
+        await api(
+          "/auth/v1/signup?redirect_to=" +
+            encodeURIComponent("https://netash.co.ke/admin"),
+          null,
+          credentials,
+        );
+        signup(false);
+        e.target.reset();
+        say(
+          "Check your email to verify your account. Already registered? Sign in or reset your password.",
+        );
+        return;
+      }
+      const { access_token: t, user } = await api(
         "/auth/v1/token?grant_type=password",
         null,
-        Object.fromEntries(form),
+        credentials,
       );
       const access = await api("access?select=account", t);
-      if (!access.length) throw Error("This account has no Studio access.");
-      list((await api("drafts?select=slug&order=slug", t)).map((x) => x.slug));
-      await load(t, "netash");
-      identify(access[0].account);
+      const isOwner = !!access.length;
+      if (!isOwner) await api("/rest/v1/rpc/studio_claim", t, {});
+      const allowed = (await api("drafts?select=slug&order=slug", t)).map(
+        (x) => x.slug,
+      );
+      if (!isOwner && !allowed.length)
+        throw Error(
+          "No site has been assigned to this verified email. Ask the site owner for access.",
+        );
+      list(allowed);
+      await load(t, isOwner ? "netash" : allowed[0]);
+      manage(isOwner);
+      identify(user?.id || access[0]?.account);
       login(t);
     });
   }
@@ -328,7 +358,9 @@ export default function Admin({ initial }) {
             Studio<span>.</span>
           </h1>
           <p>
-            Sign in with your authorised NETASH account to manage your sites.
+            {register
+              ? "Use your assigned email and at least 10 password characters. Confirm your email, then sign in."
+              : "Sign in with your NETASH account to manage your sites."}
           </p>
           <label>
             Email
@@ -338,15 +370,30 @@ export default function Admin({ initial }) {
             Password
             <input
               type="password"
-              autoComplete="current-password"
+              minLength={register ? 10 : undefined}
+              autoComplete={register ? "new-password" : "current-password"}
               required
               name="password"
             />
           </label>
           <button disabled={!!busy} className="go">
-            {busy ? "Checking…" : "Sign in   ↗"}
+            {busy
+              ? "Checking…"
+              : register
+                ? "Register and verify"
+                : "Sign in   ↗"}
           </button>
           <p role="status">{msg}</p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              signup(!register);
+              say("");
+            }}
+          >
+            {register ? "Back to sign in" : "Create client account"}
+          </button>
           <button
             type="button"
             style={{ marginBottom: 20, color: "var(--te)" }}
@@ -381,7 +428,8 @@ export default function Admin({ initial }) {
       </div>
     );
   async function save(automatic = false) {
-    if (new Blob([JSON.stringify(d)]).size > 2350000)
+    const packed = await storePhotos(d, slug, token);
+    if (new Blob([JSON.stringify(packed)]).size > 2350000)
       throw Error(
         "Draft exceeds 2.35 MB. Use smaller images or HTTPS image URLs.",
       );
@@ -389,7 +437,7 @@ export default function Admin({ initial }) {
     const saved = await api(
       "drafts" + (version ? "?slug=eq." + slug + "&rev=eq." + version : ""),
       token,
-      { slug, body: d, rev: fresh },
+      { slug, body: packed, rev: fresh },
       version ? "PATCH" : "POST",
     );
     if (!saved.length)
@@ -449,7 +497,7 @@ export default function Admin({ initial }) {
       await save();
       await api("live?on_conflict=slug", token, {
         slug,
-        body: payload,
+        body: compact(payload, slug),
         rev: crypto.randomUUID(),
       });
       say("Published at " + pathFor(slug));
@@ -611,7 +659,7 @@ export default function Admin({ initial }) {
     );
   }
   return (
-    <Library.Provider value={{ owner, readImage }}>
+    <Library.Provider value={{ owner, readImage, slug, token, manager }}>
       <div className="st desk">
         <div className="bar">
           <strong>
@@ -641,7 +689,12 @@ export default function Admin({ initial }) {
           <button
             disabled={!!busy}
             onClick={() => {
-              if (leave()) location.reload();
+              if (leave()) {
+                login("");
+                api("/auth/v1/logout?scope=local", token, {})
+                  .catch(() => {})
+                  .finally(() => location.reload());
+              }
             }}
           >
             Sign out
@@ -658,18 +711,20 @@ export default function Admin({ initial }) {
                   if (leave()) task(() => load(token, e.target.value));
                 }}
               >
-                {[...new Set(["netash", ...sites, slug])].map((s) => (
+                {[
+                  ...new Set([...(manager ? ["netash"] : []), ...sites, slug]),
+                ].map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>
-              <button
-                disabled={!!busy}
-                disabled={!!busy}
-                onClick={() => create(!creating)}
-              >
-                + Client site
-              </button>
-              {creating && (
+              {manager ? (
+                <button disabled={!!busy} onClick={() => create(!creating)}>
+                  + Client site
+                </button>
+              ) : (
+                <strong>Client editor</strong>
+              )}
+              {manager && creating && (
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -759,7 +814,12 @@ export default function Admin({ initial }) {
                 </form>
               )}
               <nav>
-                {[...Object.keys(groups), "Media", "History"]
+                {[
+                  ...Object.keys(groups),
+                  "Media",
+                  ...(manager && slug !== "netash" ? ["Clients"] : []),
+                  "History",
+                ]
                   .filter((x) => slug === "netash" || x !== "App & gallery")
                   .map((x) => (
                     <button
@@ -775,7 +835,7 @@ export default function Admin({ initial }) {
                 Open public page ↗
               </a>
             </aside>
-            <main>
+            <main key={slug}>
               <h1>{tab}</h1>
               {tab === "Search" && (
                 <p>
@@ -784,6 +844,14 @@ export default function Admin({ initial }) {
                 </p>
               )}
               <fieldset disabled={busy === true}>
+                {tab === "Clients" && manager && slug !== "netash" && (
+                  <Clients
+                    key={slug}
+                    slug={slug}
+                    token={token}
+                    saved={!!version}
+                  />
+                )}
                 {tab === "Media" && <Media />}
                 {tab === "Profile" && (
                   <div className="tip">
@@ -825,7 +893,9 @@ export default function Admin({ initial }) {
                     {...{ d, patch, focus: focusOn, Picture, readImage }}
                   />
                 )}
-                {tab === "Payments" && <Business {...{ d, patch, token }} />}
+                {tab === "Payments" && (
+                  <Business {...{ d, patch, token, manager }} />
+                )}
                 {groups[tab] && groups[tab].split(" ").map(field)}
               </fieldset>
               {tab === "History" && (
@@ -873,7 +943,12 @@ export default function Admin({ initial }) {
                                 "history?rev=eq." + h.rev,
                                 token,
                               );
-                              set(editable(slug, snapshot.body));
+                              set(
+                                editable(
+                                  slug,
+                                  await expand(snapshot.body, slug, token),
+                                ),
+                              );
                               mark(true);
                               autosave(false);
                               say("Version for review · Autosave paused");
@@ -915,8 +990,10 @@ export default function Admin({ initial }) {
         </div>
         <div className="dock">
           <small className="meter">
-            {Math.ceil(new Blob([JSON.stringify(d)]).size / 23500)}% of page
-            storage
+            {Math.ceil(
+              new Blob([JSON.stringify(compact(d, slug))]).size / 23500,
+            )}
+            % of page storage
           </small>
           <small role="status">{busy ? "Working…" : msg}</small>
           <button

@@ -512,8 +512,8 @@ export function Additions({ d, patch, focus, Picture, readImage, current }) {
                     const photos = [];
                     for (const file of files) {
                       photos.push([await readImage(file), ""]);
-                      if (JSON.stringify(photos).length > 2350000)
-                        throw Error("Choose fewer photos or use links.");
+                      if (photos.length > 24)
+                        throw Error("Choose up to 24 photos at once.");
                     }
                     change({ items: [...b.items, ...photos] });
                   } catch (err) {
@@ -581,7 +581,7 @@ export function Additions({ d, patch, focus, Picture, readImage, current }) {
     </>
   );
 }
-export function Business({ d, patch, token }) {
+export function Business({ d, patch, token, manager }) {
   const [note, status] = useState("");
   const input = (k, n) => (
     <label key={k}>
@@ -629,36 +629,40 @@ export function Business({ d, patch, token }) {
           </p>
         </>
       )}
-      <h3>Safaricom Daraja</h3>
-      <p>
-        Sandbox only. Only the server-configured test number is used. No live
-        payments.
-      </p>
-      {["Check sandbox", "Simulate KSh 1"].map((label, i) => (
-        <button
-          key={label}
-          onClick={async () => {
-            status("Checking…");
-            try {
-              const res = await fetch("/api/daraja", {
-                method: "POST",
-                headers: {
-                  Authorization: "Bearer " + token,
-                  "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ simulate: i === 1 }),
-              });
-              const v = await res.json();
-              status(v.message);
-            } catch {
-              status("Connection unavailable.");
-            }
-          }}
-        >
-          {label}
-        </button>
-      ))}
-      <p role="status">{note}</p>
+      {manager && (
+        <>
+          <h3>Safaricom Daraja</h3>
+          <p>
+            Sandbox only. Only the server-configured test number is used. No
+            live payments.
+          </p>
+          {["Check sandbox", "Simulate KSh 1"].map((label, i) => (
+            <button
+              key={label}
+              onClick={async () => {
+                status("Checking…");
+                try {
+                  const res = await fetch("/api/daraja", {
+                    method: "POST",
+                    headers: {
+                      Authorization: "Bearer " + token,
+                      "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({ simulate: i === 1 }),
+                  });
+                  const v = await res.json();
+                  status(v.message);
+                } catch {
+                  status("Connection unavailable.");
+                }
+              }}
+            >
+              {label}
+            </button>
+          ))}
+          <p role="status">{note}</p>
+        </>
+      )}
     </>
   );
 }

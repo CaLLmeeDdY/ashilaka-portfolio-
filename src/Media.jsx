@@ -1,3 +1,4 @@
+import { CloudMedia } from "./CloudMedia";
 import React, {
   useState,
   useEffect,
@@ -31,6 +32,29 @@ async function shelf(owner, action) {
 }
 
 export function Media({ pick }) {
+  const context = useContext(Library);
+  const [local, choose] = useState(false);
+  return (
+    <>
+      {context.manager && (
+        <div className="tools">
+          <button aria-pressed={!local} onClick={() => choose(false)}>
+            Site cloud
+          </button>
+          <button aria-pressed={local} onClick={() => choose(true)}>
+            This browser
+          </button>
+        </div>
+      )}
+      {local && context.manager ? (
+        <LocalMedia pick={pick} />
+      ) : (
+        <CloudMedia key={context.slug} {...context} pick={pick} />
+      )}
+    </>
+  );
+}
+function LocalMedia({ pick }) {
   const { owner, readImage } = useContext(Library);
   const [photos, set] = useState([]),
     [q, search] = useState(""),

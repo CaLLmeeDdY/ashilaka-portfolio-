@@ -1,5 +1,5 @@
-const host = "https://qdkeqkzwsegqyoogeenp.supabase.co";
-const apikey = "sb_publishable_iyqew8nnSUIOez0sEY78pw_BnEpN671";
+export const host = "https://qdkeqkzwsegqyoogeenp.supabase.co";
+export const apikey = "sb_publishable_iyqew8nnSUIOez0sEY78pw_BnEpN671";
 export const safe = (s) => (/^https:\/\/[^/\s]/i.test(s || "") ? s : "");
 export const photo = (s) =>
   safe(s) ||
@@ -28,14 +28,15 @@ export async function api(path, token, body, method = body ? "POST" : "GET") {
       r.status === 401
         ? "Session expired or invalid login. Sign in again."
         : r.status === 403
-          ? "Owner access required."
+          ? "You do not have access to this site."
           : r.status === 429
             ? "Please wait before trying again."
             : "Request failed (" +
               r.status +
               "). Check your connection and account.",
     );
-  return r.status === 204 ? null : r.json();
+  const raw = await r.text();
+  return raw ? JSON.parse(raw) : null;
 }
 export const pathFor = (s) => (s === "netash" ? "/" : "/sites/" + s);
 export function client(kind) {
