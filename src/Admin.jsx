@@ -171,6 +171,7 @@ export default function Admin({ initial, ticket, magic }) {
   const [dirty, mark] = useState(false),
     [creating, create] = useState(false),
     [version, rev] = useState(null);
+  const [reveal, showPassword] = useState(false);
   const [selectedNode, setNode] = useState(null);
   const visual = d?.design === "Visual" && d.visual;
   const [focus, focusOn] = useState("home");
@@ -374,6 +375,47 @@ export default function Admin({ initial, ticket, magic }) {
   useEffect(() => {
     if (magic) task(() => enter(magic));
   }, [magic]);
+  useEffect(() => {
+    if (
+      !token ||
+      home ||
+      preview ||
+      creating ||
+      templates ||
+      reviewer ||
+      ticket ||
+      !loaded
+    )
+      return;
+    function shortcut(e) {
+      if (
+        e.defaultPrevented ||
+        e.altKey ||
+        e.isComposing ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "s" &&
+        !e.shiftKey
+      ) {
+        e.preventDefault();
+        if (!busy && !e.repeat) task(save);
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  });
+  useEffect(() => {
+    if (!preview) return;
+    const dismiss = (e) => {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]"))
+        show(false);
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [preview]);
   if (ticket || reviewer)
     return (
       <Review
@@ -461,12 +503,19 @@ export default function Admin({ initial, ticket, magic }) {
             <label>
               Password
               <input
-                type="password"
+                type={reveal ? "text" : "password"}
                 autoComplete="current-password"
                 required
                 name="password"
               />
             </label>
+            <button
+              type="button"
+              aria-pressed={reveal}
+              onClick={() => showPassword((v) => !v)}
+            >
+              {reveal ? "Hide password" : "Show password"}
+            </button>
             <button disabled={!!busy} className="go">
               {busy ? "Checking…" : "Sign in   ↗"}
             </button>
@@ -1332,7 +1381,13 @@ export default function Admin({ initial, ticket, magic }) {
             )}
             % of page storage
           </small>
-          <small role="status">{busy ? "Working…" : msg}</small>
+          <small role="status">
+            {busy === "autosave"
+              ? "Saving privately…"
+              : busy
+                ? "Working…"
+                : msg}
+          </small>
           <button
             disabled={!!busy}
             onClick={() => {
@@ -1345,7 +1400,12 @@ export default function Admin({ initial, ticket, magic }) {
           >
             Preview
           </button>
-          <button disabled={!!busy} onClick={() => task(save)}>
+          <button
+            title="Save privately (Ctrl or ⌘ + S)"
+            aria-keyshortcuts="Control+S Meta+S"
+            disabled={!!busy}
+            onClick={() => task(save)}
+          >
             Save draft
           </button>
           <button
@@ -1353,7 +1413,11 @@ export default function Admin({ initial, ticket, magic }) {
             disabled={!!busy}
             onClick={() => task(manager ? publish : submit)}
           >
-            {manager ? "Publish ↗" : "Submit for review"}
+            {manager
+              ? checked === d
+                ? "Publish ↗"
+                : "Review & publish"
+              : "Submit for review"}
           </button>
         </div>
       </div>

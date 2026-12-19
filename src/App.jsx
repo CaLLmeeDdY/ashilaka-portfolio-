@@ -141,6 +141,11 @@ export default function App({ data = original }) {
             >
               My services <Arrow up />
             </a>
+            {/^https:\/\/wa\.me\/\d+\/?$/i.test(d.chat || "") && (
+              <a className="plain" href="#contact">
+                Get a quote <Arrow up />
+              </a>
+            )}
           </div>
         </div>
         <figure className="portrait">
@@ -417,6 +422,12 @@ export default function App({ data = original }) {
     );
   }
   function Contact() {
+    const quote = /^https:\/\/wa\.me\/\d+\/?$/i.test(d.chat || "");
+    const options = [
+      ["Business website", "a website for my business"],
+      ["Portfolio", "a personal portfolio"],
+      ["Networking", "network installation or support"],
+    ];
     return (
       <section id="contact" className="section wrap">
         <p className="eyebrow">06 / Contact</p>
@@ -425,6 +436,36 @@ export default function App({ data = original }) {
           <span>.</span>
         </h2>
         <p>{d.invite}</p>
+        {quote && (
+          <div className="quote-links">
+            <h3>What do you need a quote for?</h3>
+            <div>
+              {options.map(([name, service]) => (
+                <a
+                  key={name}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href={
+                    d.chat +
+                    "?text=" +
+                    encodeURIComponent(
+                      "Hi Edwin, I found you on NETASH. Could you quote me for " +
+                        service +
+                        "?",
+                    )
+                  }
+                  aria-label={"Get a WhatsApp quote for " + service}
+                >
+                  {name} <Arrow up />
+                </a>
+              ))}
+            </div>
+            <p>
+              Choose a service to open WhatsApp. You can edit the message before
+              sending.
+            </p>
+          </div>
+        )}
         <div className="actions">
           <a className="primary" href={safe(d.chat)}>
             WhatsApp <Arrow up />

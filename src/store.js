@@ -12,6 +12,9 @@ export async function api(path, token, body, method = body ? "POST" : "GET") {
     {
       method,
       signal: AbortSignal.timeout(16000),
+      cache: "no-store",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
       headers: {
         apikey,
         ...(token ? { Authorization: "Bearer " + token } : {}),
