@@ -57,7 +57,15 @@ export function Canvas({ d, slug, focus, tab, jump, patch, readImage }) {
         return;
       }
       if (e.data?.type === "photo-drop") {
-        const { site, block, index, file } = e.data;
+        const { site, file } = e.data;
+        let { block, index } = e.data;
+        const cover = ref.current?.contentDocument?.querySelector(
+          ".sf-hero[data-cover]",
+        );
+        if (!block && cover) {
+          block = cover.dataset.cover;
+          index = Number(cover.dataset.row);
+        }
         if (site !== slug || !(file instanceof File)) return;
         readImage(file)
           .then((image) => {

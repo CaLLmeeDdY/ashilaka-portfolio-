@@ -1,3 +1,4 @@
+import { fibrePage } from "./fibreImport";
 import { extractDetails, pastedPage } from "./importPage";
 import React, { useRef, useEffect, useState } from "react";
 import { api, client } from "./store";
@@ -42,6 +43,8 @@ function rebuild(html, base) {
   const template = document.createElement("template");
   template.innerHTML = html;
   const doc = template.content;
+  const fibre = fibrePage(doc, base);
+  if (fibre) return fibre;
   const css = Array.from(doc.querySelectorAll("style"))
     .map((x) => x.textContent)
     .join(" ")
