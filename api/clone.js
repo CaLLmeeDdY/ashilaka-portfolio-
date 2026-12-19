@@ -80,7 +80,17 @@ async function download(url, git, signal, redirects = 0) {
   check(url);
   if (redirects > 3 || (git && url.hostname !== "raw.githubusercontent.com"))
     throw Error("Use the final public HTML address.");
-  const ips = await lookup(url.hostname, { family: 4, all: true });
+  const ips = await lookup(url.hostname, { family: 4, all: true }).catch(
+    (e) => {
+      if (["ENOTFOUND", "ENODATA"].includes(e.code))
+        throw Error(
+          "No public IPv4 address was found for " +
+            url.hostname +
+            ". Check the spelling or copy the full address from your browser.",
+        );
+      throw e;
+    },
+  );
   if (!ips.length || ips.some((i) => !publicAddress(i.address)))
     throw Error("This address is unavailable.");
   // Pin the validated IPv4 endpoint and keep the original hostname for TLS.
@@ -161,6 +171,20 @@ export default async function handler(req, res) {
     const body = await download(url, git, AbortSignal.timeout(11000));
     res.status(200).json(body);
   } catch (e) {
+    if (e.name === "AbortError")
+      return fail(
+        "The source did not respond in time. Retry or paste the visible page content.",
+      );
+    if (
+      [
+        "CERT_HAS_EXPIRED",
+        "ERR_TLS_CERT_ALTNAME_INVALID",
+        "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+      ].includes(e.code)
+    )
+      return fail(
+        "The source has a certificate problem. Verify the HTTPS address.",
+      );
     return fail(
       e.code || e.name !== "Error"
         ? "Could not open this public HTTPS page. Check the URL or try an HTML file."

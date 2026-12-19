@@ -1,3 +1,4 @@
+import { extractDetails, pastedPage } from "./importPage";
 import React, { useRef, useEffect, useState } from "react";
 import { api, client } from "./store";
 import { makeBlock } from "./Blocks";
@@ -60,15 +61,23 @@ function rebuild(html, base) {
       "script,style,noscript,svg,iframe,object,form,nav,footer,aside,button,template,[hidden],[aria-hidden=true]",
     )
     .forEach((x) => x.remove());
+  const { hero, heading, sub, brand, social } = extractDetails(
+    doc,
+    base,
+    imageUrl,
+    text,
+  );
   const root = doc.querySelector("main,[role=main]") || doc;
   const title =
     text(root.querySelector("h1"), 90) ||
+    brand ||
+    heading ||
     text(doc.querySelector("title"), 90) ||
     "My website";
   const description =
     doc.querySelector('meta[name="description"]')?.content?.slice(0, 400) || "";
   let intro = "",
-    portrait = "",
+    portrait = hero || "",
     section,
     row;
   const blocks = [];
@@ -130,7 +139,7 @@ function rebuild(html, base) {
   }
   if (!intro && !blocks.some((b) => b.items.length))
     throw Error(
-      "No readable page content. For a JavaScript app, try its published NETASH address or upload rendered HTML.",
+      "This page may need JavaScript to display its content. Open the original, select the visible content, copy it and use Paste page below.",
     );
   const ready = blocks.filter((b) => b.items.length).slice(0, 25);
   for (const b of ready) {
@@ -141,13 +150,13 @@ function rebuild(html, base) {
     ...client("Business"),
     demo: true,
     design: "Classic",
-    layout: "Classic",
+    layout: hero ? "Banner" : "Classic",
     first: title,
     seo: title,
     intro: intro || description || title,
-    role: text(root.querySelector("small"), 70) || "Overview",
+    role: heading || text(root.querySelector("small"), 70) || sub || "Overview",
     location: "Online",
-    portrait,
+    portrait: portrait || social,
     description,
     services: [],
     blocks: ready,
@@ -225,6 +234,8 @@ async function nativeCopy(slug) {
   };
 }
 export default function Clone({ token, assigned, sites, close, apply }) {
+  const [paste, clip] = useState(""),
+    [original, reference] = useState("");
   const modal = useRef(),
     [url, change] = useState(""),
     [file, upload] = useState(null),
@@ -245,14 +256,27 @@ export default function Clone({ token, assigned, sites, close, apply }) {
     say("");
     set(null);
     go("");
+    reference("");
     try {
       let d;
-      if (file) {
+      const base = url
+        ? new URL(/^https?:\/\//i.test(url) ? url : "https://" + url)
+        : null;
+      if (
+        base &&
+        (base.protocol !== "https:" || base.username || base.password)
+      )
+        throw Error("Use a public HTTPS address without a password.");
+      if (base && imageUrl(base.href)) reference(base.href);
+      if (paste) {
+        d = rebuild(paste, base?.href);
+        label("Copied page");
+      } else if (file) {
         if (file.size > 1500000) throw Error("Use an HTML file under 1.5 MB.");
-        d = rebuild(await file.text(), url || undefined);
+        d = rebuild(await file.text(), base?.href);
         label("HTML file");
       } else {
-        const link = new URL(url.includes("://") ? url : "https://" + url);
+        const link = base;
         if (link.protocol !== "https:" || link.username || link.password)
           throw Error("Enter a public HTTPS link.");
         const local = ["netash.co.ke", "www.netash.co.ke"].includes(
@@ -326,9 +350,14 @@ export default function Clone({ token, assigned, sites, close, apply }) {
               <input
                 type="text"
                 placeholder="https://…"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck="false"
                 value={url}
                 onChange={(e) => {
                   change(e.target.value.trim());
+                  reference("");
+                  say("");
                   set(null);
                 }}
               />
@@ -338,6 +367,8 @@ export default function Clone({ token, assigned, sites, close, apply }) {
               onClick={(e) => {
                 e.currentTarget.form.elements.sourceFile.value = "";
                 upload(null);
+                clip("");
+                reference("");
                 change(example);
                 set(null);
                 say("");
@@ -353,10 +384,48 @@ export default function Clone({ token, assigned, sites, close, apply }) {
                 accept=".html,.htm,text/html"
                 onChange={(e) => {
                   upload(e.target.files[0]);
+                  clip("");
+                  say("");
                   set(null);
                 }}
               />
             </label>
+            <label>
+              Paste page
+              <textarea
+                rows="2"
+                value={paste ? "Page copied. Select Preview import." : ""}
+                onChange={() => {}}
+                placeholder="Paste content copied from the open page"
+                onPaste={(e) => {
+                  e.preventDefault();
+                  const html = pastedPage(e.clipboardData);
+                  if (html.length > 1500000)
+                    return say("Copy a smaller section.");
+                  e.currentTarget.form.elements.sourceFile.value = "";
+                  upload(null);
+                  clip(html);
+                  set(null);
+                  say("");
+                }}
+              />
+            </label>
+            {paste && (
+              <button
+                type="button"
+                onClick={() => {
+                  clip("");
+                  set(null);
+                }}
+              >
+                Clear copied page
+              </button>
+            )}
+            <small>
+              For dynamic websites, open the page in a browser, select the
+              visible content and copy it here. Keep its original address above
+              for images.
+            </small>
             <small>
               Public pages only. For GitHub, use a repository with index.html or
               a specific HTML file. A file upload can use the URL above for
@@ -372,14 +441,23 @@ export default function Clone({ token, assigned, sites, close, apply }) {
             </label>
             <button
               className="go"
-              disabled={!allowed || (!url && !file) || !!draft}
+              disabled={!allowed || (!url && !file && !paste) || !!draft}
             >
               Preview import
             </button>
+            <p role="status">{busy ? "Reading page…" : err}</p>
+            {original && (
+              <p>
+                <a href={original} target="_blank" rel="noreferrer">
+                  Open original page ↗
+                </a>
+              </p>
+            )}
             {draft && (
               <>
                 <p>
-                  {kind} · {draft.blocks.length} sections
+                  {kind} · {draft.blocks.length} sections ·{" "}
+                  {draft.blocks.reduce((n, b) => n + b.items.length, 0)} items
                 </p>
                 <label>
                   Site name
@@ -427,7 +505,6 @@ export default function Clone({ token, assigned, sites, close, apply }) {
               </>
             )}
           </fieldset>
-          <p role="status">{busy ? "Reading page…" : err}</p>
         </form>
         <div
           className="t-preview"

@@ -1,3 +1,4 @@
+import Dashboard, { Pattern, useLook } from "./Dashboard";
 import Clone from "./Clone";
 import Hosting from "./Hosting";
 import Templates from "./Templates";
@@ -138,6 +139,12 @@ function Picture({ value, onChange }) {
   );
 }
 export default function Admin({ initial, ticket, magic }) {
+  const [home, board] = useState(true),
+    [reviews, shared] = useState([]),
+    [email, account] = useState(""),
+    [loaded, active] = useState(false);
+  const clientPage = location.pathname.replace(/\/$/, "") === "/client";
+  const [look, lookControl] = useLook(clientPage ? "client" : "owner");
   const [templates, browse] = useState(false);
   const Starter = templates === "clone" ? Clone : Templates;
   const [checked, approve] = useState(null),
@@ -308,6 +315,7 @@ export default function Admin({ initial, ticket, magic }) {
     if (!body && s !== "netash") throw Error("No saved site found");
     const hydrated = await expand(body, s, t);
     resetTrail();
+    active(true);
     choose(s);
     rev(draft[0]?.rev || null);
     set(editable(s, hydrated));
@@ -328,49 +336,78 @@ export default function Admin({ initial, ticket, magic }) {
         null,
         credentials,
       );
-      const access = await api("access?select=account", t);
-      const isOwner = !!access.length;
-      if (!isOwner) {
-        await enterReview(t);
-        return;
-      }
-      const allowed = (await api("drafts?select=slug&order=slug", t)).map(
-        (x) => x.slug,
-      );
-      list(allowed);
-      await load(t, isOwner ? "netash" : allowed[0]);
-      await refreshQueue(t);
-      manage(isOwner);
-      identify(user?.id || access[0]?.account);
-      login(t);
+      await enter(t, user);
     });
   }
-  async function enterReview(t) {
-    await api("/rest/v1/rpc/studio_claim", t, {});
+  async function enter(t, user) {
+    const isOwner = !!(await api("access?select=account", t)).length;
+    if (!isOwner) await api("/rest/v1/rpc/studio_claim", t, {});
     const assigned = (await api("drafts?select=slug&order=slug", t)).map(
       (x) => x.slug,
     );
-    if (assigned.length) {
-      list(assigned);
-      await load(t, assigned[0]);
-      manage(false);
-      identify("");
-      login(t);
-      return;
-    }
-    const projects = await api("/rest/v1/rpc/studio_portal", t, {
-      site: null,
-      ticket: null,
-      note: null,
-    });
-    if (!projects?.length)
-      throw Error("No reviews assigned. Ask Edwin for a project invitation.");
-    review({ token: t, sites: projects });
+    const projects = isOwner
+      ? []
+      : await api("/rest/v1/rpc/studio_portal", t, {
+          site: null,
+          ticket: null,
+          note: null,
+        });
+    if (!isOwner && !assigned.length && !projects?.length)
+      throw Error(
+        "No project assigned to this email. Ask Edwin for an invitation.",
+      );
+    if (isOwner) await refreshQueue(t);
+    window.history.replaceState(null, "", isOwner ? "/admin" : "/client");
+    document.title = isOwner ? "NETASH Studio" : "NETASH Client Portal";
+    list(assigned);
+    shared(projects || []);
+    manage(isOwner);
+    identify(isOwner ? user?.id || "" : "");
+    account(user?.email || "");
+    login(t);
+    board(true);
   }
   useEffect(() => {
-    if (magic) task(() => enterReview(magic));
+    if (magic) task(() => enter(magic));
   }, [magic]);
-  if (ticket || reviewer) return <Review ticket={ticket} {...reviewer} />;
+  if (ticket || reviewer)
+    return (
+      <Review
+        ticket={ticket}
+        {...reviewer}
+        back={reviewer ? () => review(null) : null}
+      />
+    );
+  function exit() {
+    if (!leave()) return;
+    mark(false);
+    login("");
+    api("/auth/v1/logout?scope=local", token, {})
+      .catch(() => {})
+      .finally(() => location.replace(manager ? "/admin" : "/client"));
+  }
+  function enterSite(id, action) {
+    task(async () => {
+      if (
+        !loaded ||
+        slug !== id ||
+        (!dirty &&
+          version &&
+          pending.some((x) => x.slug === id && x.rev !== version))
+      ) {
+        if (!leave()) return;
+        await load(token, id);
+      }
+      if (action === "new") create(true);
+      else create(false);
+      if (["templates", "clone"].includes(action))
+        browse(action === "clone" ? "clone" : true);
+      if (["Hosting", "Clients"].includes(action)) select(action);
+      else select("Profile");
+      say("");
+      board(false);
+    });
+  }
   if (recovery)
     return (
       <Recovery
@@ -384,47 +421,70 @@ export default function Admin({ initial, ticket, magic }) {
     );
   if (!token)
     return (
-      <main className="st gate">
-        <form onSubmit={sign}>
-          <div className="stamp">
-            N<span> / </span> NETASH
+      <main className={"st gate entry " + (clientPage ? "client-entry" : "")}>
+        <div className="entry-box">
+          <div className="entry-art">
+            <Pattern seed={clientPage ? 3 : 0} />
+            <small>NETASH / {clientPage ? "CLIENT PORTAL" : "STUDIO"}</small>
+            <h2>
+              {clientPage
+                ? "Your website, your workspace."
+                : "A home for every project."}
+            </h2>
           </div>
-          <h1>
-            Studio<span>.</span>
-          </h1>
-          <p>
-            Sign in to manage your projects or review a site Edwin has shared
-            with you. Client access is by invitation only.
-          </p>
-          <label>
-            Email
-            <input type="email" required autoComplete="username" name="email" />
-          </label>
-          <label>
-            Password
-            <input
-              type="password"
-              autoComplete="current-password"
-              required
-              name="password"
-            />
-          </label>
-          <button disabled={!!busy} className="go">
-            {busy ? "Checking…" : "Sign in   ↗"}
-          </button>
-          <p role="status">{msg}</p>
-          <button
-            type="button"
-            style={{ marginBottom: 20, color: "var(--te)" }}
-            disabled={!!busy}
-            onClick={(e) =>
-              recover({ email: e.currentTarget.form.elements.email.value })
-            }
-          >
-            Forgot password?
-          </button>
-          <a href="/">← Portfolio</a>
-        </form>
+          <form onSubmit={sign}>
+            <div className="stamp">
+              N<span> / </span> NETASH
+            </div>
+            <h1>
+              {clientPage ? "Client sign in" : "Admin sign in"}
+              <span>.</span>
+            </h1>
+            <p>
+              {clientPage
+                ? "Use your invited email and password. New here? Open the invitation email to set your password first."
+                : "Manage websites, invite clients and approve publications."}
+            </p>
+            <label>
+              Email
+              <input
+                type="email"
+                required
+                autoComplete="username"
+                name="email"
+              />
+            </label>
+            <label>
+              Password
+              <input
+                type="password"
+                autoComplete="current-password"
+                required
+                name="password"
+              />
+            </label>
+            <button disabled={!!busy} className="go">
+              {busy ? "Checking…" : "Sign in   ↗"}
+            </button>
+            <p role="status">{msg}</p>
+            <button
+              type="button"
+              style={{ marginBottom: 20, color: "var(--te)" }}
+              disabled={!!busy}
+              onClick={(e) =>
+                recover({ email: e.currentTarget.form.elements.email.value })
+              }
+            >
+              Forgot password?
+            </button>
+            <a
+              className="entry-switch"
+              href={clientPage ? "/admin" : "/client"}
+            >
+              {clientPage ? "Owner sign in →" : "Client sign in →"}
+            </a>
+          </form>
+        </div>
       </main>
     );
   if (preview)
@@ -711,12 +771,45 @@ export default function Admin({ initial, ticket, magic }) {
       </label>
     );
   }
+  if (home)
+    return (
+      <div className={"st desk shell homeboard " + look}>
+        <Dashboard
+          {...{
+            manager,
+            sites,
+            reviews,
+            pending,
+            token,
+            lookControl,
+            busy: !!busy,
+            msg,
+            email,
+            exit,
+          }}
+          unsaved={dirty ? slug : null}
+          enter={enterSite}
+          refresh={() => task(() => enter(token, { email, id: owner }))}
+          openReview={(site) => review({ token, sites: [site] })}
+        />
+      </div>
+    );
   return (
     <Library.Provider value={{ owner, readImage, slug, token, manager }}>
-      <div className="st desk">
+      <div className={"st desk shell " + look}>
         <div className="bar">
+          <button
+            disabled={!!busy}
+            onClick={() => {
+              say("");
+              board(true);
+            }}
+          >
+            ← Dashboard
+          </button>
+          {lookControl}
           <strong>
-            NETASH <span>/</span> Studio{" "}
+            {manager ? "NETASH Studio" : "Client portal"}{" "}
             <small className="owner-tag">
               {manager
                 ? "Edwin Ashilaka · Super admin"
@@ -807,6 +900,7 @@ export default function Admin({ initial, ticket, magic }) {
             disabled={!!busy}
             onClick={() => {
               if (leave()) {
+                mark(false);
                 login("");
                 api("/auth/v1/logout?scope=local", token, {})
                   .catch(() => {})

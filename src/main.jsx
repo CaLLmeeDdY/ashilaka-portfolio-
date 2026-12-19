@@ -153,6 +153,7 @@ const slug =
 if (
   custom ||
   path === "/admin" ||
+  path === "/client" ||
   path.startsWith("/sites/") ||
   path.startsWith("/pages/")
 ) {
@@ -161,11 +162,20 @@ if (
     .querySelectorAll('[property^="og:"],[name^="twitter:"]')
     .forEach((e) => e.remove());
   document.querySelector('link[rel="canonical"]').href = location.origin + path;
-  document.title = path === "/admin" ? "NETASH Studio" : "Portfolio";
+  document.title =
+    path === "/client"
+      ? "NETASH Client Portal"
+      : path === "/admin"
+        ? "NETASH Studio"
+        : "Portfolio";
   document.querySelector("meta[name=description]").content = "";
 }
 if (custom) {
-  if (path === "/admin")
+  if (path === "/client")
+    root.render(
+      <a href="https://netash.co.ke/client">Open the client portal</a>,
+    );
+  else if (path === "/admin")
     root.render(<a href="https://netash.co.ke/admin">Open NETASH Studio</a>);
   else if (path && !path.startsWith("/pages/"))
     root.render(<a href="/">Return home</a>);
@@ -198,7 +208,7 @@ if (custom) {
     );
     parent.postMessage({ type: "studio-ready" }, location.origin);
   });
-} else if (path === "/admin") {
+} else if (path === "/admin" || path === "/client") {
   const params = new URLSearchParams(location.hash.slice(1));
   const ticket = params.get("review");
   const invite = params.get("type") === "invite";
@@ -212,7 +222,11 @@ if (custom) {
   const token =
     (invite || params.get("type") === "recovery") && params.get("access_token");
   if (ticket || recovery || params.has("access_token"))
-    window.history.replaceState(null, "", "/admin");
+    window.history.replaceState(
+      null,
+      "",
+      invite || ticket || magic ? "/client" : path,
+    );
   const m = document.createElement("meta");
   m.name = "robots";
   m.content = "noindex";

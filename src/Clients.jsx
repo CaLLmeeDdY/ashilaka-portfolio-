@@ -110,6 +110,26 @@ export function Clients({ slug, token, saved, d }) {
             : "No preview shared yet."}
         </p>
         <h3>Add new client</h3>
+        <p>
+          Clients set a password from their invitation, then sign in at{" "}
+          <a href="/client" target="_blank" rel="noreferrer">
+            netash.co.ke/client
+          </a>
+          . A private preview link only allows comments.
+        </p>
+        <button
+          onClick={() =>
+            (
+              navigator.clipboard?.writeText("https://netash.co.ke/client") ||
+              Promise.reject()
+            ).then(
+              () => say("Client sign-in address copied."),
+              () => say("Copy https://netash.co.ke/client"),
+            )
+          }
+        >
+          Copy client sign-in link
+        </button>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -260,7 +280,7 @@ export function Clients({ slug, token, saved, d }) {
                         { client_id: id, enabled: true },
                       );
                       share({
-                        url: "https://netash.co.ke/admin#review=" + key,
+                        url: "https://netash.co.ke/client#review=" + key,
                         email,
                         client_name,
                       });
@@ -342,7 +362,7 @@ export function Clients({ slug, token, saved, d }) {
   );
 }
 
-export function Review({ token, ticket, sites = [] }) {
+export function Review({ token, ticket, sites = [], back }) {
   const [site, select] = useState(sites[0]?.slug || null),
     [preview, show] = useState(null),
     [page, go] = useState(""),
@@ -401,12 +421,13 @@ export function Review({ token, ticket, sites = [] }) {
         )}
         <button
           onClick={() => {
+            if (back) return back();
             if (token)
               api("/auth/v1/logout?scope=local", token, {}).catch(() => {});
-            location.replace("/admin");
+            location.replace("/client");
           }}
         >
-          Exit
+          {back ? "My websites" : "Client sign in"}
         </button>
         {writing && preview && (
           <form
