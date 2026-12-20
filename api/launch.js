@@ -83,7 +83,7 @@ export default async function handler(req, res) {
       if (state!=='unpaid') return page(state==='test payment'?'Verified · Test payment successful · '+order.ref:'Pending or declined. Check Paystack.')
       if(req.method!=='POST') return page('Ready for a single simulation.',true)
       if(req.headers['sec-fetch-site']!=='same-origin')return res.status(403).end()
-      const charge=await call('https://api.paystack.co/charge',key,{email:'studio-test@netash.co.ke',reference:order.ref,amount:10000,currency:'KES',mobile_money:{phone:'254710000000',provider:'mpesa'}})
+      const charge=await call('https://api.paystack.co/charge',key,{email:'studio-test@netash.co.ke',reference:order.ref,amount:10000,currency:'KES',mobile_money:{phone:'+254710000000',provider:'mpesa'}})
       if(!charge.ok||!charge.data.status||charge.data.data?.reference!==order.ref)return page('Simulation not confirmed. HTTP '+Number(charge.status)+' · '+String(charge.data.message||'').replace(/\b\w{22,}\b/g,'[hidden]').replace(/[^a-zA-Z0-9 .,:'_-]/g,'').slice(0,180))
       return page('Simulation submitted. Check payment to verify.')
     }catch{return page('Could not verify through Paystack. Check the test secret and provider status.')}
