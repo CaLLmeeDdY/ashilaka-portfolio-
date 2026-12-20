@@ -1,116 +1,599 @@
-import React,{useEffect,useState,useRef} from 'react'
-import {api,pathFor} from './store'
-import {hostname,validHost} from './hostnames'
-import Launch,{launch} from './Launch'
-import './hosting.css'
+import React, { useEffect, useState, useRef } from "react";
+import { api, pathFor } from "./store";
+import { hostname, validHost } from "./hostnames";
+import Launch, { launch } from "./Launch";
+import "./hosting.css";
 
-function Copy({text}){
- const [msg,set]=useState('Copy')
- return <button onClick={async()=>{try{await navigator.clipboard.writeText(text);set('Copied')}catch{set('Select the text above to copy')}}}>{msg}</button>
+function Copy({ text }) {
+  const [msg, set] = useState("Copy");
+  return (
+    <button
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          set("Copied");
+        } catch {
+          set("Select the text above to copy");
+        }
+      }}
+    >
+      {msg}
+    </button>
+  );
 }
-function DNS({domain,token,slug,configured,live,refresh,mapped}){
- const [result,set]=useState(null),[message,say]=useState(''),[busy,lock]=useState(false),[watch,poll]=useState(false)
- async function check(action){
-  if(busy)return
-  lock(true)
-  try{
-   const answer=await launch(token,slug,action,{domain,expected:result?.record})
-   set(answer);say(answer.message)
-   poll(!(answer.mapped&&answer.ready&&answer.verified))
-   if(answer.mapped)await refresh()
-  }catch(e){say(e.message);poll(false)}finally{lock(false)}
- }
- useEffect(()=>{
-  if(!watch||busy||!live||!configured)return
-  const timer=setInterval(()=>{if(!document.hidden)check('finish')},30000)
-  return ()=>clearInterval(timer)
- },[watch,busy,live,configured])
- const record=result?.record
- const records=[...(result?.challenge||[]),...(record&&!result.ready?[{...record,name:domain}]:[])]
- return <>
- {configured?<><p>Confirm the client owns {domain} and has approved routing it to this project. Connection adds it to Vercel and maps it after verification and DNS checks.</p>
- <button disabled={busy||!live} className="go" onClick={()=>{if(confirm('Connect '+domain+' to '+slug+'? I confirm ownership and authorise automatic mapping after verification.'))check('connect')}}>{mapped?'Check connection':'Connect through Vercel'}</button>
- {result&&<><p>Ownership · {result.verified?'Verified':'Pending'}<br/>DNS · {result.ready?'Ready':'Pending'}<br/>Studio · {result.mapped?'Mapped':'Waiting'}</p>
- {records.map((x,i)=><div key={i} className="dns-row"><b>{x.type}</b> · {x.name}<code>{x.value}</code><Copy text={x.value}/></div>)}
- {records.length>0&&<p>Instructions for the DNS owner<br/><Copy text={['Website DNS for '+domain,...records.map(x=>[x.type,x.name,x.value].join('  ')),'Please preserve email records and confirm once updated.'].join('\n')}/></p>}
- {result.canAdd&&<button disabled={busy} onClick={()=>{if(confirm('Add a new '+record.type+' record for '+domain+' pointing to '+record.value+' in Cloudflare? Existing records will not be replaced.'))check('dns')}}>Add missing DNS record</button>}
- {watch?<><p>Checking every 30 seconds while this panel is open. After leaving, use Connect again to resume.</p><button onClick={()=>poll(false)}>Stop checks</button></>:null}
- <button disabled={busy} onClick={()=>check('finish')}>Verify now</button></>}
- </>:<p>Automatic connection is not configured. Use the manual steps below after publication.</p>}
- <p role="status">{busy?'Checking Vercel…':message}</p>
- <details open={!configured}><summary>Manual setup and troubleshooting</summary>
- <ol>
- <li>Verify domain ownership and publication. In the production <a href="https://vercel.com/dashboard" target="_blank" rel="noreferrer">Vercel project ↗</a>, choose Settings → Domains and add <b>{domain}</b>.</li>
- <li>At the authoritative DNS provider, save a copy of current records. If prompted, add Vercel’s exact TXT verification name and value. Some providers add the domain suffix automatically.</li>
- <li>Enter the website A or CNAME target shown for this hostname in Vercel. Use @ for the root or www for that subdomain when the provider expects a relative name. Review conflicting records with the owner. Keep email MX, SPF, DKIM and other unrelated records.</li>
- <li>Wait for Vercel to show valid configuration and HTTPS. Retry automatic verification or confirm manual mapping below. If pending, check the authoritative nameservers, spelling and conflicting records.</li>
- <li>Open the secure URL and check the homepage and a second page. Add www separately or set a redirect in Vercel. A hostname is not automatically a www alias.</li>
- </ol>
- {!mapped&&!configured&&<button disabled={!live||busy} onClick={async()=>{
- if(!confirm('I verified ownership, DNS, HTTPS, publication and client approval. Map '+domain+' to '+slug+'?'))return
- lock(true)
- try{await api('domains',token,{slug,domain});await refresh();say('Mapped. Check the secure website.')}catch{say('Unable to map. Check for another assignment.')}finally{lock(false)}
- }}>Confirm manual mapping</button>}
- </details></>
+function DNS({ domain, token, slug, configured, live, refresh, mapped }) {
+  const [result, set] = useState(null),
+    [message, say] = useState(""),
+    [busy, lock] = useState(false),
+    [watch, poll] = useState(false);
+  async function check(action) {
+    if (busy) return;
+    lock(true);
+    try {
+      const answer = await launch(token, slug, action, {
+        domain,
+        expected: result?.record,
+      });
+      set(answer);
+      say(answer.message);
+      poll(!(answer.mapped && answer.ready && answer.verified));
+      if (answer.mapped) await refresh();
+    } catch (e) {
+      say(e.message);
+      poll(false);
+    } finally {
+      lock(false);
+    }
+  }
+  useEffect(() => {
+    if (!watch || busy || !live || !configured) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) check("finish");
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [watch, busy, live, configured]);
+  const record = result?.record;
+  const records = [
+    ...(result?.challenge || []),
+    ...(record && !result.ready ? [{ ...record, name: domain }] : []),
+  ];
+  return (
+    <>
+      {configured ? (
+        <>
+          <p>
+            Confirm the client owns {domain} and has approved routing it to this
+            project. Connection adds it to Vercel and maps it after verification
+            and DNS checks.
+          </p>
+          <button
+            disabled={busy || !live}
+            className="go"
+            onClick={() => {
+              if (
+                confirm(
+                  "Connect " +
+                    domain +
+                    " to " +
+                    slug +
+                    "? I confirm ownership and authorise automatic mapping after verification.",
+                )
+              )
+                check("connect");
+            }}
+          >
+            {mapped ? "Check connection" : "Connect through Vercel"}
+          </button>
+          {result && (
+            <>
+              <p>
+                Ownership · {result.verified ? "Verified" : "Pending"}
+                <br />
+                DNS · {result.ready ? "Ready" : "Pending"}
+                <br />
+                Studio · {result.mapped ? "Mapped" : "Waiting"}
+              </p>
+              {records.map((x, i) => (
+                <div key={i} className="dns-row">
+                  <b>{x.type}</b> · {x.name}
+                  <code>{x.value}</code>
+                  <Copy text={x.value} />
+                </div>
+              ))}
+              {records.length > 0 && (
+                <p>
+                  Instructions for the DNS owner
+                  <br />
+                  <Copy
+                    text={[
+                      "Website DNS for " + domain,
+                      ...records.map((x) =>
+                        [x.type, x.name, x.value].join("  "),
+                      ),
+                      "Please preserve email records and confirm once updated.",
+                    ].join("\n")}
+                  />
+                </p>
+              )}
+              {result.canAdd && (
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Add a new " +
+                          record.type +
+                          " record for " +
+                          domain +
+                          " pointing to " +
+                          record.value +
+                          " in Cloudflare? Existing records will not be replaced.",
+                      )
+                    )
+                      check("dns");
+                  }}
+                >
+                  Add missing DNS record
+                </button>
+              )}
+              {watch ? (
+                <>
+                  <p>
+                    Checking every 30 seconds while this panel is open. After
+                    leaving, use Connect again to resume.
+                  </p>
+                  <button onClick={() => poll(false)}>Stop checks</button>
+                </>
+              ) : null}
+              <button disabled={busy} onClick={() => check("finish")}>
+                Verify now
+              </button>
+            </>
+          )}
+        </>
+      ) : (
+        <p>
+          Automatic connection is not configured. Use the manual steps below
+          after publication.
+        </p>
+      )}
+      <p role="status">{busy ? "Checking Vercel…" : message}</p>
+      <details open={!configured}>
+        <summary>Manual setup and troubleshooting</summary>
+        <ol>
+          <li>
+            Verify domain ownership and publication. In the production{" "}
+            <a
+              href="https://vercel.com/dashboard"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Vercel project ↗
+            </a>
+            , choose Settings → Domains and add <b>{domain}</b>.
+          </li>
+          <li>
+            At the authoritative DNS provider, save a copy of current records.
+            If prompted, add Vercel’s exact TXT verification name and value.
+            Some providers add the domain suffix automatically.
+          </li>
+          <li>
+            Enter the website A or CNAME target shown for this hostname in
+            Vercel. Use @ for the root or www for that subdomain when the
+            provider expects a relative name. Review conflicting records with
+            the owner. Keep email MX, SPF, DKIM and other unrelated records.
+          </li>
+          <li>
+            Wait for Vercel to show valid configuration and HTTPS. Retry
+            automatic verification or confirm manual mapping below. If pending,
+            check the authoritative nameservers, spelling and conflicting
+            records.
+          </li>
+          <li>
+            Open the secure URL and check the homepage and a second page. Add
+            www separately or set a redirect in Vercel. A hostname is not
+            automatically a www alias.
+          </li>
+        </ol>
+        {!mapped && !configured && (
+          <button
+            disabled={!live || busy}
+            onClick={async () => {
+              if (
+                !confirm(
+                  "I verified ownership, DNS, HTTPS, publication and client approval. Map " +
+                    domain +
+                    " to " +
+                    slug +
+                    "?",
+                )
+              )
+                return;
+              lock(true);
+              try {
+                await api("domains", token, { slug, domain });
+                await refresh();
+                say("Mapped. Check the secure website.");
+              } catch {
+                say("Unable to map. Check for another assignment.");
+              } finally {
+                lock(false);
+              }
+            }}
+          >
+            Confirm manual mapping
+          </button>
+        )}
+      </details>
+    </>
+  );
 }
-export default function Hosting({slug,token,d,manager,edit,saved,dirty,commit,review,approved}){
- const domain=typeof d.domainRequest==='string'?d.domainRequest:''
- const valid=validHost(domain),url='https://netash.co.ke'+pathFor(slug)
- const [list,routes]=useState([]),[info,set]=useState(null),[msg,say]=useState(''),[lookup,result]=useState(''),[searching,wait]=useState(false)
- const sequence=useRef(0)
- const preferred=valid&&saved&&!dirty?domain:''
- async function mappings(){
-  if(manager)routes(await api('domains?select=domain&slug=eq.'+slug,token))
- }
- async function refresh(){
-  const request=++sequence.current
-  try{
-   const response=await launch(token,slug,'status',{domain:preferred})
-   if(request!==sequence.current)return
-   set({...response,checked:preferred});say('')
-   await mappings()
-  }catch{if(request!==sequence.current)return;say('Hosting status unavailable. Refresh before making changes.');set(null)}
- }
- useEffect(()=>{if(saved)refresh()},[saved,preferred])
- const mapped=valid&&(manager?list.some(x=>x.domain===domain):info?.checked===domain&&info?.mapped)
- async function search(){
-  wait(true)
-  try{
-   const x=await launch(token,slug,'search',{domain})
-   result(x.available?'Vercel lists '+domain+' as available.'+(Number.isFinite(x.price)?' Registration US$'+x.price+' for '+x.years+' year(s).':'')+(Number.isFinite(x.renewal)?' Renewal US$'+x.renewal+'.':'')+' Confirm the final registrar price.':'Vercel does not offer this name. It may be taken or the extension may be unsupported. Check HostPinnacle directly for Kenyan names.')
-  }catch{result('Search unavailable. Use the registrar check below.')}finally{wait(false)}
- }
- return <div className="hosting-flow">
- <small>HOSTING　 /　 {slug}</small>
- <h2>{info?.live?'Your published site':'Launch your website'}</h2>
- <p role="status">{msg}</p>
- <section><b>1　Included website address</b>
- <p>{info?.live?'A public version exists. Later edits need approval.':!saved?'Save this draft to start.':manager?'Review the latest draft and confirm publication.':'Send the draft to Edwin for approval. You can request a domain below.'}</p>
- <code>{url}</code>
- {info?.live&&<><a target="_blank" rel="noreferrer" href={url}>View live ↗ </a><Copy text={url}/></>}
- {d.demo&&<p>Demo mode is on. Publishing still exposes text and images. For a real site, turn it off in Profile and verify contact details.</p>}
- <button className="go" onClick={review}>{manager?approved?'Publish ↗':'Review & publish':'Submit for review'}</button>
- {saved&&<button onClick={refresh}>Refresh status</button>}
- </section>
- <section><b>2　Your own domain · optional</b>
- <label>Preferred domain<input type="text" inputMode="url" autoCapitalize="none" spellCheck={false} disabled={searching} value={domain} placeholder="yourbusiness.co.ke" onBlur={()=>{if(hostname(domain)!==domain)edit('domainRequest',hostname(domain))}} onChange={e=>{result('');edit('domainRequest',e.target.value.trim().toLowerCase())}}/></label>
- {domain&&!valid&&<p>Enter a public hostname without a page path, spaces or port. NETASH and Vercel addresses are reserved.</p>}
- {valid&&<>
- <button disabled={searching} onClick={search}>{searching?'Checking…':'Check availability'}</button>
- {lookup&&<p role="status">{lookup}</p>}
- <button className="go" onClick={manager?commit:review}>{manager?'Save preference':'Request domain & submit draft'}</button>
- <p>{dirty||!saved?'Save the updated draft before connecting.':'Saved with the draft.'} {manager?'Confirm the name, owner, registration term and renewal price with the client first.':'Edwin handles registration and connection after you agree on the cost. A request shares the latest draft for review and does not charge you.'}</p>
- <details><summary>Register through HostPinnacle</summary>
- <ol><li>Already own it? Skip purchase and identify who manages DNS.</li>
- <li>Otherwise, agree who will register the name. Use <a href={'https://www.hostpinnacle.co.ke/clients/cart.php?a=add&domain=register&query='+encodeURIComponent(domain)} target="_blank" rel="noreferrer">HostPinnacle domain search ↗</a> and check the spelling, total and renewal fee.</li>
- <li>Use the agreed owner’s details. Order the domain only if hosting is already provided. Pay once through the agreed channel. Avoid paying the registrar again if Edwin is purchasing on your behalf.</li>
- <li>Wait for registration confirmation and verify the registrant email if asked. Share DNS access by delegation or enter the records Edwin provides. Never share a password or PIN.</li></ol></details></>}
- </section>
- {saved&&<Launch {...{slug,token,info,manager,refresh}} domain={preferred}/>}
- {manager&&<details><summary>Owner setup guide</summary><p>For integrated setup, configure the production environment and redeploy. Never enter provider keys in site content.</p><a href="https://github.com/CaLLmeeDdY/ashilaka-portfolio-/blob/main/HOSTING.md" target="_blank" rel="noreferrer">Open setup steps ↗</a></details>}
- <section><b>4　Connection and HTTPS</b>
- {mapped&&<p>Studio mapped · <a target="_blank" rel="noreferrer" href={'https://'+domain}>Test https://{domain} ↗</a></p>}
- {!preferred?<p>Save a valid preferred domain to continue. The included address works independently.</p>:!info?<p>Waiting for hosting status.</p>:!info.live?<p>Publish the approved website first.</p>:manager?<DNS key={preferred} domain={preferred} {...{slug,token,refresh,mapped}} live={info.live} configured={info.configured}/>:<p>{mapped?'Test the secure address. Report any certificate or routing errors to Edwin.':'Edwin connects the domain after confirming ownership. Refresh status here to see the result. Keep using your included address while DNS updates.'}</p>}
- {manager&&list.map(x=><p key={x.domain}>{x.domain} <button onClick={async()=>{if(confirm('Disconnect only Studio routing for '+x.domain+'? DNS, registration and provider billing stay unchanged.'))try{await api('domains?slug=eq.'+slug+'&domain=eq.'+encodeURIComponent(x.domain),token,null,'DELETE');await refresh()}catch{say('Disconnect failed. Refresh and retry.')}}}>Disconnect</button></p>)}
- </section></div>
+export default function Hosting({
+  slug,
+  token,
+  d,
+  manager,
+  edit,
+  saved,
+  dirty,
+  commit,
+  review,
+  approved,
+  publication,
+}) {
+  const domain = typeof d.domainRequest === "string" ? d.domainRequest : "";
+  const [custom, choose] = useState(!!domain);
+  const valid = validHost(domain),
+    url = "https://netash.co.ke" + pathFor(slug);
+  const [list, routes] = useState([]),
+    [info, set] = useState(null),
+    [msg, say] = useState(""),
+    [lookup, result] = useState(""),
+    [searching, wait] = useState(false);
+  const sequence = useRef(0);
+  const preferred = valid && saved && !dirty ? domain : "";
+  async function mappings() {
+    if (manager)
+      routes(await api("domains?select=domain&slug=eq." + slug, token));
+  }
+  async function refresh() {
+    const request = ++sequence.current;
+    try {
+      const response = await launch(token, slug, "status", {
+        domain: preferred,
+      });
+      if (request !== sequence.current) return;
+      set({ ...response, checked: preferred });
+      say("");
+      await mappings();
+    } catch {
+      if (request !== sequence.current) return;
+      say("Hosting status unavailable. Refresh before making changes.");
+      set(null);
+    }
+  }
+  useEffect(() => {
+    if (saved) refresh();
+  }, [saved, preferred, publication]);
+  const mapped =
+    valid &&
+    (manager
+      ? list.some((x) => x.domain === domain)
+      : info?.checked === domain && info?.mapped);
+  async function search() {
+    wait(true);
+    try {
+      const x = await launch(token, slug, "search", { domain });
+      result(
+        x.available
+          ? "Vercel lists " +
+              domain +
+              " as available." +
+              (Number.isFinite(x.price)
+                ? " Registration US$" +
+                  x.price +
+                  " for " +
+                  x.years +
+                  " year(s)."
+                : "") +
+              (Number.isFinite(x.renewal)
+                ? " Renewal US$" + x.renewal + "."
+                : "") +
+              " Confirm the final registrar price."
+          : "Vercel does not offer this name. It may be taken or the extension may be unsupported. Check HostPinnacle directly for Kenyan names.",
+      );
+    } catch {
+      result("Search unavailable. Use the registrar check below.");
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <div className="hosting-flow">
+      <small>HOSTING　 /　 {slug}</small>
+      <h2>{info?.live ? "Your published site" : "Launch your website"}</h2>
+      <p role="status">{msg}</p>
+      <div className="host-track">
+        <span>{saved && !dirty ? "✓ Saved" : "1 · Save"}</span>
+        <span>{info?.live ? "✓ Published" : "2 · Review"}</span>
+        <span>{info?.live ? "✓ Link ready" : "3 · Go live"}</span>
+      </div>
+      <details className="host-help">
+        <summary>How to launch in Studio</summary>
+        <ol>
+          <li>
+            Finish editing, save and preview your work. The included address
+            uses NETASH hosting on Vercel.
+          </li>
+          <li>
+            {manager
+              ? "Choose Review & publish. Check the preview and approve the latest version, then confirm publication."
+              : "Submit for review. Edwin approves and publishes your changes."}
+          </li>
+          <li>
+            Use View live to check the public page. Copy your link to share it.
+            No separate Vercel login or domain purchase is needed.
+          </li>
+          <li>
+            For a custom address, enter it below. Agree on the owner,
+            registration and renewal costs before paying. If you own the name,
+            skip registration.
+          </li>
+          <li>
+            Only pay an agreed invoice. Choose M-Pesa if offered, approve on
+            your phone and keep your reference. If confirmation is delayed, use
+            Check payment before retrying.
+          </li>
+        </ol>
+      </details>
+      <section>
+        <b>1　Included NETASH address</b>
+        <p>Hosted on Vercel · No domain purchase needed</p>
+        <p>
+          {info?.live
+            ? "A public version exists. Later edits need approval."
+            : !saved
+              ? "Save this draft to start."
+              : manager
+                ? "Review the latest draft and confirm publication."
+                : "Send the draft to Edwin for approval. You can request a domain below."}
+        </p>
+        <code>{url}</code>
+        {info?.live && (
+          <>
+            <a target="_blank" rel="noreferrer" href={url}>
+              View live ↗{" "}
+            </a>
+            <Copy text={url} />
+          </>
+        )}
+        {d.demo && (
+          <p>
+            Demo mode is on. Publishing still exposes text and images. For a
+            real site, turn it off in Profile and verify contact details.
+          </p>
+        )}
+        <button className="go" onClick={review}>
+          {manager
+            ? approved
+              ? "Publish ↗"
+              : "Review & publish"
+            : "Submit for review"}
+        </button>
+        {saved && <button onClick={refresh}>Refresh status</button>}
+      </section>
+      <section>
+        <b>2　Website address</b>
+        <p>
+          {custom
+            ? "Add your own domain when ready. Your NETASH link stays available."
+            : "Your included address is ready to use after publication."}
+        </p>
+        <button aria-expanded={custom} onClick={() => choose(!custom)}>
+          {custom ? "Hide domain options" : "Add a custom domain"}
+        </button>
+        {custom && (
+          <>
+            <label>
+              Preferred domain
+              <input
+                type="text"
+                inputMode="url"
+                autoCapitalize="none"
+                spellCheck={false}
+                disabled={searching}
+                value={domain}
+                placeholder="yourbusiness.co.ke"
+                onBlur={() => {
+                  if (hostname(domain) !== domain)
+                    edit("domainRequest", hostname(domain));
+                }}
+                onChange={(e) => {
+                  result("");
+                  edit("domainRequest", e.target.value.trim().toLowerCase());
+                }}
+              />
+            </label>
+            {domain && !valid && (
+              <p>
+                Enter a public hostname without a page path, spaces or port.
+                NETASH and Vercel addresses are reserved.
+              </p>
+            )}
+            {valid && (
+              <>
+                <button disabled={searching} onClick={search}>
+                  {searching ? "Checking…" : "Check availability"}
+                </button>
+                {lookup && <p role="status">{lookup}</p>}
+                <button className="go" onClick={manager ? commit : review}>
+                  {manager
+                    ? "Save preference"
+                    : "Request domain & submit draft"}
+                </button>
+                <p>
+                  {dirty || !saved
+                    ? "Save the updated draft before connecting."
+                    : "Saved with the draft."}{" "}
+                  {manager
+                    ? "Confirm the name, owner, registration term and renewal price with the client first."
+                    : "Edwin handles registration and connection after you agree on the cost. A request shares the latest draft for review and does not charge you."}
+                </p>
+                <details>
+                  <summary>Register through HostPinnacle</summary>
+                  <ol>
+                    <li>
+                      Already own it? Skip purchase and identify who manages
+                      DNS.
+                    </li>
+                    <li>
+                      Otherwise, agree who will register the name. Use{" "}
+                      <a
+                        href={
+                          "https://www.hostpinnacle.co.ke/clients/cart.php?a=add&domain=register&query=" +
+                          encodeURIComponent(domain)
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        HostPinnacle domain search ↗
+                      </a>{" "}
+                      and check the spelling, total and renewal fee.
+                    </li>
+                    <li>
+                      Use the agreed owner’s details. Order the domain only if
+                      hosting is already provided. Pay once through the agreed
+                      channel. Avoid paying the registrar again if Edwin is
+                      purchasing on your behalf.
+                    </li>
+                    <li>
+                      Wait for registration confirmation and verify the
+                      registrant email if asked. Share DNS access by delegation
+                      or enter the records Edwin provides. Never share a
+                      password or PIN.
+                    </li>
+                  </ol>
+                </details>
+              </>
+            )}
+          </>
+        )}
+      </section>
+      {dirty && <p>Save changes to open checkout safely.</p>}
+      {saved && !dirty && (
+        <Launch
+          {...{ slug, token, info, manager, refresh }}
+          domain={preferred}
+        />
+      )}
+      {manager && info && (
+        <details>
+          <summary>
+            Owner setup ·{" "}
+            {info.payments
+              ? info.test
+                ? "Paystack test"
+                : "Paystack live"
+              : "Paystack missing"}
+          </summary>
+          <p>
+            Included hosting · No setup needed
+            <br />
+            M-Pesa prompts · {info.stk ? "Enabled in Studio" : "Off"}
+            <br />
+            Custom domains ·{" "}
+            {info.configured
+              ? "Vercel settings present"
+              : "Vercel settings missing"}
+          </p>
+          <p>
+            These indicators show saved settings. Complete a test checkout to
+            verify your account. For the included address, skip custom domain
+            setup.
+          </p>
+          <p>
+            For integrated setup, configure the production environment and
+            redeploy. Never enter provider keys in site content.
+          </p>
+          <a
+            href="https://github.com/CaLLmeeDdY/ashilaka-portfolio-/blob/main/HOSTING.md"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open setup steps ↗
+          </a>
+        </details>
+      )}
+      {(custom || preferred || list.length > 0) && (
+        <section>
+          <b>4　Connection and HTTPS</b>
+          {mapped && (
+            <p>
+              Studio mapped ·{" "}
+              <a target="_blank" rel="noreferrer" href={"https://" + domain}>
+                Test https://{domain} ↗
+              </a>
+            </p>
+          )}
+          {!preferred ? (
+            <p>
+              Save a valid preferred domain to continue. The included address
+              works independently.
+            </p>
+          ) : !info ? (
+            <p>Waiting for hosting status.</p>
+          ) : !info.live ? (
+            <p>Publish the approved website first.</p>
+          ) : manager ? (
+            <DNS
+              key={preferred}
+              domain={preferred}
+              {...{ slug, token, refresh, mapped }}
+              live={info.live}
+              configured={info.configured}
+            />
+          ) : (
+            <p>
+              {mapped
+                ? "Test the secure address. Report any certificate or routing errors to Edwin."
+                : "Use your included address while the domain is being connected. Refresh here for progress. Contact Edwin if an ownership check is required."}
+            </p>
+          )}
+          {manager &&
+            list.map((x) => (
+              <p key={x.domain}>
+                {x.domain}{" "}
+                <button
+                  onClick={async () => {
+                    if (
+                      confirm(
+                        "Disconnect only Studio routing for " +
+                          x.domain +
+                          "? DNS, registration and provider billing stay unchanged.",
+                      )
+                    )
+                      try {
+                        await api(
+                          "domains?slug=eq." +
+                            slug +
+                            "&domain=eq." +
+                            encodeURIComponent(x.domain),
+                          token,
+                          null,
+                          "DELETE",
+                        );
+                        await refresh();
+                      } catch {
+                        say("Disconnect failed. Refresh and retry.");
+                      }
+                  }}
+                >
+                  Disconnect
+                </button>
+              </p>
+            ))}
+        </section>
+      )}
+    </div>
+  );
 }

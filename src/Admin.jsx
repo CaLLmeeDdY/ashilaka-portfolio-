@@ -378,6 +378,8 @@ export default function Admin({ initial, ticket, magic }) {
         "No project assigned to this email. Ask Edwin for an invitation.",
       );
     if (isOwner) await refreshQueue(t);
+    const params = new URLSearchParams(location.search);
+    const returning = params.get("payment")==="return" && params.get("site");
     window.history.replaceState(null, "", isOwner ? "/admin" : "/client");
     document.title = isOwner ? "NETASH Studio" : "NETASH Client Portal";
     list(assigned);
@@ -388,6 +390,12 @@ export default function Admin({ initial, ticket, magic }) {
     remember(t);
     login(t);
     board(true);
+    if (returning && assigned.includes(returning)) {
+      await load(t, returning);
+      select("Hosting");
+      board(false);
+      say("Welcome back. See Hosting for your verified payment status.");
+    }
   }
   useEffect(() => {
     if (initial || magic) remember(null);
@@ -1189,7 +1197,7 @@ export default function Admin({ initial, ticket, magic }) {
                     dirty={dirty}
                     commit={()=>task(save)}
                     review={()=>task(manager?publish:submit)}
-                    approved={checked===d}
+                    approved={checked===d} publication={history[0]?.rev}
                     {...{ slug, token, d, manager, edit }}
                     saved={!!version}
                   />
