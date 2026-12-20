@@ -11,7 +11,9 @@ export default function App({ data = original }) {
   const d = { ...original, ...data },
     contact = d,
     fieldBuild = d,
-    testFlight = safe(d.testFlight),
+    betaRequest = original.chat + "?text=" + encodeURIComponent(
+      "Hi Edwin, I'd like to request beta access to NETASH_OS for iPhone. Please let me know when testing opens."
+    ),
     services = d.services,
     captures = [
       [
@@ -298,21 +300,14 @@ export default function App({ data = original }) {
                   padding: "0 16px",
                   minHeight: 46,
                 }}
-                href={testFlight || "/iphone/index.html"}
+                href={betaRequest}
               >
-                {testFlight
-                  ? "iOS · Join TestFlight"
-                  : "iPhone · Open web app"}{" "}
-                <Arrow up />
+                iOS · Request beta access <Arrow up />
               </a>
             </div>
-            {!testFlight && (
-              <p
-                style={{ fontSize: 14, lineHeight: 1.55, margin: "12px 0 4px" }}
-              >
-                Web beta · Open in Safari and choose Share → Add to Home Screen. Field Sites and Subnet work offline after setup.
-              </p>
-            )}
+            <p style={{ fontSize: 14, lineHeight: 1.55, margin: "12px 0 4px" }}>
+              The iPhone version is still in testing. Send your request to Edwin on WhatsApp.
+            </p>
             <details className="field-guide">
               <summary>How I use Field Sites on a visit</summary>
               <p>
