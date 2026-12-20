@@ -29,7 +29,7 @@ test('owner-issued invoice, project checks, amount binding, STK, DNS and automat
   if(url.includes('/transaction/verify/'))return paid?reply({status:true,data:{amount:120000,reference,status:'success',currency:'KES',domain:'test'}}):reply({message:'Transaction reference not found'},404)
   if(url.endsWith('/charge')){
     const v=JSON.parse(opts.body)
-    assert.equal(v.amount,120000);assert.equal(v.mobile_money.provider,'mpesa');assert.equal(v.mobile_money.phone,'254712345678');pushes++
+    assert.equal(v.amount,120000);assert.equal(v.mobile_money.provider,'mpesa');assert.equal(v.mobile_money.phone,'+254712345678');pushes++
     return reply({status:true,data:{reference,status:'pay_offline'}})
   }
   if(url.includes('api.cloudflare.com')){
