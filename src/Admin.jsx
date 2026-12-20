@@ -1,5 +1,6 @@
 import { Inspector } from "./Visual";
-import Dashboard, { Pattern, useLook } from "./Dashboard";
+import {LoginArt} from "./Identity";
+import Dashboard, { useLook } from "./Dashboard";
 import Clone from "./Clone";
 import Hosting from "./Hosting";
 import Templates from "./Templates";
@@ -469,15 +470,7 @@ export default function Admin({ initial, ticket, magic }) {
     return (
       <main className={"st gate entry " + (clientPage ? "client-entry" : "")}>
         <div className="entry-box">
-          <div className="entry-art">
-            <Pattern seed={clientPage ? 3 : 0} />
-            <small>NETASH / {clientPage ? "CLIENT PORTAL" : "STUDIO"}</small>
-            <h2>
-              {clientPage
-                ? "Your website, your workspace."
-                : "A home for every project."}
-            </h2>
-          </div>
+          <LoginArt client={clientPage}/>
           <form onSubmit={sign}>
             <div className="stamp">
               N<span> / </span> NETASH

@@ -1,3 +1,5 @@
+import {Identity,Sky,Avatar} from "./Identity"
+import BusinessDesk from "./BusinessDesk"
 import React, { useState, useEffect } from "react";
 import { api, pathFor } from "./store";
 import "./dashboard.css";
@@ -88,6 +90,13 @@ export default function Dashboard({
     [names, set] = useState([]),
     [published, live] = useState([]),
     [issue, warn] = useState("");
+  const [panel,open]=useState("projects"),[identity,record]=useState(),[failure,fail]=useState(false)
+  const profile=identity?.body||{}
+  function loadProfile(){
+    fail(false)
+    api("profiles?select=body,rev",token).then(rows=>record(rows[0]||null)).catch(()=>fail(true))
+  }
+  useEffect(loadProfile,[token])
   const reviewOnly = reviews.filter((x) => !sites.includes(x.slug));
   const all = [
     ...new Set([
@@ -157,18 +166,21 @@ export default function Dashboard({
           {manager ? "Studio" : "Client portal"}
         </strong>
         <div>
+          {manager&&panel==="projects"&&<button className="go" onClick={()=>open("business")}>Business</button>}
+          {panel!=="projects"&&<button onClick={()=>open("projects")}>← Projects</button>}
+          <button className="identity-button" aria-label={failure?"Retry profile":"My profile"} disabled={identity===undefined&&!failure} onClick={()=>failure?loadProfile():open("profile")}><Avatar profile={profile}/>{failure?"Retry profile":"My profile"}</button>
           {lookControl}
           <button onClick={exit} disabled={busy}>
             Sign out
           </button>
         </div>
       </header>
-      <div className="board">
+      {panel==="profile"?<div className="board"><Identity profile={profile} token={token} email={email} row={identity} saved={record} close={()=>open("projects")}/></div>:manager&&panel==="business"?<BusinessDesk token={token} sites={all} close={()=>open("projects")}/>:<div className="board">
         <section className="welcome">
-          <Pattern seed={manager ? 0 : 4} />
+          <div className="welcome-sky"><Sky scene={profile.scene||"Orbit"} plum={!manager}/></div>
           <div>
             <small>
-              {manager ? "EDWIN ASHILAKA · SUPER ADMIN" : "CLIENT WORKSPACE"}
+              {profile.name || (manager?"EDWIN ASHILAKA":"CLIENT")} · {manager?"SUPER ADMIN":"WORKSPACE"}
             </small>
             <h1>{manager ? "Studio overview" : "My websites"}</h1>
             <p>
@@ -344,7 +356,7 @@ export default function Dashboard({
             ready.
           </p>
         )}
-      </div>
+      </div>}
     </div>
   );
 }
