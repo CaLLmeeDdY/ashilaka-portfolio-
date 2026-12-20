@@ -68,6 +68,26 @@ async function verify(order) {
 }
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private,no-store");
+  if (req.query?.sandbox === 'mpesa' && process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'paystack-test') {
+    const key = process.env.PAYSTACK_SECRET_KEY
+    const order = {ref:'NS-demo-20261220-84751',kes:100,test:true}
+    const page = (status,ready=false) => {
+      res.setHeader('Content-Type','text/html; charset=utf-8')
+      res.setHeader('X-Robots-Tag','noindex')
+      return res.status(200).send(`<!doctype html><title>NETASH | Payment check</title><meta name="viewport" content="width=device-width"><style>body{background:#071523;color:#effaff;font:18px system-ui;max-width:32rem;margin:12vh auto;padding:2rem}b{color:#55edce}button,a{display:inline-block;padding:1rem;background:#55edce;color:#071523;border:0;border-radius:10px;font:inherit;margin:1rem 0}</style><b>NETASH STUDIO · TEST ONLY</b><h1>KES 100 · M-PESA</h1><p>Paystack simulator · No client invoice or real funds</p><p>${status}</p>${ready?'<form method="post"><button>Run simulated payment</button></form>':''}<a href="?sandbox=mpesa">Check payment</a>`)
+    }
+    if (!key) return page('Test secret missing from this deployment.')
+    if (!/^sk_test_[a-zA-Z0-9]+$/.test(key)) return page('Stopped. Expected a test secret only.')
+    try {
+      const state=await verify(order)
+      if (state!=='unpaid') return page(state==='test payment'?'Verified · Test payment successful · '+order.ref:'Pending or declined. Check Paystack.')
+      if(req.method!=='POST') return page('Ready for a single simulation.',true)
+      if(req.headers['sec-fetch-site']!=='same-origin')return res.status(403).end()
+      const charge=await call('https://api.paystack.co/charge',key,{email:'studio-test@example.com',reference:order.ref,amount:10000,currency:'KES',mobile_money:{phone:'254710000000',provider:'mpesa'}})
+      if(!charge.ok||!charge.data.status||charge.data.data?.reference!==order.ref)return page('Simulation not confirmed. HTTP '+Number(charge.status))
+      return page('Simulation submitted. Check payment to verify.')
+    }catch{return page('Could not verify through Paystack. Check the test secret and provider status.')}
+  }
   const fail = (message, code = 400) => res.status(code).json({ message });
   const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
   if (req.method !== "POST") return fail("POST required", 405);
