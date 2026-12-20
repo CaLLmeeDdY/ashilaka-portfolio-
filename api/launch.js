@@ -71,21 +71,17 @@ export default async function handler(req, res) {
   if (req.query?.sandbox === 'mpesa' && process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'paystack-test') {
     const key = process.env.PAYSTACK_SECRET_KEY
     const order = {ref:'NS-demo-20261220-84751',kes:100,test:true}
-    const page = (status,ready=false) => {
+    const page = (status) => {
       res.setHeader('Content-Type','text/html; charset=utf-8')
       res.setHeader('X-Robots-Tag','noindex')
-      return res.status(200).send(`<!doctype html><title>NETASH | Payment check</title><meta name="viewport" content="width=device-width"><style>body{background:#071523;color:#effaff;font:18px system-ui;max-width:32rem;margin:12vh auto;padding:2rem}b{color:#55edce}button,a{display:inline-block;padding:1rem;background:#55edce;color:#071523;border:0;border-radius:10px;font:inherit;margin:1rem 0}</style><b>NETASH STUDIO · TEST ONLY</b><h1>KES 100 · M-PESA</h1><p>Paystack simulator · No client invoice or real funds</p><p>${status}</p>${ready?'<form method="post"><button>Run simulated payment</button></form>':''}<a href="?sandbox=mpesa">Check payment</a>`)
+      return res.status(200).send(`<!doctype html><title>NETASH | Payment check</title><meta name="viewport" content="width=device-width"><style>body{background:#071523;color:#effaff;font:18px system-ui;max-width:32rem;margin:12vh auto;padding:2rem}b{color:#55edce}button,a{display:inline-block;padding:1rem;background:#55edce;color:#071523;border:0;border-radius:10px;font:inherit;margin:1rem 0}</style><b>NETASH STUDIO · TEST ONLY</b><h1>KES 100 · M-PESA</h1><p>Paystack simulator · No client invoice or real funds</p><p>${status}</p><a href="?sandbox=mpesa">Check payment</a>`)
     }
     if (!key) return page('Test secret missing from this deployment.')
     if (!/^sk_test_[a-zA-Z0-9]+$/.test(key)) return page('Stopped. Expected a test secret only.')
     try {
       const state=await verify(order)
       if (state!=='unpaid') return page(state==='test payment'?'Verified · Test payment successful · '+order.ref:'Pending or declined. Check Paystack.')
-      if(req.method!=='POST') return page('Ready for a single simulation.',true)
-      if(req.headers['sec-fetch-site']!=='same-origin')return res.status(403).end()
-      const charge=await call('https://api.paystack.co/charge',key,{email:'studio-test@netash.co.ke',reference:order.ref,amount:10000,currency:'KES',mobile_money:{phone:'+254710000000',provider:'mpesa'}})
-      if(!charge.ok||!charge.data.status||charge.data.data?.reference!==order.ref)return page('Simulation not confirmed. HTTP '+Number(charge.status)+' · '+String(charge.data.message||'').replace(/\b\w{22,}\b/g,'[hidden]').replace(/[^a-zA-Z0-9 .,:'_-]/g,'').slice(0,180))
-      return page('Simulation submitted. Check payment to verify.')
+      return page('Test reference not found. No charge initiated.')
     }catch{return page('Could not verify through Paystack. Check the test secret and provider status.')}
   }
   const fail = (message, code = 400) => res.status(code).json({ message });
@@ -159,7 +155,7 @@ export default async function handler(req, res) {
       if(await verify(order)!=='unpaid')return fail('Payment already started. Refresh status.',409)
       const user=await api('/auth/v1/user',token)
       if(!user.email||!user.email_confirmed_at)return fail('A verified email is required.',403)
-      const response=await call('https://api.paystack.co/charge',secret,{email:user.email,reference,amount:order.kes*100,currency:'KES',mobile_money:{phone,provider:'mpesa'}})
+      const response=await call('https://api.paystack.co/charge',secret,{email:user.email,reference,amount:order.kes*100,currency:'KES',mobile_money:{phone:'+'+phone,provider:'mpesa'}})
       if(!response.ok||!response.data.status||response.data.data?.reference!==reference||response.data.data.status==='failed')return fail('Prompt not confirmed. Check payment status before retrying.',409)
       return res.status(200).json({message:'Check your phone. Only approve the displayed amount and recipient. Waiting for provider confirmation.'})
     }
