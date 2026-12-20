@@ -1,3 +1,5 @@
+import {validHost,mobile} from '../src/hostnames.js'
+import {connect,search} from '../src/hostingServer.js'
 import { api } from "../src/store.js";
 function invoice(slug) {
   const key = process.env.PAYSTACK_SECRET_KEY;
@@ -87,56 +89,59 @@ export default async function handler(req, res) {
       return fail("Project access required.", 403);
     const live = !!(await api("live?select=slug&slug=eq." + slug)).length;
     const configured = !!(owner && project && key);
-    if (action === "connect") {
-      if (!owner || !configured || !live)
-        return fail("Publish first and configure Vercel as the owner.", 403);
-      if (
-        typeof domain !== "string" ||
-        domain.length > 253 ||
-        !/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain) ||
-        /(^|\.)(netash\.co\.ke|vercel\.app)$/.test(domain)
-      )
-        return fail("Choose another domain.");
-      const routes = await api(
-        "domains?select=slug&domain=eq." + domain,
-        token,
-      );
-      if (routes.length && routes[0].slug !== slug)
-        return fail("This hostname belongs to another project.", 409);
-      const suffix = team ? "?teamId=" + encodeURIComponent(team) : "";
-      const path = "/projects/" + encodeURIComponent(project) + "/domains";
-      let result = await call(
-        "https://api.vercel.com/v9" + path + "/" + domain + suffix,
-        key,
-      );
-      if (result.status === 404)
-        result = await call("https://api.vercel.com/v10" + path + suffix, key, {
-          name: domain,
-        });
-      if (!result.ok || result.data.name !== domain || result.data.redirect)
-        return fail(
-          "Check the production project and domain settings in Vercel.",
-          409,
-        );
-      if (result.data.verified !== true)
-        return res
-          .status(200)
-          .json({
-            message:
-              "Added to Vercel. Complete the ownership check under Domains, then connect again.",
-          });
-      if (!routes.length) await api("domains", token, { slug, domain });
-      return res
-        .status(200)
-        .json({
-          message:
-            "Mapped in Studio. Check DNS and HTTPS in Vercel before sharing.",
-        });
+    if(action==='search'){
+      if(!validHost(domain))return fail('Enter a valid domain.')
+      return res.status(200).json(await search(domain))
     }
-    const order = invoice(slug);
-    if (action === "status") {
-      const state = order ? await verify(order) : null;
-      return res.status(200).json({ live, configured, order, state });
+    if(['connect','finish','dns'].includes(action)){
+      if(!owner||!configured||!live)return fail('Publish and configure Vercel first.',403)
+      if(!validHost(domain))return fail('Choose another domain.')
+      const answer=await connect({call,domain,slug,token,key,team,project,action,expected:req.body.expected})
+      return answer.error?fail(answer.error,409):res.status(200).json(answer)
+    }
+    const secret=process.env.PAYSTACK_SECRET_KEY
+    const payments=/^sk_(test|live)_/.test(secret||'')
+    const test=payments&&secret.startsWith('sk_test_')
+    const legacy=invoice(slug)
+    const path='hosting_orders?slug=eq.'+slug+'&active=eq.true'
+    const [offer]=legacy?[]:await api(path,token)
+    const order=legacy||(offer?{ref:'NS-'+offer.id,kes:offer.kes,label:offer.label,domain:offer.domain,test:offer.sandbox}:null)
+    const stk=payments&&process.env.NETASH_MPESA_STK==='enabled'
+    if(action==='offer'){
+      if(!owner||!payments)return fail('Owner and payment configuration required.',403)
+      const {kes,label}=req.body
+      if(order||!validHost(domain)||!Number.isInteger(kes)||kes<1||kes>1000000||typeof label!=='string'||label.trim().length<2||label.length>100||req.body.test!==test)return fail('Check domain, amount, environment or existing invoice.',409)
+      const [draft]=await api('drafts?select=domain:body->>domainRequest&slug=eq.'+slug,token)
+      if(draft?.domain!==domain)return fail('Save the preferred domain before issuing the invoice.',409)
+      await api('hosting_orders',token,{slug,kes,label:label.trim(),domain,sandbox:test})
+      return res.status(200).json({message:'Invoice ready for this project.'})
+    }
+    if(action==='status'){
+      let state=null
+      if(order){
+        state='unconfirmed'
+        if(payments&&order.test===test)try{state=await verify(order)}catch{}
+      }
+      const mapped=validHost(domain)&&await api('/rest/v1/rpc/studio_domain_site',null,{hostname:domain})===slug
+      return res.status(200).json({live,configured,order,state,stk,payments,test,mapped})
+    }
+    if(!payments||!order||order.test!==test||order.ref!==reference)return fail('Refresh the invoice and payment settings.',409)
+    if(action==='retire'){
+      if(!owner||!offer)return fail('Owner-managed invoice required.',403)
+      const state=await verify(order)
+      if(state==='pending')return fail('Reconcile the pending payment first.',409)
+      await api(path+'&id=eq.'+offer.id,token,{active:false},'PATCH')
+      return res.status(200).json({message:'Invoice archived. Keep the reference for reconciliation.'})
+    }
+    if(action==='stk'){
+      const phone=mobile(req.body.phone)
+      if(!stk||!phone||req.body.confirmed!==true||req.body.kes!==order.kes)return fail('Check mobile number, invoice and STK activation.')
+      if(await verify(order)!=='unpaid')return fail('Payment already started. Refresh status.',409)
+      const user=await api('/auth/v1/user',token)
+      if(!user.email||!user.email_confirmed_at)return fail('A verified email is required.',403)
+      const response=await call('https://api.paystack.co/charge',secret,{email:user.email,reference,amount:order.kes*100,currency:'KES',mobile_money:{phone,provider:'mpesa'}})
+      if(!response.ok||!response.data.status||response.data.data?.reference!==reference||response.data.data.status==='failed')return fail('Prompt not confirmed. Check payment status before retrying.',409)
+      return res.status(200).json({message:'Check your phone. Only approve the displayed amount and recipient. Waiting for provider confirmation.'})
     }
     if (action !== "checkout" || !order || order.ref !== reference)
       return fail("Refresh your invoice first.", 409);

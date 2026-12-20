@@ -1,0 +1,11 @@
+.st .hosting-flow section{border:1px solid var(--line);padding:16px;margin:13px 0;border-radius:16px;background:var(--panel);overflow-wrap:anywhere}
+.st .hosting-flow h2{font-size:26px;margin:10px 0}
+.st .hosting-flow section>b,.st .hosting-flow>small{color:var(--te)}
+.st .hosting-flow section p,.st .hosting-flow li{font-size:14px;line-height:1.55;margin:10px 0}
+.st .hosting-flow ol{padding-left:20px}
+.st .hosting-flow details{margin:12px 0;padding:10px;border-radius:10px}
+.st .hosting-flow summary{cursor:pointer;font-weight:600}
+.st .hosting-flow section button{margin:4px 5px 4px 0;font-size:14px}
+.st .hosting-flow code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--fg);background:var(--tile);padding:10px;border-radius:8px;margin:8px 0}
+.st .hosting-flow p:empty{display:none}
+.st .hosting-flow .dns-row{margin:10px 0}

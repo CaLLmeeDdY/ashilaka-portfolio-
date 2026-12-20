@@ -27,6 +27,7 @@ global.fetch = async (url, opt) => {
       email: "test@example.invalid",
       email_confirmed_at: "2026-01-01",
     });
+  if (url.includes("studio_domain_site")) return r(null);
   if (url.includes("studio_domains")) {
     if (opt.method === "POST") mapped = true;
     return r([]);
@@ -55,6 +56,7 @@ global.fetch = async (url, opt) => {
       },
     });
   }
+  if (url.includes("/config?")) return r({misconfigured:false});
   if (url.includes("api.vercel.com/"))
     return r({ verified, name: "my.example" });
   throw Error("Unexpected request");
@@ -89,7 +91,7 @@ assert.equal(
   "https://checkout.paystack.com/mock",
 );
 paid = "wrong";
-assert.equal((await run("status")).code, 503);
+assert.equal((await run("status")).data.state, "unconfirmed");
 paid = true;
 assert.equal((await run("status")).data.state, "test payment");
 assert.equal((await run("checkout")).code, 409);

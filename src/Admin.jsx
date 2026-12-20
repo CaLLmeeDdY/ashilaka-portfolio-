@@ -1167,7 +1167,11 @@ export default function Admin({ initial, ticket, magic }) {
                   />
                 )}
                 {tab === "Hosting" && (
-                  <Hosting
+                  <Hosting key={slug}
+                    dirty={dirty}
+                    commit={()=>task(save)}
+                    review={()=>task(manager?publish:submit)}
+                    approved={checked===d}
                     {...{ slug, token, d, manager, edit }}
                     saved={!!version}
                   />
