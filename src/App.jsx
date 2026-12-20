@@ -198,7 +198,7 @@ export default function App({ data = original }) {
       </section>
     );
   }
-  function Project() {
+  function renderProject() {
     return (
       <section id="projects" className="section wrap">
         <div className="work-index">
@@ -537,7 +537,16 @@ export default function App({ data = original }) {
   }
 
   const ref = useRef(null);
-  useEffect(() => enhance(ref.current, d.light), []);
+  useEffect(() => enhance(ref.current, d.light), [data]);
+  useEffect(() => {
+    if (
+      window === parent &&
+      ["#studio", "#netash-os", "#projects"].includes(location.hash)
+    )
+      ref.current
+        ?.querySelector(location.hash)
+        ?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, []);
   return (
     <div
       ref={ref}
@@ -562,7 +571,7 @@ export default function App({ data = original }) {
           <div key={k} hidden={!visible(k)} style={{ display: "contents" }}>
             {
               {
-                projects: <Project />,
+                projects: renderProject(),
                 equipment: (
                   <div className="wrap">
                     <EquipmentLab items={d.equipment} />
@@ -679,12 +688,6 @@ function enhance(root, light) {
   };
   tick();
   const clock = setInterval(tick, 15000);
-  if (
-    window === parent &&
-    ["#studio", "#netash-os", "#projects"].includes(location.hash)
-  ) {
-    get(location.hash)?.scrollIntoView({ block: "start", behavior: "instant" });
-  }
   if (get(".project")) {
     const choices = all(".picker button"),
       images = all(".capture"),
@@ -776,7 +779,14 @@ function enhance(root, light) {
         }
       });
     }
-    show(0);
+    show(
+      Math.max(
+        0,
+        choices.findIndex(
+          (button) => button.getAttribute("aria-pressed") === "true",
+        ),
+      ),
+    );
   }
   const sections = all("main section[id]").filter(
     (x) => !x.closest("[hidden]"),

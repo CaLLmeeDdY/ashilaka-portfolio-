@@ -9,6 +9,7 @@ import React, { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App";
+import { original } from "./data";
 import { api, safe, photo } from "./store";
 import "./studio.css";
 import Scene from "./Scene";
@@ -247,7 +248,7 @@ if (custom) {
 } else renderLive(slug);
 function renderLive(slug) {
   if (!custom && slug === "netash" && !path.startsWith("/pages/"))
-    root.render(<App />);
+    root.render(<PublicSite slug={slug} data={original} />);
   else root.render("Loading…");
   api("live?select=body&slug=eq." + slug)
     .then((rows) => {
