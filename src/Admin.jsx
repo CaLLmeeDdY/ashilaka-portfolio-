@@ -140,7 +140,22 @@ function Picture({ value, onChange }) {
     </div>
   );
 }
+// Keep only the short-lived access token in this tab. Roles always come from the server.
+const sessionKey = "netash.studio.session.v1";
+function remember(token) {
+  try {
+    if (token) sessionStorage.setItem(sessionKey, token);
+    else sessionStorage.removeItem(sessionKey);
+  } catch { /* Private browsing may disable storage. */ }
+}
+function previousSession() {
+  try { return sessionStorage.getItem(sessionKey); }
+  catch { return null; }
+}
+
 export default function Admin({ initial, ticket, magic }) {
+  const [resume] = useState(() => initial || ticket || magic ? null : previousSession());
+  const [restoring, restoringNow] = useState(Boolean(resume || magic));
   const [home, board] = useState(true),
     [reviews, shared] = useState([]),
     [email, account] = useState(""),
@@ -370,12 +385,20 @@ export default function Admin({ initial, ticket, magic }) {
     manage(isOwner);
     identify(isOwner ? user?.id || "" : "");
     account(user?.email || "");
+    remember(t);
     login(t);
     board(true);
   }
   useEffect(() => {
-    if (magic) task(() => enter(magic));
-  }, [magic]);
+    if (initial || magic) remember(null);
+    const saved = magic || resume;
+    if (!saved) return;
+    task(async () => {
+      const user = await api("/auth/v1/user", saved);
+      if (!user?.id) throw Error("Please sign in again.");
+      await enter(saved, user);
+    }).finally(() => restoringNow(false));
+  }, [magic, resume, initial]);
   useEffect(() => {
     if (
       !token ||
@@ -428,6 +451,7 @@ export default function Admin({ initial, ticket, magic }) {
   function exit() {
     if (!leave()) return;
     mark(false);
+    remember(null);
     login("");
     api("/auth/v1/logout?scope=local", token, {})
       .catch(() => {})
@@ -466,6 +490,8 @@ export default function Admin({ initial, ticket, magic }) {
         }}
       />
     );
+  if (restoring)
+    return <main className="st gate entry" role="status">Opening Studio…</main>;
   if (!token)
     return (
       <main className={"st gate entry " + (clientPage ? "client-entry" : "")}>
@@ -944,15 +970,7 @@ export default function Admin({ initial, ticket, magic }) {
           </div>
           <button
             disabled={!!busy}
-            onClick={() => {
-              if (leave()) {
-                mark(false);
-                login("");
-                api("/auth/v1/logout?scope=local", token, {})
-                  .catch(() => {})
-                  .finally(() => location.reload());
-              }
-            }}
+            onClick={exit}
           >
             Sign out
           </button>
