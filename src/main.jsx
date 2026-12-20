@@ -247,22 +247,24 @@ if (custom) {
   );
 } else renderLive(slug);
 function renderLive(slug) {
-  if (!custom && slug === "netash" && !path.startsWith("/pages/"))
-    root.render(<PublicSite slug={slug} data={original} />);
-  else root.render("Loading…");
+  const primary = !custom && slug === "netash" && !path.startsWith("/pages/");
+  root.render(
+    <div role="status" style={{minHeight:"100dvh",display:"grid",placeItems:"center",color:"#96e5e4",font:"500 14px system-ui"}}>
+      {primary ? "Opening portfolio…" : "Loading…"}
+    </div>
+  );
   api("live?select=body&slug=eq." + slug)
     .then((rows) => {
-      const d = rows[0]?.body;
-      if (d) {
-        document.title = d.seo || d.first;
-        document.querySelector("meta[name=description]").content =
-          d.description || d.intro;
-        root.render(<PublicSite slug={slug} data={d} />);
-      } else if (custom || slug !== "netash" || path.startsWith("/pages/"))
-        root.render("This site has not been published.");
+      const d = rows[0]?.body || (primary ? original : null);
+      if (!d) return root.render("This site has not been published.");
+      document.title = d.seo || d.first;
+      document.querySelector("meta[name=description]").content = d.description || d.intro;
+      root.render(<PublicSite slug={slug} data={d} />);
     })
-    .catch(() => {
-      if (custom || slug !== "netash" || path.startsWith("/pages/"))
-        root.render("Unable to load this site. Please refresh.");
-    });
+    .catch(() => root.render(
+      <div role="alert" style={{textAlign:"center",padding:"30vh 1rem"}}>
+        <p>Unable to load this site.</p>
+        <button onClick={() => renderLive(slug)}>Try again</button>
+      </div>
+    ));
 }
