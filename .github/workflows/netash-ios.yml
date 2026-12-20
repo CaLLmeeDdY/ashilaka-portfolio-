@@ -1,0 +1,23 @@
+name: NETASH iPhone checks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Apple/**'
+      - '.github/workflows/netash-ios.yml'
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: command -v xcodegen || brew install xcodegen
+      - run: bash Apple/test-mac.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulator
+          path: Apple/start.png
