@@ -39,8 +39,6 @@ export default function App({ data = original }) {
       ]),
     ];
   const visible = (k) => !d.hidden.includes(k);
-  const requestBeta = () =>
-    "mailto:" + d.email + "?subject=NETASH_OS%20iPhone%20testing";
   function Arrow({ up = false }) {
     return (
       <svg
@@ -300,11 +298,11 @@ export default function App({ data = original }) {
                   padding: "0 16px",
                   minHeight: 46,
                 }}
-                href={testFlight || requestBeta("iPhone")}
+                href={testFlight || "/iphone/index.html"}
               >
                 {testFlight
                   ? "iOS · Join TestFlight"
-                  : "iOS · Request beta access"}{" "}
+                  : "iPhone · Open web app"}{" "}
                 <Arrow up />
               </a>
             </div>
@@ -312,8 +310,7 @@ export default function App({ data = original }) {
               <p
                 style={{ fontSize: 14, lineHeight: 1.55, margin: "12px 0 4px" }}
               >
-                iPhone testing opens later. The iOS button opens an email to{" "}
-                {contact.email} to request an invitation.
+                Web beta · Open in Safari and choose Share → Add to Home Screen. Field Sites and Subnet work offline after setup.
               </p>
             )}
             <details className="field-guide">
@@ -341,7 +338,7 @@ export default function App({ data = original }) {
             </details>
             <div className="field-links">
               {!fieldBuild && (
-                <a href={requestBeta("Android")}>
+                <a href={"mailto:" + contact.email + "?subject=NETASH_OS%20Android%20v4"}>
                   Request Android v4 <Arrow up />
                 </a>
               )}

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#061018"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NETASH_OS"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Check your connection, save field notes and calculate IPv4 subnets with NETASH_OS for iPhone.">
+<title>NETASH_OS · iPhone web beta</title>
+<link rel="apple-touch-icon" href="/iphone/icon-180.png"><link rel="icon" href="/iphone/icon-192.png">
+<link rel="manifest" href="/iphone/app.webmanifest"><link rel="stylesheet" href="/iphone/main.css"><script src="/iphone/app.js" defer></script>
+</head><body>
+<header><a href="/" aria-label="NETASH portfolio"><img alt="" width="36" height="36" src="/iphone/icon-192.png"> NETASH<span>_OS</span></a><button id="install">Install</button></header>
+<main>
+<p class="eyebrow">IPHONE  /  WEB BETA</p>
+<section id="check">
+<h1>Connection</h1>
+<div class="panel monitor">
+<div class="state"><span id="state" aria-live="polite">Ready to test</span><span>HTTPS</span></div>
+<div class="dial">
+<svg viewBox="0 0 300 200" aria-hidden="true">
+<path d="M39 177 A120 120 0 1 1 261 177" pathLength="100" stroke="#1d3945" stroke-width="11"/>
+<path id="arc" d="M39 177 A120 120 0 1 1 261 177" pathLength="100" stroke="#5cf4cb" stroke-width="11" stroke-dasharray="0 101"/>
+<path d="M55 170 A103 103 0 1 1 245 170" pathLength="100" stroke="#6092a4" stroke-width="7" stroke-linecap="butt" stroke-dasharray=".3 2.2"/>
+</svg>
+<div><strong id="ms">—</strong><small>ms · response time</small></div></div>
+<div class="stats"><div>Best<b id="best">—</b></div><div>Slowest<b id="worst">—</b></div><div>Download<b id="down">—</b></div></div>
+<button class="primary" id="run">Run check</button>
+<label class="toggle"><input id="speed" type="checkbox">Estimate download · about 1.4 MB</label>
+</div>
+<p class="fine">Four requests to netash.co.ke. The median includes web connection setup. The optional download is a short estimate, not your full line speed.</p>
+<div class="row"><h2>Recent checks</h2><button id="clearHistory">Clear</button></div><div id="history"></div>
+</section>
+<section id="sites" hidden>
+<h1>Field Sites</h1>
+<p class="fine">Save notes and optional coordinates on this device. Export a backup before clearing browser data or changing phones. Avoid passwords and confidential records.</p>
+<button id="add" class="primary">＋ New site</button>
+<div class="row"><button id="nearest">Locate nearest</button><button id="export">Export JSON</button><button id="import">Restore</button></div>
+<input hidden type="file" id="file" accept=".json,application/json">
+<p id="loc" class="fine" role="status"></p>
+<label for="search">Search your sites</label><input type="search" id="search" placeholder="Name or notes">
+<div id="list"></div>
+</section>
+<section id="subnet" hidden>
+<h1>Subnet</h1>
+<div class="panel">
+<label for="cidr">IPv4 address / prefix</label><input id="cidr" placeholder="192.168.1.25/24" value="192.168.1.25/24" autocorrect="off" spellcheck="false">
+<div class="row" id="prefixes"><button>/16</button><button>/24</button><button>/28</button><button>/30</button></div>
+<div id="results" aria-live="polite"></div>
+</div><p class="fine">Calculations run offline. A /31 uses both addresses for point-to-point links. A /32 identifies a single host.</p>
+</section>
+<p id="alert" role="alert"></p>
+<footer><span id="cache">Checking offline availability…</span> · <button id="help">About</button></footer>
+</main>
+<nav aria-label="Tools">
+<button data-tab="check" aria-current="page"><svg viewBox="0 0 24 24"><path d="M2 13h5l3-10 4 18 3-8h5"/></svg>Check</button>
+<button data-tab="sites"><svg viewBox="0 0 24 24"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Field Sites</button>
+<button data-tab="subnet"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="6" rx="1"/><rect x="2" y="16" width="7" height="5" rx="1"/><rect x="15" y="16" width="7" height="5" rx="1"/><path d="M12 9v4m-7 3v-3h14v3"/></svg>Subnet</button>
+</nav>
+<dialog id="guide"><h2>NETASH_OS for iPhone</h2><p>Open this page in Safari. Tap Share, then Add to Home Screen. If shown, turn on Open as Web App and tap Add.</p>
+<p>Open the installed app online once and wait for “Offline ready”. Install before adding sites. The Home Screen app may use separate storage from Safari.</p>
+<p>Locations are requested only when you tap a location button. Notes and checks use local browser storage. Apple Maps receives the selected coordinates when you open directions. This beta has no account sync, Wi-Fi signal scan or background tracking.</p>
+<p>Only the connection check and directions need internet after setup.</p><button id="dismiss" class="primary">Got it</button></dialog>
+<dialog id="edit">
+<form id="form"><h2 id="editing">New site</h2>
+<label for="name">Site name</label><input id="name" required maxlength="72" placeholder="Reception">
+<label for="note">Notes and measurements</label><textarea id="note" rows="3" maxlength="1200" placeholder="Signal reading, equipment, follow-up…"></textarea>
+<button type="button" id="gps">Use current position</button>
+<div class="coords"><label>Latitude<input id="lat" placeholder="Optional" type="text" maxlength="24"></label><label>Longitude<input id="lon" placeholder="Optional" type="text" maxlength="24"></label></div>
+<p id="message" role="status"></p>
+<button class="primary" id="save">Save on device</button><div class="row"><button type="button" id="cancel">Cancel</button><button type="button" id="delete">Delete site</button></div>
+</form></dialog>
+</body></html>
