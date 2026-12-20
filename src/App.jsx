@@ -1,5 +1,5 @@
 import { Blocks, PageLinks } from "./Blocks";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import MatrixBackground from "./MatrixBackground";
 import EquipmentLab from "./EquipmentLab";
 import "./App.css";
@@ -529,7 +529,7 @@ export default function App({ data = original }) {
   }
 
   const ref = useRef(null);
-  useEffect(() => enhance(ref.current, d.light), [data]);
+  useLayoutEffect(() => enhance(ref.current, d.light), [data]);
   useEffect(() => {
     if (
       window === parent &&
