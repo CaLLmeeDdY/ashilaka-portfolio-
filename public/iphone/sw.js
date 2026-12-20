@@ -1,5 +1,5 @@
-const version = 'netash-iphone-v1'
-const files = ['index.html','main.css','app.js','app.webmanifest','icon-180.png','icon-192.png','icon-512.png'].map(f=>'/iphone/'+f)
+const version = 'netash-iphone-v2'
+const files = ['index.html','main.css','app.js','dashboard.js','app.webmanifest','icon-180.png','icon-192.png','icon-512.png'].map(f=>'/iphone/'+f)
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const c=await caches.open(version)
   await c.addAll(files.map(f=>new Request(f,{cache:'reload'})))

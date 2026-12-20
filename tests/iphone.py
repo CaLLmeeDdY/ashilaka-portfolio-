@@ -7,6 +7,16 @@ from threading import Thread
 from playwright.sync_api import sync_playwright, expect
 import os
 
+class Endpoint(SimpleHTTPRequestHandler):
+    def do_POST(self):
+        size = int(self.headers.get('Content-Length', 0))
+        if self.path.startswith('/api/iphone?') and size == 262144 and self.rfile.read(size) == bytes(size):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'NETASH_OK')
+        else:
+            self.send_error(400)
+
 def test(w, kind, server):
     url = f'http://127.0.0.1:{server.server_port}/iphone/index.html'
     Thread(target=server.serve_forever, daemon=True).start()
@@ -25,12 +35,26 @@ def test(w, kind, server):
     click('#dismiss')
     expect(l('#cache')).to_have_text('Offline ready', timeout=18000)
     click('#speed')
-    click('#run')
     expect(l('#state')).to_have_text('Complete', timeout=55000)
     print(p.inner_text('.stats'), flush=True)
     assert 'Mbps' in p.inner_text('#down')
+    assert 'upload  ' in p.inner_text('#console')
+    assert 'Mbps' in p.inner_text('#up')
+    click('#watch')
+    click('#watch')
+    expect(l('#state')).to_have_text('Stopped')
+    click('#menu')
+    frame = l('#rain').evaluate('c=>c.toDataURL()')
+    p.wait_for_timeout(220)
+    assert frame != l('#rain').evaluate('c=>c.toDataURL()')
+    click('#links [data-tab=settings]')
+    p.fill('#nickname', 'NETASH FIELD')
+    click('#menu')
+    expect(l('#alias')).to_have_text('NETASH FIELD')
+    click('#close')
     for tab in ('check', 'subnet', 'sites'):
-        click('[data-tab=' + tab + ']')
+        click('#menu')
+        click('#links [data-tab=' + tab + ']')
         for width in (320, 375, 430, 768):
             p.set_viewport_size({'width': width, 'height': 720})
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'), tab
@@ -63,9 +87,10 @@ def test(w, kind, server):
     p.reload()
     click('#run')
     expect(l('#state')).to_have_text('Cannot reach NETASH', timeout=12000)
-    click('[data-tab=sites]')
+    click('.shortcuts [data-tab=sites]')
     expect(l('.site')).to_contain_text('verified')
-    click('[data-tab=subnet]')
+    click('#menu')
+    click('#links [data-tab=subnet]')
     for suffix, result in [('24', '192.168.1.255'), ('0', '4,294,967,294'), ('31', '192.168.1.24'), ('32', '255.255.255.255'), ('33', 'valid IPv4')]:
         p.fill('#cidr', '192.168.1.25/' + suffix)
         expect(l('#results')).to_contain_text(result)
@@ -75,5 +100,5 @@ def test(w, kind, server):
 if __name__ == '__main__':
     with sync_playwright() as w:
         for kind in ('webkit', 'chromium'):
-            with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory='dist')) as server:
+            with ThreadingHTTPServer(('127.0.0.1', 0), partial(Endpoint, directory='dist')) as server:
                 test(w, kind, server)

@@ -8,11 +8,7 @@ struct NetashApp: App {
     @StateObject private var store = FieldStore()
     var body: some Scene {
         WindowGroup {
-            TabView {
-                Connection().tabItem { Label("Check",systemImage:"waveform.path.ecg") }
-                FieldList().tabItem { Label("Field Sites",systemImage:"mappin.and.ellipse") }
-                Calculator().tabItem { Label("Subnet",systemImage:"network") }
-            }
+            Dashboard()
             .environmentObject(store)
             .preferredColorScheme(.dark)
             .tint(.mint)
@@ -164,47 +160,3 @@ struct Calculator: View {
     }
 }
 
-struct Connection: View {
-    @State private var network = "Checking…"
-    @State private var monitor = NWPathMonitor()
-    @State private var result = "—"
-    @State private var running = false
-    @State private var history = [Int]()
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("Connection") {
-                    Label(network,systemImage:"network")
-                    Text(result).font(.largeTitle.monospacedDigit()).foregroundStyle(.mint)
-                    Button(running ? "Checking…" : "Check connection",systemImage:"waveform.path.ecg") {
-                        running = true
-                        Task {
-                            defer {running=false}
-                            do {
-                                guard let url = URL(string:"https://netash.co.ke/iphone/check.txt?t="+UUID().uuidString) else {return}
-                                let start = ProcessInfo.processInfo.systemUptime
-                                let (data,response) = try await URLSession.shared.data(for:URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:8))
-                                guard (response as? HTTPURLResponse)?.statusCode == 200,
-                                      String(decoding:data,as:UTF8.self).trimmingCharacters(in:.whitespacesAndNewlines)=="NETASH_OK" else {throw URLError(.badServerResponse)}
-                                let ms = max(1,Int((ProcessInfo.processInfo.systemUptime-start)*1000))
-                                result="\(ms) ms";history.insert(ms,at:0);history=Array(history.prefix(10))
-                            } catch {result="Unavailable"}
-                        }
-                    }.disabled(running)
-                    Text("HTTPS response time to netash.co.ke, including connection setup. This is not an ICMP ping.").font(.caption)
-                }
-                Section("This session") {
-                    ForEach(history.indices,id:\.self) {i in Text("\(history[i]) ms")}
-                }
-            }.navigationTitle("NETASH_OS")
-        }.onAppear {
-            let next = NWPathMonitor()
-            monitor = next
-            next.pathUpdateHandler = {path in
-                let label = path.status != .satisfied ? "Offline" : path.usesInterfaceType(.wifi) ? "Wi-Fi" : path.usesInterfaceType(.cellular) ? "Cellular" : "Connected"
-                DispatchQueue.main.async {network=label}
-            }
-            next.start(queue:DispatchQueue(label:"ke.netash.connection"))
-        }.onDisappear { monitor.cancel() }
-    }
-}

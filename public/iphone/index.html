@@ -1,34 +1,52 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#061018"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#050608"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NETASH_OS"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Check your connection, save field notes and calculate IPv4 subnets with NETASH_OS for iPhone.">
 <title>NETASH_OS · iPhone web beta</title>
-<link rel="apple-touch-icon" href="/iphone/icon-180.png"><link rel="icon" href="/iphone/icon-192.png">
-<link rel="manifest" href="/iphone/app.webmanifest"><link rel="stylesheet" href="/iphone/main.css"><script src="/iphone/app.js" defer></script>
+<link rel="apple-touch-icon" href="./icon-180.png"><link rel="icon" href="./icon-192.png">
+<link rel="manifest" href="/iphone/app.webmanifest"><link rel="stylesheet" href="./main.css"><script src="./app.js" defer></script>
 </head><body>
-<header><a href="/" aria-label="NETASH portfolio"><img alt="" width="36" height="36" src="/iphone/icon-192.png"> NETASH<span>_OS</span></a><button id="install">Install</button></header>
+<header><button id="menu" aria-label="Open menu">☰</button><strong>NETASH // UTILITY</strong><button id="refresh" aria-label="Reset dashboard">⟳</button></header>
+<dialog id="drawer">
+<div class="matrix"><canvas id="rain" aria-hidden="true"></canvas><button id="close" aria-label="Close menu">×</button><b>❯_</b><strong id="alias">NETASH_OS</strong></div>
+<div id="links"></div>
+</dialog>
 <main>
-<p class="eyebrow">IPHONE  /  WEB BETA</p>
 <section id="check">
-<h1>Connection</h1>
-<div class="panel monitor">
-<div class="state"><span id="state" aria-live="polite">Ready to test</span><span>HTTPS</span></div>
-<div class="dial">
-<svg viewBox="0 0 300 200" aria-hidden="true">
-<path d="M39 177 A120 120 0 1 1 261 177" pathLength="100" stroke="#1d3945" stroke-width="11"/>
-<path id="arc" d="M39 177 A120 120 0 1 1 261 177" pathLength="100" stroke="#5cf4cb" stroke-width="11" stroke-dasharray="0 101"/>
-<path d="M55 170 A103 103 0 1 1 245 170" pathLength="100" stroke="#6092a4" stroke-width="7" stroke-linecap="butt" stroke-dasharray=".3 2.2"/>
-</svg>
-<div><strong id="ms">—</strong><small>ms · response time</small></div></div>
-<div class="stats"><div>Best<b id="best">—</b></div><div>Slowest<b id="worst">—</b></div><div>Download<b id="down">—</b></div></div>
-<button class="primary" id="run">Run check</button>
-<label class="toggle"><input id="speed" type="checkbox">Estimate download · about 1.4 MB</label>
+<div class="readings">
+<div>Test host<b>netash.co.ke</b></div><div>Public IP<b id="ip">Tap refresh</b></div>
+<div>Interface<b id="net">HTTPS</b></div><div>Last response<b id="last">—</b></div>
+<div>Best<b id="best">—</b></div><div>Slowest<b id="worst">—</b></div>
+<div>Live jitter<b id="jitter">—</b></div><div>Requests failed<b id="loss">—</b></div>
 </div>
-<p class="fine">Four requests to netash.co.ke. The median includes web connection setup. The optional download is a short estimate, not your full line speed.</p>
-<div class="row"><h2>Recent checks</h2><button id="clearHistory">Clear</button></div><div id="history"></div>
+<div class="online" id="online"></div>
+<div id="state" role="status">Ready for diagnostics_</div>
+<div class="stats"><div>DOWNLOAD<canvas id="download" aria-label="Download gauge"></canvas><b id="down">0.0 Mbps</b></div><div>UPLOAD<canvas id="upload" aria-label="Upload gauge"></canvas><b id="up">0.0 Mbps</b></div></div>
+<div class="caption">Latency monitor <strong id="ms">— ms</strong></div>
+<canvas id="chart" aria-label="HTTPS response times"></canvas>
+<div class="caption">Diagnostic console <span id="mode">HTTPS</span></div>
+<div class="target"><span>TARGET_</span> netash.co.ke <button id="single" aria-label="Single request">➤</button></div>
+<div class="shortcuts"><button data-tab="sites">◈ Field Sites</button><button data-tab="subnet">◈ Subnet</button><button data-tab="past">◈ History</button><button id="install">◈ Install</button></div>
+<pre id="console" role="log"></pre>
+<div class="actions"><button id="run">Ping</button><button id="watch">Live</button><button id="speed">Speed</button><button id="share" aria-label="Share readings">↗</button><button id="clear" aria-label="Clear terminal">⌫</button></div>
 </section>
+<section id="past" hidden><div class="row"><h2>Diagnostic History</h2><button id="clearHistory">Clear</button></div><div id="history"></div></section>
+<section id="settings" hidden><h1>System Config</h1>
+<label>OS alias<input id="nickname" maxlength="32"></label>
+<label class="toggle"><input type="checkbox" id="animate">Matrix animation</label>
+<label>Terminal text size<input type="range" min="10" max="19" id="scale"></label>
+<label>Appearance<select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+<p class="fine" id="saved"></p></section>
+<section id="reference" hidden><h1>Cheatcode 101</h1>
+<details open><summary>Check a fibre visit</summary>Record both ends, wavelength and measured light level in Field Sites. Compare against the optical budget for the installed equipment.</details>
+<details><summary>Find IP settings</summary>Open iPhone Settings → Wi-Fi → ⓘ by the connected network. Under IPv4 Address, check IP address, subnet mask and router. Record original settings before any manual change.</details>
+<details><summary>Understand readings</summary>Ping measures HTTPS response times, including server processing. Live takes up to 60 samples. Jitter averages the absolute change between successful samples. Failures count HTTP errors or timeouts. Speed uses about 1.7 MB including a synthetic upload and measures a short transfer, not maximum capacity.</details>
+<details><summary>Ethernet · T568B</summary>Pin 1 to 8 — white/orange, orange, white/green, blue, white/blue, green, white/brown, brown.</details>
+</section>
+<section id="packet" hidden><h1>Packet Merger</h1><div class="row"><strong id="points"></strong><button id="restart">New game</button></div><div id="board" tabindex="0" aria-label="Swipe or use arrow keys"></div><p class="fine" id="instructions">Swipe to combine equal packets.</p><div class="row" id="moves"><button>←</button><button>↑</button><button>↓</button><button>→</button></div></section><section id="profile" hidden><h1>Technician Profile</h1><div class="panel"><h2>Edwin Ashilaka Ouma</h2><p>Lead Network Technician &amp; Developer · Kenya</p><p class="fine">Fibre optics, wireless networks, CCTV and web development.</p><a id="portfolio" href="https://netash.co.ke/">Open portfolio ↗</a></div></section>
+<section id="web" hidden><h1>Web Subsystem</h1><label>Website address<input type="url" id="address" value="https://netash.co.ke/" autocapitalize="none"></label><button id="browse" class="primary">Open in browser ↗</button><p class="fine" id="webmessage">Use an HTTPS address.</p></section>
 <section id="sites" hidden>
 <h1>Field Sites</h1>
 <p class="fine">Save notes and optional coordinates on this device. Export a backup before clearing browser data or changing phones. Avoid passwords and confidential records.</p>
@@ -47,18 +65,13 @@
 <div id="results" aria-live="polite"></div>
 </div><p class="fine">Calculations run offline. A /31 uses both addresses for point-to-point links. A /32 identifies a single host.</p>
 </section>
-<p id="alert" role="alert"></p>
+<button data-tab="check" id="back" hidden>← Dashboard</button><p id="alert" role="alert"></p>
 <footer><span id="cache">Checking offline availability…</span> · <button id="help">About</button></footer>
 </main>
-<nav aria-label="Tools">
-<button data-tab="check" aria-current="page"><svg viewBox="0 0 24 24"><path d="M2 13h5l3-10 4 18 3-8h5"/></svg>Check</button>
-<button data-tab="sites"><svg viewBox="0 0 24 24"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Field Sites</button>
-<button data-tab="subnet"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="6" rx="1"/><rect x="2" y="16" width="7" height="5" rx="1"/><rect x="15" y="16" width="7" height="5" rx="1"/><path d="M12 9v4m-7 3v-3h14v3"/></svg>Subnet</button>
-</nav>
-<dialog id="guide"><h2>NETASH_OS for iPhone</h2><p>Open this page in Safari. Tap Share, then Add to Home Screen. If shown, turn on Open as Web App and tap Add.</p>
+<dialog id="guide"><h2>NETASH_OS for iPhone</h2><p>Ping checks HTTPS response time. Speed transfers about 1.7 MB, including a generated upload. Refresh displays the public IP seen by NETASH. Open this page in Safari. Tap Share, then Add to Home Screen. If shown, turn on Open as Web App and tap Add.</p>
 <p>Open the installed app online once and wait for “Offline ready”. Install before adding sites. The Home Screen app may use separate storage from Safari.</p>
 <p>Locations are requested only when you tap a location button. Notes and checks use local browser storage. Apple Maps receives the selected coordinates when you open directions. This beta has no account sync, Wi-Fi signal scan or background tracking.</p>
-<p>Only the connection check and directions need internet after setup.</p><button id="dismiss" class="primary">Got it</button></dialog>
+<p>Diagnostics and external links require internet.</p><button id="dismiss" class="primary">Got it</button></dialog>
 <dialog id="edit">
 <form id="form"><h2 id="editing">New site</h2>
 <label for="name">Site name</label><input id="name" required maxlength="72" placeholder="Reception">
@@ -68,4 +81,4 @@
 <p id="message" role="status"></p>
 <button class="primary" id="save">Save on device</button><div class="row"><button type="button" id="cancel">Cancel</button><button type="button" id="delete">Delete site</button></div>
 </form></dialog>
-</body></html>
+<script defer src="./dashboard.js"></script></body></html>

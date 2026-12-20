@@ -11,14 +11,6 @@ function pair(k,v){
   row.append(node('b',v))
   return row
 }
-for(const tab of document.querySelectorAll('[data-tab]'))tab.onclick=()=>{
-  for(const t of document.querySelectorAll('[data-tab]')){
-    $(t.dataset.tab).hidden=t!==tab
-    if(t===tab)t.setAttribute('aria-current','page')
-    else t.removeAttribute('aria-current')
-  }
-  scrollTo(0,0)
-}
 $('help').onclick=$('install').onclick=()=>$('guide').showModal()
 $('dismiss').onclick=()=>$('guide').close()
 async function setup(){
@@ -30,7 +22,7 @@ async function setup(){
   }catch{$('cache').textContent='Online only'}
   finally{clearTimeout(timer)}
 }
-setup()
+if(!window.webkit?.messageHandlers?.netash)setup()
 const prefix='netash.iphone.v1.'
 const blocked=new Set()
 function read(key,valid){
@@ -52,64 +44,13 @@ function write(key,data){
 const dated=x=>Number.isSafeInteger(x)&&x>=0&&x<=8640000000000000
 let checks=read('checks',x=>dated(x.time)&&Number.isFinite(x.ms))
 function historyView(){
-  $('history').replaceChildren(...checks.map(x=>pair(new Date(x.time).toLocaleString(),x.ms+' ms'+(x.speed?' · '+x.speed+' Mbps':''))))
+  $('history').replaceChildren(...checks.map(x=>pair(new Date(x.time).toLocaleString(),x.ms+' ms'+(x.speed?' · ↓ '+x.speed+' Mbps':'')+(x.up?' · ↑ '+x.up+' Mbps':''))))
   $('clearHistory').hidden=!checks.length
   if(!checks.length)$('history').append(node('p','Completed checks appear here.','fine'))
 }
 historyView()
 $('clearHistory').onclick=()=>{
   if(confirm('Clear recent checks?')&&write('checks',[])){checks=[];historyView()}
-}
-let active
-async function probe(path,video=false){
-  const timer=setTimeout(()=>active.controller.abort(),video?18000:8000)
-  try{
-    const start=performance.now()
-    const r=await fetch(path+'?t='+Date.now(),{cache:'no-store',signal:active.controller.signal})
-    if(!r.ok)throw Error()
-    if(video){
-      const bytes=await r.arrayBuffer()
-      if(bytes.byteLength<100000||new TextDecoder().decode(bytes.slice(4,8))!=='ftyp')throw Error()
-      return (bytes.byteLength*8/Math.max(1,performance.now()-start)/1000).toFixed(1)
-    }
-    if((await r.text()).trim()!=='NETASH_OK')throw Error()
-    return Math.max(1,Math.round(performance.now()-start))
-  }finally{clearTimeout(timer)}
-}
-function reset(){
-  for(const k of ['ms','best','worst','down'])$(k).textContent='—'
-  $('arc').setAttribute('stroke-dasharray','0 101')
-}
-$('run').onclick=async()=>{
-  if(active){active.cancel=true;active.controller.abort();return}
-  active={controller:new AbortController()}
-  reset()
-  $('run').textContent='Stop'
-  $('speed').disabled=true
-  try{
-    const times=[]
-    for(let i=1;i<=4;i++){
-      $('state').textContent='Request '+i+' / 4'
-      times.push(await probe('/iphone/check.txt'))
-      times.sort((a,b)=>a-b)
-      $('ms').textContent=Math.round((times[Math.floor(i/2)]+times[Math.floor((i-1)/2)])/2)
-      $('arc').setAttribute('stroke-dasharray',i*25+' 101')
-      $('best').textContent=times[0]+' ms'
-      $('worst').textContent=times[i-1]+' ms'
-    }
-    const result={time:Date.now(),ms:Number($('ms').textContent)}
-    if($('speed').checked){
-      $('state').textContent='Downloading…'
-      try{result.speed=await probe('/studio-tour.mp4',true);$('down').textContent=result.speed+' Mbps'}
-      catch(e){if(active.cancel)throw e;$('down').textContent='Unavailable'}
-    }
-    checks=[result,...checks].slice(0,12)
-    $('state').textContent=write('checks',checks)?'Complete':'Done · unsaved'
-    historyView()
-  }catch{
-    reset()
-    $('state').textContent=active.cancel?'Stopped':'Cannot reach NETASH'
-  }finally{active=null;$('speed').disabled=false;$('run').textContent='Run check'}
 }
 function calculate(){
   const m=$('cidr').value.trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/)

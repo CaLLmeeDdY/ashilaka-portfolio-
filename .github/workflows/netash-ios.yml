@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'Apple/**'
+      - 'public/iphone/**'
       - '.github/workflows/netash-ios.yml'
 permissions:
   contents: read
