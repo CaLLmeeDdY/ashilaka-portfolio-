@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import MatrixBackground from "./MatrixBackground";
 import EquipmentLab from "./EquipmentLab";
 import "./App.css";
+import StudioShowcase from "./StudioShowcase";
 
 import { original, links } from "./data";
 import { safe, photo } from "./store";
@@ -12,7 +13,31 @@ export default function App({ data = original }) {
     fieldBuild = d,
     testFlight = safe(d.testFlight),
     services = d.services,
-    captures = d.captures;
+    captures = [
+      [
+        "field-map",
+        "Field Sites · Map preview",
+        "Find the nearest saved site, see its straight-line distance and open driving directions in Google Maps. Bring local map layers for offline visits.",
+        "/field-map.svg",
+      ],
+      [
+        "field-reading",
+        "GPS + Wi-Fi · Reading preview",
+        "Save a location, connected Wi-Fi signal and field notes on the device. The pin marks where you took the reading.",
+        "/field-reading.svg",
+      ],
+      ...(d.captures || []).map(([file, name, detail], i) => [
+        file,
+        file === "workspace" && name === "Field Sites"
+          ? "Field Sites · Sign-in"
+          : name,
+        detail,
+        photo(d.photos?.[i]) ||
+          (file === "workspace"
+            ? "/netash-showcase/workspace.jpg"
+            : "/netash-showcase/netash-showcase/" + file + ".webp"),
+      ]),
+    ];
   const visible = (k) => !d.hidden.includes(k);
   const requestBeta = () =>
     "mailto:" + d.email + "?subject=NETASH_OS%20iPhone%20testing";
@@ -176,9 +201,15 @@ export default function App({ data = original }) {
   function Project() {
     return (
       <section id="projects" className="section wrap">
-        <div className="project">
+        <div className="work-index">
+          <p className="eyebrow">01 / Selected work</p>
+          <a href="#studio">Website studio ↓</a>
+          <a href="#netash-os">Android app ↓</a>
+        </div>
+        <StudioShowcase chat={d.chat} />
+        <div id="netash-os" className="project">
           <div className="project-intro">
-            <p className="eyebrow">01 / Selected work</p>
+            <p className="eyebrow">Android / Field diagnostics</p>
             <h2>
               NETASH<span>_</span>OS
             </h2>
@@ -191,14 +222,15 @@ export default function App({ data = original }) {
                 ←
               </button>
               <span aria-live="polite" className="shot-title">
-                01 / 05 · Speed &amp; latency
+                01 / {String(captures.length).padStart(2, "0")} ·{" "}
+                {captures[0][1]}
               </span>
               <button className="next-shot" aria-label="Next screenshot">
                 →
               </button>
             </div>
             <div className="handset">
-              {captures.map(([file, name], i) => (
+              {captures.map(([file, name, , src], i) => (
                 <button
                   key={file}
                   className="capture"
@@ -206,12 +238,7 @@ export default function App({ data = original }) {
                   aria-label={"Enlarge " + name}
                 >
                   <img
-                    src={
-                      photo(d.photos[i]) ||
-                      (file === "workspace"
-                        ? "/netash-showcase/workspace.jpg"
-                        : "/netash-showcase/netash-showcase/" + file + ".webp")
-                    }
+                    src={src}
                     alt={"NETASH_OS " + name}
                     width="738"
                     height="1600"
@@ -222,7 +249,10 @@ export default function App({ data = original }) {
               ))}
             </div>
             <button className="open-shot">⤢ &nbsp; Enlarge screenshot</button>
-            <small>Gallery includes earlier Android builds.</small>
+            <small>
+              Map and reading previews use sample data. Screenshots include
+              earlier Android builds.
+            </small>
             <dialog aria-label="Screenshot viewer">
               <div className="viewer-bar">
                 <button className="prev-shot" aria-label="Previous image">
@@ -286,6 +316,29 @@ export default function App({ data = original }) {
                 {contact.email} to request an invitation.
               </p>
             )}
+            <details className="field-guide">
+              <summary>How I use Field Sites on a visit</summary>
+              <p>
+                <b>Before leaving</b> · I open device sites and choose local
+                mapping when coverage is uncertain. I can load a raster MBTiles
+                map or a GeoJSON outline.
+              </p>
+              <p>
+                <b>On site</b> · I save a reading in each room with GPS, Wi-Fi
+                signal and notes. Speed and ping tests help me check whether the
+                problem is coverage or delay.
+              </p>
+              <p>
+                <b>On the next visit</b> · I search the notes, find the nearest
+                pin and compare readings. Directions open in Google Maps and may
+                need internet access.
+              </p>
+              <p>
+                <b>Account tools</b> · The account workspace supports manual
+                backup and restore. Technician Hub lets technicians opt into the
+                directory.
+              </p>
+            </details>
             <div className="field-links">
               {!fieldBuild && (
                 <a href={requestBeta("Android")}>
@@ -362,6 +415,11 @@ export default function App({ data = original }) {
                 {name}
               </summary>
               <p>{copy}</p>
+              {visible("projects") && /web development/i.test(name) && (
+                <a className="plain" href="#studio">
+                  Try NETASH Studio <Arrow up />
+                </a>
+              )}
             </details>
           ))}
         </div>
@@ -621,10 +679,16 @@ function enhance(root, light) {
   };
   tick();
   const clock = setInterval(tick, 15000);
+  if (
+    window === parent &&
+    ["#studio", "#netash-os", "#projects"].includes(location.hash)
+  ) {
+    get(location.hash)?.scrollIntoView({ block: "start", behavior: "instant" });
+  }
   if (get(".project")) {
     const choices = all(".picker button"),
       images = all(".capture"),
-      dialog = get("dialog");
+      dialog = get(".screens dialog");
     const big = dialog.querySelector("img"),
       pane = get(".shot-scroll"),
       zoom = get(".zoom-shot");

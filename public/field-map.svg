@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 369 800" width="738" height="1600" font-family="Arial,sans-serif" fill="#f4f7fb">
+ <defs>
+  <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M0 36V0H36" stroke="#24434f" fill="none"/></pattern>
+  <g id="pin"><path d="M0 0 Q-14 -15 -14 -24 A14 14 0 1 1 14 -24 Q14 -15 0 0" fill="currentColor" stroke="#fff" stroke-width="1.3"/><circle cy="-24" r="5" fill="#07141c"/></g>
+ </defs>
+ <rect width="369" height="800" fill="#080a10"/>
+ <text x="19" y="29" fill="#86e7e0" font-size="10" letter-spacing="1.6">NETASH_OS   /   SAMPLE DATA</text>
+ <text x="18" y="70" font-size="23">Field sites</text>
+ <path d="m281 52 14-7 14 7-14 7z m0 6 14 7 14-7m-28 6 14 7 14-7m24-13h17m-6-6 6 6-6 6m-7-16h-9v20h9" stroke="#d1d3de" stroke-width="1.7" fill="none"/>
+ <rect y="91" width="369" height="296" fill="#071a25"/><rect y="91" width="369" height="296" fill="url(#grid)"/>
+ <g fill="#132e37" stroke="#527785" stroke-width="1.3">
+ <path d="M-8 137 76 119 89 167 26 183 35 210 -8 220Z M115 114 195 99 206 142 126 160Z M266 119 355 105 369 172 286 191Z M133 220 196 201 215 257 151 275Z M-2 319 78 299 92 362 0 378Z M271 250 353 226 369 301 289 319Z"/></g>
+ <path d="M-5 275 122 236 102 178 262 139 286 215 381 188 M122 236 236 202 288 389 M22 389 6 273" fill="none" stroke="#426775" stroke-width="7" stroke-linejoin="round"/>
+ <path d="M-5 275 122 236 102 178 262 139 286 215 381 188 M122 236 236 202 288 389" fill="none" stroke="#8bb6bf" stroke-dasharray="6 5"/>
+ <use href="#pin" x="75" y="193" color="#20d5bd"/><use href="#pin" x="298" y="293" color="#20d5bd"/><use href="#pin" x="118" y="329" color="#20d5bd"/>
+ <circle cx="186" cy="235" r="48" fill="#4c9aff" opacity=".13"/><circle cx="186" cy="235" r="8" fill="#4698ff" stroke="white" stroke-width="3"/>
+ <use href="#pin" x="231" y="202" color="#ff723f"/>
+ <rect x="171" y="132" width="121" height="25" rx="6" fill="#040e16"/><text x="231" y="149" text-anchor="middle" font-size="12">Reception</text>
+ <text x="13" y="116" font-size="13">↑ N</text><text x="350" y="374" text-anchor="end" font-size="11">Offline · Local layers</text>
+ <g transform="translate(18 413)">
+ <text font-size="11" fill="#88e5d9" letter-spacing="1.4">DEVICE SITES</text>
+ <text y="24" font-size="13" fill="#bbbfcb">Fix ±6 m  ·  09:42</text>
+ <text y="61" font-size="23">Nearest · Reception</text>
+ <text y="85" font-size="14" fill="#c2c6d3">42 m NE  ·  straight line</text>
+ <rect y="102" width="234" height="42" rx="21" fill="#c9b6fe"/><text x="18" y="128" font-size="14" fill="#26173f">↗    Directions in Google Maps</text>
+ <rect y="158" width="94" height="38" rx="19" fill="none" stroke="#797384"/><rect x="207" y="158" width="117" height="38" rx="19" fill="#36304d"/>
+ <g fill="#d8c6ff" font-size="14"><text x="24" y="182">Locate</text><text x="124" y="182">Nearest</text><text x="224" y="182">＋ New site</text></g>
+ <rect y="216" width="332" height="46" rx="9" fill="#151822"/><circle cx="22" cy="237" r="6" stroke="#b5bcc7" fill="none" stroke-width="2"/><path d="M27 242l6 6" stroke="#b5bcc7" stroke-width="2"/><text x="44" y="244" font-size="14" fill="#b5bcc7">Site, Wi-Fi or notes</text>
+ <text y="296" font-size="18">Reception</text><text y="321" font-size="14" fill="#81e9d8">Guest Wi-Fi  ·  −57 dBm</text>
+ <text y="346" font-size="14" fill="#bbbfcf">Strong signal at the front desk.</text>
+ </g>
+ <rect x="126" y="784" width="117" height="4" rx="2"/>
+</svg>
