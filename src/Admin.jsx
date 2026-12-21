@@ -172,6 +172,7 @@ export default function Admin({ initial, ticket, magic }) {
     [pending, queue] = useState([]);
   const refreshQueue = async (t) =>
     queue(await api("submissions?select=slug,rev&order=submitted.desc", t));
+  const [founder, setFounder] = useState(false);
   const [manager, manage] = useState(false);
   const [reviewer, review] = useState(null);
   const [owner, identify] = useState("");
@@ -372,23 +373,22 @@ export default function Admin({ initial, ticket, magic }) {
     });
   }
   async function enter(t, user) {
-    const isOwner = !!(await api("access?select=account", t)).length;
+    const [membership] = await api("access?select=account,is_super", t);
+    const isOwner = !!membership;
     if (!isOwner) await api("/rest/v1/rpc/studio_claim", t, {});
-    const assigned = (await api("drafts?select=slug&order=slug", t)).map(
-      (x) => x.slug,
-    );
-    const projects = isOwner
-      ? []
-      : await api("/rest/v1/rpc/studio_portal", t, {
-          site: null,
-          ticket: null,
-          note: null,
-        });
+    const [drafts, projects] = await Promise.all([
+      api("drafts?select=slug&order=slug", t),
+      isOwner ? [] : api("/rest/v1/rpc/studio_portal", t, {
+        site: null, ticket: null, note: null,
+      }),
+      isOwner ? refreshQueue(t) : null,
+    ]);
+    const assigned = drafts.map(x => x.slug);
     if (!isOwner && !assigned.length && !projects?.length)
       throw Error(
         "No project assigned to this email. Ask Edwin for an invitation.",
       );
-    if (isOwner) await refreshQueue(t);
+    setFounder(membership?.is_super === true);
     const params = new URLSearchParams(location.search);
     const returning = params.get("payment")==="return" && params.get("site");
     window.history.replaceState(null, "", isOwner ? "/admin" : "/client");
@@ -477,6 +477,11 @@ export default function Admin({ initial, ticket, magic }) {
       .finally(() => location.replace(manager ? "/admin" : "/client"));
   }
   function enterSite(id, action) {
+    // The owner can browse without opening a project or disturbing a draft.
+    if (manager && action === "templates") {
+      browse(true);
+      return;
+    }
     task(async () => {
       if (
         !loaded ||
@@ -490,8 +495,11 @@ export default function Admin({ initial, ticket, magic }) {
       }
       if (action === "new") create(true);
       else create(false);
-      if (["templates", "clone"].includes(action))
-        browse(action === "clone" ? "clone" : true);
+      if (action === "templates") {
+        browse(true);
+        return;
+      }
+      if (action === "clone") browse("clone");
       if (["Hosting", "Clients"].includes(action)) select(action);
       else select("Profile");
       say("");
@@ -845,12 +853,69 @@ export default function Admin({ initial, ticket, magic }) {
       </label>
     );
   }
+  const starter = templates && (
+    <Starter
+      token={token}
+      assigned={manager ? null : slug}
+      readImage={readImage}
+      close={() => {
+        browse(false);
+        if (templates !== "clone") {
+          say("");
+          board(true);
+        }
+      }}
+      busy={!!busy}
+      sites={["netash", slug, ...sites]}
+      apply={(draft, s) => {
+        if (!manager) {
+          if (
+            busy ||
+            slug === "netash" ||
+            !confirm(
+              "Try this design in your assigned project? This replaces your current draft content. Autosave will pause. Undo to cancel before saving.",
+            )
+          )
+            return;
+          const next = {
+            ...draft,
+            projectName: d.projectName,
+            domainRequest: d.domainRequest,
+          };
+          autosave(false);
+          patch(next);
+          set(next);
+          browse(false);
+          board(false);
+          select("Profile");
+          say("Demo draft · Undo to cancel or Save draft to keep");
+          return;
+        }
+        if (!leave() || busy) return;
+        resetTrail();
+        active(true);
+        setPublicSlug("");
+        board(false);
+        choose(s);
+        rev(null);
+        set(draft);
+        mark(true);
+        versions([]);
+        select("Profile");
+        create(false);
+        browse(false);
+        say(
+          "New private draft · review the imported or sample content",
+        );
+      }}
+    />
+  );
   if (home)
     return (
       <div className={"st desk shell homeboard " + look}>
         <Dashboard
           {...{
-            manager,
+            manager, founder,
             sites,
             reviews,
             pending,
@@ -866,6 +931,7 @@ export default function Admin({ initial, ticket, magic }) {
           refresh={() => task(() => enter(token, { email, id: owner }))}
           openReview={(site) => review({ token, sites: [site] })}
         />
+        {starter}
       </div>
     );
   const panelItems = [
@@ -921,53 +987,7 @@ export default function Admin({ initial, ticket, magic }) {
           <button disabled={!!busy} onClick={() => browse("clone")}>
             Clone Mode
           </button>
-          {templates && (
-            <Starter
-              token={token}
-              assigned={manager ? null : slug}
-              readImage={readImage}
-              close={() => browse(false)}
-              busy={!!busy}
-              sites={["netash", slug, ...sites]}
-              apply={(draft, s) => {
-                if (!manager) {
-                  if (
-                    busy ||
-                    slug === "netash" ||
-                    !confirm(
-                      "Try this design in your assigned project? This replaces your current draft content. Autosave will pause. Undo to cancel before saving.",
-                    )
-                  )
-                    return;
-                  const next = {
-                    ...draft,
-                    projectName: d.projectName,
-                    domainRequest: d.domainRequest,
-                  };
-                  autosave(false);
-                  patch(next);
-                  set(next);
-                  browse(false);
-                  select("Profile");
-                  say("Demo draft · Undo to cancel or Save draft to keep");
-                  return;
-                }
-                if (!leave() || busy) return;
-                resetTrail();
-                choose(s);
-                rev(null);
-                set(draft);
-                mark(true);
-                versions([]);
-                select("Profile");
-                create(false);
-                browse(false);
-                say(
-                  "New private draft · review the imported or sample content",
-                );
-              }}
-            />
-          )}
+          {starter}
           <div className="trail">
             <button
               aria-pressed={auto}

@@ -73,7 +73,7 @@ export function useLook(scope) {
   ];
 }
 export default function Dashboard({
-  manager,
+  manager, founder,
   sites,
   reviews,
   pending,
@@ -192,13 +192,14 @@ export default function Dashboard({
       </button>)}
     {manager && <>
       <small>Manage</small>
+      {founder && <button aria-current={panel==="admins"?"page":undefined} onClick={()=>navigate("admins")}><FiList/>Administrators</button>}
       <button aria-current={panel==="business"?"page":undefined} onClick={()=>navigate("business")}><FiBriefcase/>Business</button>
       <button disabled={busy} onClick={()=>{drawer.current.close(); enter("netash","templates")}}><FiLayers/>Templates</button>
       <button disabled={busy} onClick={()=>{drawer.current.close(); enter("netash","clone")}}><FiCopy/>Clone Mode</button>
     </>}
     <div className="desk-account">
       <small>Account</small>
-      <button aria-current={panel==="profile"?"page":undefined} disabled={identity===undefined&&!failure}
+      <button aria-current={founder && panel==="admins"?<Administrators token={token} close={()=>navigate("projects")}/>:panel==="profile"?"page":undefined} disabled={identity===undefined&&!failure}
         onClick={()=>failure?loadProfile():navigate("profile")}>
         <Avatar profile={profile}/><span>{failure?"Retry profile":"My profile"}</span>
       </button>
@@ -217,12 +218,12 @@ export default function Dashboard({
             onClick={()=>failure?loadProfile():navigate("profile")}><Avatar profile={profile}/></button>
         </header>
         <dialog ref={drawer} className="desk-drawer" aria-label="Workspace" onClick={e=>{if(e.target===drawer.current) drawer.current.close()}}>{menu}</dialog>
-      {panel==="profile"?<div className="board"><Identity profile={profile} token={token} email={email} row={identity} saved={record} close={()=>open("projects")}/></div>:manager&&panel==="business"?<BusinessDesk token={token} sites={all} close={()=>open("projects")}/>:<div className="board">
+      {founder && panel==="admins"?<Administrators token={token} close={()=>navigate("projects")}/>:panel==="profile"?<div className="board"><Identity profile={profile} token={token} email={email} row={identity} saved={record} close={()=>open("projects")}/></div>:manager&&panel==="business"?<BusinessDesk token={token} sites={all} close={()=>open("projects")}/>:<div className="board">
         <section className="welcome">
           <div className="welcome-sky"><Sky scene={profile.scene||"Orbit"} plum={!manager}/></div>
           <div>
             <small>
-              {profile.name || (manager?"EDWIN ASHILAKA":"CLIENT")} · {manager?"SUPER ADMIN":"WORKSPACE"}
+              {profile.name || (founder?"EDWIN ASHILAKA":email)} · {founder?"SUPER ADMIN":manager?"ADMIN":"WORKSPACE"}
             </small>
             <h1>{manager ? "Studio overview" : "My websites"}</h1>
             <p>
@@ -373,7 +374,7 @@ export default function Dashboard({
         {!shown.length && <p>No matching projects. <button onClick={()=>navigate("projects")}>Show all</button></p>}
         {!manager && (
           <p>
-            Only Edwin can publish. Use Submit for review when your draft is
+            Only administrators can publish. Use Submit for review when your draft is
             ready.
           </p>
         )}
@@ -381,4 +382,41 @@ export default function Dashboard({
       </div>
     </div>
   );
+}
+
+function Administrators({token,close}) {
+  const [rows,setRows]=useState([]);
+  const [email,setEmail]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState("");
+  async function run(action_name,target=""){
+    setBusy(true);
+    setMessage("");
+    try {
+      const data=await api("/rest/v1/rpc/studio_admins", token,{action_name,target});
+      setRows(data);
+      setEmail("");
+      setMessage(action_name==="list" ? data.length ? "" : "You are the only administrator." :
+        action_name==="grant" ? "Administrator access granted." : "Administrator access removed. Client assignments remain.");
+    } catch {
+      setMessage(action_name==="grant" ? "Could not grant access. Check that this client signed in and verified their email." : "Could not verify access. Refresh and try again.");
+    } finally { setBusy(false); }
+  }
+  useEffect(()=>{run("list")},[token]);
+  return <section className="board" style={{maxWidth:760,overflowWrap:"anywhere"}}>
+    <button onClick={close}>← Projects</button>
+    <h1>Administrators</h1>
+    <p>Only you can change this list. Administrators can edit and publish every site, manage clients and view business data.</p>
+    <p>First invite the person from a client project under Clients. Once they sign in, enter their verified email here.</p>
+    <form style={{display:"grid",gap:12,marginBlock:24}} onSubmit={e=>{
+      e.preventDefault();
+      if(!busy && window.confirm("Give "+email.trim()+" administrator access to all Studio projects and business data?")) run("grant",email.trim());
+    }}>
+      <label htmlFor="admin-address">Verified client email</label>
+      <input style={{minWidth:0,padding:14,borderRadius:10,border:"1px solid currentColor",background:"transparent",color:"inherit"}} required id="admin-address" type="email" value={email} disabled={busy} onChange={e=>setEmail(e.target.value)}/>
+      <button disabled={busy}>Grant administrator access</button>
+    </form>
+    <p role="status">{busy?"Checking access…":message}</p>
+    {rows.map(row=><p key={row.id}>{row.email} <button disabled={busy} onClick={()=>window.confirm("Remove administrator access for "+row.email+"?")&&run("remove",row.id)}>Remove access</button></p>)}
+  </section>
 }
