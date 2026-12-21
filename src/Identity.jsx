@@ -89,9 +89,9 @@ export function LoginArt({client}){
   const [scene,set]=useState(savedScene)
   return <div className="entry-art">
     <Sky scene={scene} plum={client}/>
-    <small>NETASH　/　{client?'CLIENT PORTAL':'STUDIO'}</small>
-    <div><h2>{client?'Your website, your workspace.':'A home for every project.'}</h2>
-    <div className="scene-picker" aria-label="Sign-in animation">{scenes.map(s=><button type="button" key={s} aria-pressed={s===scene} onClick={()=>{set(s);try{localStorage.setItem(remember,s)}catch{}}}>{s}</button>)}</div></div>
+    <small><svg aria-hidden="true" viewBox="0 0 32 32" width="31" height="31" fill="currentColor"><path d="M2 28V4h6l16 17V4h6v24h-6L8 11v17zM12 4h8v8z"/></svg>NETASH <span>STUDIO</span></small>
+    <div><h2>{client?'Your website, up close.':'Studio control room.'}</h2>
+    <div className="scene-picker" role="group" aria-label="Sign-in animation">{scenes.map(s=><button type="button" key={s} aria-pressed={s===scene} onClick={()=>{set(s);try{localStorage.setItem(remember,s)}catch{}}}>{s}</button>)}</div></div>
   </div>
 }
 export function Avatar({profile}){

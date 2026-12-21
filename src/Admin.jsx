@@ -1,4 +1,4 @@
-import { FiExternalLink } from "react-icons/fi";
+import { FiExternalLink, FiEye, FiEyeOff, FiArrowRight, FiMail, FiLock, FiUser, FiLayers } from "react-icons/fi";
 import PanelMenu, { PanelRail } from "./PanelMenu";
 import { Inspector } from "./Visual";
 import {LoginArt} from "./Identity";
@@ -189,6 +189,7 @@ export default function Admin({ initial, ticket, magic }) {
   const [dirty, mark] = useState(false),
     [creating, create] = useState(false),
     [version, rev] = useState(null);
+  const [caps, setCaps] = useState(false);
   const [reveal, showPassword] = useState(false);
   const [selectedNode, setNode] = useState(null);
   const visual = d?.design === "Visual" && d.visual;
@@ -354,6 +355,7 @@ export default function Admin({ initial, ticket, magic }) {
   async function sign(e) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    showPassword(false);
     await task(async () => {
       const credentials = Object.fromEntries(form);
       credentials.email = credentials.email.trim().toLowerCase();
@@ -510,64 +512,45 @@ export default function Admin({ initial, ticket, magic }) {
       <main className={"st gate entry " + (clientPage ? "client-entry" : "")}>
         <div className="entry-box">
           <LoginArt client={clientPage}/>
-          <form onSubmit={sign}>
-            <div className="stamp">
-              N<span> / </span> NETASH
+          <form className="access-form" onSubmit={sign} aria-labelledby="access-title">
+            <nav aria-label="Sign-in portal">
+              <a href="/client" aria-current={clientPage ? "page" : undefined}><FiUser aria-hidden="true"/>Client</a>
+              <a href="/admin" aria-current={!clientPage ? "page" : undefined}><FiLayers aria-hidden="true"/>Admin</a>
+            </nav>
+            <h1 id="access-title">{clientPage ? "Client sign in" : "Admin sign in"}<span>.</span></h1>
+            <p>{clientPage ? "Use your invited email to open your workspace." : "Manage projects, clients and publishing."}</p>
+            <label htmlFor="studio-email">Email address</label>
+            <div className="access-field">
+              <FiMail aria-hidden="true"/>
+              <input id="studio-email" type="email" required autoComplete="username" name="email"
+                autoCapitalize="none" spellCheck={false} placeholder="you@example.com" />
             </div>
-            <h1>
-              {clientPage ? "Client sign in" : "Admin sign in"}
-              <span>.</span>
-            </h1>
-            <p>
-              {clientPage
-                ? "Use your invited email and password. New here? Open the invitation email to set your password first."
-                : "Manage websites, invite clients and approve publications."}
-            </p>
-            <label>
-              Email
-              <input
-                type="email"
-                required
-                autoComplete="username"
-                name="email"
-              />
-            </label>
-            <label>
-              Password
-              <input
-                type={reveal ? "text" : "password"}
-                autoComplete="current-password"
-                required
-                name="password"
-              />
-            </label>
-            <button
-              type="button"
-              aria-pressed={reveal}
-              onClick={() => showPassword((v) => !v)}
-            >
-              {reveal ? "Hide password" : "Show password"}
-            </button>
-            <button disabled={!!busy} className="go">
-              {busy ? "Checking…" : "Sign in   ↗"}
+            <div className="access-row">
+              <label htmlFor="studio-password">Password</label>
+              <button type="button" disabled={!!busy}
+                onClick={(e) => {showPassword(false); recover({email:e.currentTarget.form.elements.email.value})}}>
+                Forgot password?
+              </button>
+            </div>
+            <div className="access-field">
+              <FiLock aria-hidden="true"/>
+              <input id="studio-password" type={reveal ? "text" : "password"} autoComplete="current-password"
+                required name="password" placeholder="Enter your password"
+                onKeyUp={e=>setCaps(e.getModifierState("CapsLock"))}
+                onBlur={()=>setCaps(false)}/>
+              <button type="button" className="access-eye" aria-controls="studio-password"
+                aria-label={reveal ? "Hide password" : "Show password"}
+                title={reveal ? "Hide password" : "Show password"}
+                onMouseDown={e=>e.preventDefault()} onClick={()=>showPassword(v=>!v)}>
+                {reveal ? <FiEyeOff aria-hidden="true"/> : <FiEye aria-hidden="true"/>}
+              </button>
+            </div>
+            {caps && <small role="status">Caps Lock is on</small>}
+            <button type="submit" disabled={!!busy} className="go">
+              {busy ? "Signing in…" : <>Sign in <FiArrowRight aria-hidden="true"/></>}
             </button>
             <p role="status">{msg}</p>
-            <button
-              type="button"
-              style={{ marginBottom: 20, color: "var(--te)" }}
-              disabled={!!busy}
-              onClick={(e) =>
-                recover({ email: e.currentTarget.form.elements.email.value })
-              }
-            >
-              Forgot password?
-            </button>
-            <a
-              className="entry-switch"
-              href={clientPage ? "/admin" : "/client"}
-            >
-              {clientPage ? "Owner sign in →" : "Client sign in →"}
-            </a>
+            {clientPage && <aside>First visit? Open your invitation email to set a password.</aside>}
           </form>
         </div>
       </main>

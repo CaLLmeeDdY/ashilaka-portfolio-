@@ -62,3 +62,62 @@ body:has(.bill-paper) :is(.spacebar,.biz>.projects-head,.biz-message,.ledger-gri
 body:has(.bill-paper) :is(.st,.space,.biz,.ledger-grid,.box,.bill-paper){display:block!important;min-height:0!important;background:white!important;color:black!important;border:0!important;width:auto!important;padding:0!important;margin:0!important;overflow:visible!important}
 }
 .st .adverts{margin-top:18px}.st .biz .projects-head h1{color:var(--fg)}.st .biz .box h2{color:var(--fg)}
+
+/* Shared Studio access */
+.st.entry.gate:has(.access-form){background:radial-gradient(80% 80% at 22% 25%,color-mix(in srgb,var(--te) 10%,#050910),transparent),#050810;min-height:100svh}
+.st.entry .entry-box:has(.access-form){max-width:1020px;border:1px solid #ffffff20;border-radius:24px;box-shadow:0 36px 100px #0008}
+.st.entry .entry-art{background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--te) 9%,#080f19),transparent 68%),#070d16}
+.st.entry .entry-art:before{content:"";position:absolute;inset:0;background:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(transparent,#000 40%,transparent)}
+.st.entry .entry-art small{display:flex;gap:9px;align-items:center;font:750 14px system-ui;letter-spacing:.13em;color:white}
+.entry-art small svg{color:var(--te)}
+.entry-art small span{font-weight:400;color:#b5c5d3}
+.st.entry .entry-art h2{font-size:clamp(24px,2.3vw,33px);max-width:none;letter-spacing:-.04em}
+.st.entry .scene-picker button{border:1px solid transparent;border-radius:24px;background:#ffffff09;min-height:40px}
+.st.entry .scene-picker button:hover{color:white;background:#ffffff16}
+.st.entry .entry-box form.access-form{padding:clamp(32px,4.3vw,58px);background:#101620;display:flex;flex-direction:column;justify-content:center;min-width:0;text-align:left;font-family:Inter,system-ui,sans-serif}
+.access-form nav,.access-form nav a,.access-form .go,.access-field,.access-row{display:flex;align-items:center}
+.access-form nav{padding:4px;border:1px solid #28323f;border-radius:14px;background:#080e17}
+.access-form nav a{flex:1;gap:8px;justify-content:center;min-height:42px;border-radius:10px;text-decoration:none;color:#a9b7c6;font-size:14px;font-weight:550}
+.access-form nav a:hover{color:white}
+.access-form nav a[aria-current]{background:color-mix(in srgb,var(--te) 11%,#101922);color:var(--te);box-shadow:inset 0 0 0 1px #ffffff12}
+.st.entry .entry-box .access-form h1{font:650 clamp(29px,3vw,40px)/1.15 system-ui;letter-spacing:-.05em;margin:32px 0 7px}
+.access-form h1 span,.access-form small{color:var(--te)}
+.st.entry .access-form p,.access-form aside{font-size:14px;line-height:1.55;color:#afbdcc;margin:0 0 26px}
+.st.entry .access-form label{color:#e3e9f0;margin:0;font-size:14px;font-weight:550}
+.access-row{justify-content:space-between;margin-top:9px;flex-wrap:wrap}
+.st.entry .access-row button,.st.entry .access-field button{width:auto;min-height:44px;background:none;border:0;margin:0;padding:0;color:var(--te);font-size:13px;font-weight:500}
+.access-row button:hover{text-decoration:underline}
+.access-field{position:relative;color:#8d9eb1;margin-top:6px}
+.access-row + .access-field{margin:0}
+.access-field>svg{position:absolute;left:16px;pointer-events:none}
+.st.entry .access-form input{margin:0;min-width:0;padding:0 14px 0 44px;height:52px;background:#090f19;border:1px solid #303c4c;transition:border-color .2s,box-shadow .2s}
+.st.entry .access-form input::placeholder{color:#8697aa}
+.st.entry .access-form input[name=password]{padding-right:50px}
+.st.entry .access-form input:focus{outline:none;border-color:var(--te);box-shadow:0 0 0 3px color-mix(in srgb,var(--te) 13%,transparent)}
+.access-field:focus-within>svg{color:var(--te)}
+.st.entry .access-field button.access-eye{position:absolute;right:4px;width:44px;display:grid;place-items:center;font-size:17px;color:#aab8ca}
+.st.entry .access-field button:hover{color:white;background:#ffffff0c}
+.st.entry form.access-form button.go{margin:24px 0 0;justify-content:center;gap:10px;font-size:16px;border:0;font-weight:650}
+.access-form .go:hover{filter:brightness(1.06)}
+.st.entry .access-form p[role=status]:empty{display:none}
+.st.entry .access-form p[role=status],.access-form aside{margin:16px 0 0;font-size:13px}
+.st.entry .access-form p[role=status]{color:#ffbbaa}
+@media(prefers-reduced-motion:no-preference){
+.access-form .go svg{transition:transform .2s}
+.access-form .go:hover svg{transform:translateX(4px)}
+.access-form nav a{transition:background .2s}
+}
+@media(max-width:760px){
+.st.entry.gate:has(.access-form){padding:12px}
+.st.entry .entry-box:has(.access-form){grid-template-columns:minmax(0,1fr);max-width:490px}
+.st.entry .entry-box form.access-form{padding:22px clamp(16px,5vw,28px) 28px}
+.st.entry .entry-art{min-height:142px;padding:20px}
+.st.entry .entry-art>.sky{width:43%;left:auto;right:0;height:73%}
+.st.entry .entry-art h2{display:none}
+.st.entry .entry-art small{font-size:12px;gap:6px}
+.st.entry .entry-box .access-form h1{margin-top:22px}
+.st.entry .scene-picker button{padding:5px 8px;font-size:12px}
+.st.entry .access-form h1+p{margin-bottom:18px}
+}
+@media(max-width:760px){.st.entry .entry-art>.sky{mask-image:linear-gradient(transparent 0%,black 15%,black 48%,transparent 80%)}}
+@media(min-width:761px){.st.entry .entry-art>.sky{mask-image:linear-gradient(transparent 9%,black 23%,black 70%,transparent 99%)}}
