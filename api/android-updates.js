@@ -18,6 +18,7 @@ export function releaseFeed(rows) {
       if (releases.has(build) || build < 4000) continue
       const urgent = /^\[urgent\]/i.test(release.name || '')
       releases.set(build,{version,build,tag,urgent,bytes:asset.size,
+        ...(/^sha256:[a-f0-9]{64}$/.test(asset.digest) ? {sha256:asset.digest.slice(7)} : {}),
         date:release.published_at.slice(0,10),
         notes:(release.body || '').replace(/\s+/g,' ').trim().slice(0,320)})
     }
@@ -32,7 +33,7 @@ export default async function handler(req,res) {
     if (!response.ok) throw Error()
     const releases = releaseFeed(await response.json())
     if (!releases.length) throw Error()
-    res.setHeader('Cache-Control','public, max-age=60, s-maxage=900, stale-while-revalidate=3600')
+    res.setHeader('Cache-Control','public, max-age=60, s-maxage=120, stale-if-error=3600')
     return res.status(200).json({releases})
   } catch {
     res.setHeader('Cache-Control','no-store')

@@ -9,16 +9,21 @@ import StudioShowcase from "./StudioShowcase";
 import { original, links } from "./data";
 import { safe, photo } from "./store";
 export default function App({ data = original }) {
-  const [available, setAvailable] = useState(false);
+  const [hubRelease, setHubRelease] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/android-updates", { signal: controller.signal })
       .then((r) => r.ok ? r.json() : null)
       .then((feed) => {
-        const latest = feed?.releases?.[0];
-        if (latest?.build === 4002 && latest.version === "4.0.2" &&
-            latest.tag === "v4.0.2-field.1" && latest.bytes === 69889469) {
-          setAvailable(true);
+        const latest = feed?.releases?.find(r => r.build===4101 && r.tag==="v4.1.0" && r.version==="4.1.0");
+        if (Number.isSafeInteger(latest?.bytes) && latest.bytes>0 && /^[a-f0-9]{64}$/.test(latest.sha256)) {
+          setHubRelease({
+            version: "Android 7+ · v4.1.0 · " + (latest.bytes/1e6).toFixed(1) + " MB",
+            button: "Download v4.1.0 APK",
+            url: "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.1.0/NETASH_OS-4.1.0-4101.apk",
+            notes: "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/tag/v4.1.0",
+            sha256: latest.sha256,
+          });
         }
       })
       .catch(() => { /* Retain the existing download if the feed is offline. */ });
@@ -26,7 +31,7 @@ export default function App({ data = original }) {
   }, []);
   const d = { ...original, ...data },
     contact = d,
-    fieldBuild = available && d.url === original.url ? {
+    fieldBuild = d.url === original.url ? hubRelease ?? {
       version: "Android 7+ · v4.0.2 field beta · 69.9 MB",
       button: "Download v4.0.2 APK",
       url: "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.0.2-field.1/NETASH_OS-4.0.2-4002.apk",
@@ -239,6 +244,7 @@ export default function App({ data = original }) {
             </h2>
             <p>{d.work}</p>
             <p className="hub-copy">{d.hub}</p>
+            <a href="#technician-hub">Explore six Technician’s Hub screens ↓</a>
           </div>
           <div className="screens">
             <div className="gallery-bar">
@@ -312,7 +318,9 @@ export default function App({ data = original }) {
           </div>
           <div className="download">
             <p className="version">{fieldBuild.version}</p>
-            {fieldBuild !== d && (
+            {fieldBuild === hubRelease ? (
+              <p>Open the drawer and choose Technician’s Hub. Sign in for site records, team chat and shared scores. Tap the bell for update alerts.</p>
+            ) : fieldBuild !== d && (
               <p style={{ fontSize: 15, lineHeight: 1.6, marginBottom: 16 }}>
                 <strong>New in 4.0.2</strong> · Choose Full test or Data saver once, then tap SPEED for download and upload readings.
                 Open the bell for release history and optional Android update alerts.
@@ -417,7 +425,7 @@ export default function App({ data = original }) {
             </a>
           </div>
         </div>
-        <HubPreview />
+        <HubPreview release={fieldBuild===hubRelease ? hubRelease : null} />
       </section>
     );
   }
