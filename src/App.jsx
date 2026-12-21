@@ -1,3 +1,4 @@
+import HubPreview from "./HubPreview";
 import { Blocks, PageLinks } from "./Blocks";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import MatrixBackground from "./MatrixBackground";
@@ -226,6 +227,7 @@ export default function App({ data = original }) {
           <p className="eyebrow">01 / Selected work</p>
           <a href="#studio">Website studio ↓</a>
           <a href="#netash-os">Android app ↓</a>
+          <a href="#technician-hub">Technician Hub ↓</a>
         </div>
         <StudioShowcase chat={d.chat} />
         <div id="netash-os" className="project">
@@ -414,6 +416,7 @@ export default function App({ data = original }) {
             </a>
           </div>
         </div>
+        <HubPreview />
       </section>
     );
   }
@@ -561,7 +564,7 @@ export default function App({ data = original }) {
   useEffect(() => {
     if (
       window === parent &&
-      ["#studio", "#netash-os", "#projects"].includes(location.hash)
+      ["#studio", "#netash-os", "#projects","#technician-hub"].includes(location.hash)
     )
       ref.current
         ?.querySelector(location.hash)
