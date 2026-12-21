@@ -1,3 +1,4 @@
+import "./entry-feedback.css";
 import LiveAddress from "./LiveAddress";
 import { siteName } from "./siteAddress.js";
 import { FiExternalLink, FiEye, FiEyeOff, FiArrowRight, FiMail, FiLock, FiUser, FiLayers } from "react-icons/fi";
@@ -528,15 +529,12 @@ export default function Admin({ initial, ticket, magic }) {
           <form className="access-form" aria-busy={!!busy} onSubmit={sign} aria-labelledby="access-title">
             <h1 id="access-title">Welcome back<span>.</span></h1>
             <p>{clientPage ? "Sign in to edit and review your website." : "Sign in to manage clients and publish sites."}</p>
-            <nav aria-label="Sign-in portal">
-              <a href="/client" aria-current={clientPage ? "page" : undefined}><FiUser aria-hidden="true"/>Client</a>
-              <a href="/admin" aria-current={!clientPage ? "page" : undefined}><FiLayers aria-hidden="true"/>Admin</a>
-            </nav>
             <label htmlFor="studio-email">Email address</label>
             <div className="access-field">
               <FiMail aria-hidden="true"/>
               <input id="studio-email" type="email" required autoComplete="username" name="email"
                 autoCapitalize="none" spellCheck={false} placeholder="you@example.com" />
+              <span className="mail-ok" aria-hidden="true">✓</span>
             </div>
             <div className="access-row">
               <label htmlFor="studio-password">Password</label>
@@ -563,6 +561,9 @@ export default function Admin({ initial, ticket, magic }) {
               {busy ? "Signing in…" : <>{clientPage ? "Sign in as client" : "Sign in as admin"} <FiArrowRight aria-hidden="true"/></>}
             </button>
             <p role="status">{msg}</p>
+            <a className="portal-switch" href={clientPage ? "/admin" : "/client"}>
+              {clientPage ? "Admin sign-in" : "Client sign-in"} <FiArrowRight aria-hidden="true"/>
+            </a>
             {clientPage && <aside>First visit? Open your invitation email to set a password.</aside>}
           </form>
         </div>

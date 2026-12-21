@@ -1,0 +1,14 @@
+.studio-login .access-form a.portal-switch {
+ display:flex; align-items:center; justify-content:center; gap:8px;
+ min-height:44px; color:var(--te); font-size:14px; text-decoration:none;
+}
+.studio-login .portal-switch:hover {text-decoration:underline}
+.studio-login .access-form :is(button,a):focus-visible {outline:2px solid var(--te);outline-offset:3px}
+.studio-login #studio-email {padding-right:44px}
+.mail-ok {position:absolute;right:16px;color:var(--te);opacity:0;pointer-events:none}
+#studio-email:valid + .mail-ok {opacity:1}
+@media(prefers-reduced-motion:no-preference){
+ .studio-login .mail-ok,.studio-login .access-form button {transition:opacity .18s,transform .15s}
+ .studio-login .access-form button:enabled:active {transform:scale(.97)}
+ .studio-login .go:enabled:hover svg {transform:translateX(3px)}
+}
