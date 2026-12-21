@@ -456,3 +456,133 @@
   color: #ffdcaa;
   background: #372c23;
 }
+
+/* Workspace navigation and project explorer */
+.st.shell.Ocean {
+  --floor:#070c13; --panel:#101620; --tile:#161f2c; --line:#283545;
+  --wash:#163337; --te:#76ebd0; --fg:#eff5f9; --muted:#adbdcd;
+}
+.st.shell.Plum {
+  --floor:#0a0b14; --panel:#141622; --tile:#1c1f31; --line:#32364a;
+  --wash:#2b2849; --te:#c4bdff; --muted:#bbbcd4;
+}
+.st.shell.homeboard,.st.shell .sidebar,.st.shell .studio-rail {
+  font-family:Inter,system-ui,sans-serif;
+}
+.desk-space {display:grid;grid-template-columns:236px minmax(0,1fr);align-items:start}
+.desk-fixed {position:sticky;top:0}
+.st.shell .desk-nav {
+  background:var(--panel);height:100dvh;overflow:auto;scrollbar-width:thin;
+  display:flex;flex-direction:column;padding:22px 14px;gap:4px;border-right:1px solid var(--line);
+  overscroll-behavior:contain;
+}
+.desk-nav>div:first-child,.desk-nav label,.desk-brand,.desk-mobile,.desk-find,.desk-tools button,.desk-stats button,.welcome button {
+  display:flex;align-items:center;gap:9px;
+}
+.desk-brand {font:750 13px system-ui;letter-spacing:.12em;color:var(--fg);white-space:nowrap}
+.desk-brand svg {color:var(--te)}
+.desk-brand span {font-weight:400;color:var(--muted)}
+.desk-nav>div:first-child {padding:2px 10px 14px;justify-content:space-between}
+.st.shell .desk-nav small,.st.shell .desk-nav .desk-account small {
+  display:block;font:650 10px system-ui;text-transform:uppercase;letter-spacing:.14em;
+  color:var(--muted);margin:20px 11px 8px;
+}
+.st.shell .desk-space .desk-nav button:not(.go,.t-card,.t-use) {
+  display:flex;align-items:center;width:100%;gap:12px;padding:10px 12px;min-height:44px;
+  border-radius:11px;border:1px solid transparent;background:transparent;color:var(--fg);
+  font:530 14px system-ui;text-align:left;
+}
+.st.shell .desk-space .desk-nav button:is(:hover,[aria-current=page]):not(.go,.t-card,.t-use) {
+  color:var(--te);background:var(--wash);border-color:color-mix(in srgb,var(--te) 17%,transparent);
+}
+.desk-nav button svg,.desk-mobile button svg,.desk-tools button svg {font-size:17px;flex:none}
+.desk-nav button b {margin-left:auto;font:600 12px system-ui;font-variant-numeric:tabular-nums}
+.desk-account {margin-top:auto;border-top:1px solid var(--line)}
+.st.shell .desk-nav label {display:flex;align-items:center;justify-content:space-between;margin:6px 10px}
+.st.shell .desk-nav .look {min-height:40px}
+.st.shell .desk-nav .portrait-chip,.desk-mobile .portrait-chip {width:26px;height:26px;margin:0;font-size:13px}
+.st.shell .desk-space .desk-fixed .desk-nav button.desk-close,.desk-mobile {display:none}
+.st.shell .desk-space .desk-nav button.desk-close {width:44px}
+.desk-drawer {margin:0;padding:0;max-height:none;max-width:90vw;width:290px;border:0;background:var(--panel)}
+.desk-drawer::backdrop {background:#02060dc2;backdrop-filter:blur(5px)}
+body:has(.desk-drawer[open]) {overflow:hidden}
+.desk-page {min-width:0}
+.desk-page .board {width:min(93%,1220px);padding-top:clamp(20px,3vw,42px);overflow-wrap:anywhere}
+.st.shell .desk-page .welcome {padding:clamp(23px,3vw,40px);background:linear-gradient(108deg,var(--panel) 35%,color-mix(in srgb,var(--wash) 63%,var(--panel)));border-radius:21px}
+.st.shell .desk-page .welcome h1 {font:650 clamp(32px,3.5vw,49px)/1.13 system-ui;letter-spacing:-.052em}
+.st.shell .desk-page .welcome p {font:400 15px/1.55 system-ui;margin:10px 0 21px}
+.desk-page .welcome-sky {mask-image:linear-gradient(90deg,transparent,#000 45%)}
+.st.shell .desk-page :is(.welcome,.projectgrid,.desk-tools,.desk-mobile) button {min-height:42px;border-radius:11px}
+.desk-page .welcome button svg {font-size:16px}
+.desk-stats {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:12px;margin:18px 0 30px}
+.st.shell .space .desk-stats button:not(.go,.t-card) {
+  padding:17px;display:grid;grid-template-columns:auto 1fr;gap:3px 14px;text-align:left;
+  background:var(--panel);border-radius:16px;font:500 13px system-ui;color:var(--muted);
+}
+.st.shell .space .desk-stats button:is(:hover,[aria-pressed=true]):not(.go,.t-card) {border-color:var(--te);background:color-mix(in srgb,var(--wash) 45%,var(--panel))}
+.desk-stats svg {grid-row:span 2;font-size:20px;color:var(--te)}
+.desk-stats strong {font:650 24px/1.2 system-ui;color:var(--fg);letter-spacing:-.04em}
+.st.shell .desk-tools h2 {font:650 24px system-ui;letter-spacing:-.045em;margin:0 auto 0 0}
+.desk-tools {gap:6px;scroll-margin:80px}
+.desk-tools button {justify-content:center;width:42px}
+.desk-find {position:relative}
+.desk-find svg {position:absolute;left:13px;color:var(--muted)}
+.st.shell .desk-find input {width:100%;height:42px;padding-left:38px;border-radius:12px}
+.st.shell .desk-page .projectgrid {gap:16px;margin-top:14px}
+.st.shell .projectgrid article {display:flex;flex-direction:column;min-width:0}
+.st.shell .projectgrid article:focus-within {border-color:var(--te)}
+.desk-page .cover {height:108px;flex:none}
+.st.shell .desk-page .info {flex:1;display:flex;flex-direction:column;padding:18px;min-width:0}
+.st.shell .desk-page .info .quick {margin-top:auto;gap:7px}
+.st.shell .desk-page .info h3 {font:650 21px/1.2 system-ui;letter-spacing:-.035em}
+.st.shell .desk-page .info p {font-size:13px}
+.st.shell .desk-page .info a {color:var(--te);padding:10px 5px}
+.st.shell .desk-page .info small,.desk-page .welcome small {font:650 11px system-ui;letter-spacing:.1em}
+.st.shell .desk-page .desk-list {grid-template-columns:minmax(0,1fr);gap:10px}
+.st.shell .desk-list article {flex-direction:row}
+.desk-list .cover {width:113px;height:auto;min-height:104px;flex-direction:column;padding:12px;gap:12px}
+.desk-list .cover strong {align-self:start;font-size:28px}
+.desk-list .cover small {font-size:11px;padding:5px 8px}
+.st.shell .desk-list .info p {margin-bottom:10px}
+@media(min-width:1100px){
+  .st.shell .desk-page .desk-list .info {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,45%);align-content:center;column-gap:14px}
+  .st.shell .desk-page .desk-list .quick {grid-area:1/2/4/3;justify-content:end;margin:auto 0}
+}
+@media(max-width:980px){
+  .desk-space {display:block}
+  .desk-fixed {display:none}
+  .desk-mobile {display:flex;position:sticky;top:0;z-index:5;background:var(--panel);padding:9px 4%;justify-content:space-between;border-bottom:1px solid var(--line)}
+  .desk-mobile button {display:grid;place-items:center;width:44px;padding:4px!important}
+  .desk-page .board {width:92%}
+}
+@media(max-width:680px){
+  .desk-stats {gap:8px;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 22px}
+  .desk-stats:has(:nth-child(4)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .st.shell .space .desk-stats button:not(.go,.t-card) {display:flex;flex-direction:column;justify-content:center;text-align:center;padding:12px 4px;font-size:12px}
+  .desk-stats svg {display:none}
+  .desk-find {flex:1;min-width:0}
+  .st.shell .desk-find input {font-size:16px;padding-left:12px}
+  .desk-find svg {display:none}
+  .st.shell .desk-tools h2 {width:100%;margin-bottom:7px;scroll-margin-top:78px}
+  .desk-page .welcome .welcome-sky {opacity:.23;width:58%}
+  .st.shell .desk-page .welcome {padding:20px}
+  .st.shell .desk-page .welcome .quick {gap:6px}
+  .st.shell .desk-page .welcome button {padding:8px 10px}
+  .st.shell .desk-page .desk-list .info {padding:13px}
+  .desk-list .cover {width:78px;padding:8px;justify-content:start}
+  .desk-list .cover small {padding:3px 5px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .desk-nav button,.desk-page .projectgrid article,.desk-stats button {transition:background .2s,border-color .2s,transform .2s}
+  .desk-page .projectgrid article:hover,.desk-stats button:hover {transform:translateY(-2px)}
+  .desk-drawer[open] {animation:studioOpen .18s ease-out}
+  @keyframes studioOpen {from{transform:translateX(-100%)}}
+}
+@media print {
+  .desk-mobile,.desk-fixed,.desk-drawer {display:none!important}
+}
+.st.shell .desk-stats button:focus-visible,.st.shell .desk-nav button:focus-visible {outline:2px solid var(--te);outline-offset:-2px}
+.st.shell .desk-page .personal :is(input,textarea,select):focus-visible {outline:2px solid var(--te);outline-offset:1px}
+.st.shell .desk-page .biz .quick button,.st.shell .desk-page .personal button {min-height:42px;border-radius:11px}
+.st.shell .desk-page .personal h2,.st.shell .desk-page .biz h1 {font:650 clamp(26px,3vw,38px)/1.16 system-ui;letter-spacing:-.045em;margin:0 0 12px}
+@media(max-width:680px){.st.shell .desk-nav .look{font-size:16px}}

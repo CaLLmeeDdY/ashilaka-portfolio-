@@ -357,3 +357,44 @@
     display: none;
   }
 }
+
+/* Editor navigation */
+.st.desk .panel-find {
+  position:relative;display:flex;align-items:center;padding:12px 0 6px;
+  background:var(--panel);z-index:1;
+}
+.st.desk .panel-find>svg {position:absolute;left:12px;color:var(--muted);width:16px}
+.st.desk.shell .panel-find input[type=search] {
+  width:100%;min-width:0;margin:0;padding:0 8px 0 35px;height:42px;font-size:14px;
+  color:var(--fg);background:var(--floor);border:1px solid var(--line);border-radius:11px;
+}
+.st.desk .panel-find input::placeholder {color:var(--muted)}
+.st.desk .studio-rail .panel-find {position:sticky;top:0}
+.st.desk .studio-rail {scroll-padding-top:66px;scrollbar-color:var(--line) transparent}
+.st.desk .panel-category svg:last-child:not(:first-child) {margin-left:auto;flex:none;width:14px;color:var(--te)}
+.st.desk .sidebar nav.panel-picker .panel-title {z-index:2}
+.st.desk .sidebar nav.panel-picker .panel-find input[type=search] {font-size:16px}
+.st.desk .sidebar nav.panel-picker .panel-category button {border-radius:12px;min-height:54px}
+.st.desk .sidebar main>h1 {font:650 23px/1.2 system-ui;letter-spacing:-.04em;padding:6px 0 14px;border-bottom:1px solid var(--line)}
+.st.desk .sidebar main {scrollbar-color:var(--line) transparent}
+.st.desk .sidebar aside>a {color:var(--te);display:flex;align-items:center;gap:7px;width:fit-content;padding-block:4px}
+.st.desk .sidebar aside>select {border-radius:10px}
+.st.desk .sidebar :is(input,textarea,select):focus-visible,.st.desk .panel-find input:focus-visible {
+  outline:2px solid var(--te);outline-offset:1px;
+}
+@media(min-width:1200px){
+  .st.desk .frame[data-panel] {grid-template-columns:214px clamp(334px,26vw,408px) minmax(0,1fr)}
+  .st.desk .frame nav.studio-rail {padding-inline:12px}
+  .st.desk nav.studio-rail button {border-radius:11px;min-height:42px;gap:10px;font-weight:520}
+  .st.desk nav.studio-rail button[aria-current=true] {box-shadow:none;border-color:color-mix(in srgb,var(--te) 26%,transparent);font-weight:620}
+  .st.desk nav.studio-rail button:hover svg {color:var(--te)}
+  .st.desk nav.studio-rail h2 {font:650 10px system-ui;letter-spacing:.13em}
+}
+@media(max-width:395px){
+  .st.desk .panel-category>div {grid-template-columns:1fr}
+  .st.desk .sidebar nav.panel-picker .panel-category button {min-height:44px}
+}
+.st.desk .studio-rail .panel-category>div {display:block}
+.st.desk .studio-rail .panel-category button svg {flex-shrink:0}
+.st.desk .studio-rail .panel-category button {text-align:left}
+.st.desk .studio-rail .panel-category button svg:last-child:not(:first-child) {width:14px;margin-left:auto;color:currentColor}

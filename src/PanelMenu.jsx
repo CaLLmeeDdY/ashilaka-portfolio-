@@ -1,4 +1,4 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import {
   FiGrid,
   FiSend,
@@ -46,40 +46,63 @@ const sections = [
   ],
 ];
 const labelFor = (key) => (key === "Payments" ? "Site payments" : key);
-export function PanelRail({ items, tab, openPanel }) {
+const hints = {
+  Profile:"name portrait about biography", Blocks:"content text", Sections:"order services",
+  Contact:"phone email whatsapp", Media:"photos images", Search:"seo description",
+  Appearance:"theme colors colours font background", Clients:"invite access",
+  Hosting:"publish domain dns owner setup", History:"undo restore versions",
+  Payments:"shop checkout", "M-Pesa":"mpesa paystack billing invoice"
+};
+function PanelLinks({tab,items,choose}) {
+  const [query, setQuery] = useState("");
+  const terms = query.trim().toLowerCase().split(/\s+/);
+  const groups = sections.map(([title,icons])=>[title,Object.entries(icons).filter(([key])=>
+    items.includes(key) && terms.every(term=>
+      (labelFor(key)+" "+(hints[key]||"")).toLowerCase().includes(term)))]);
+  const first = groups.find(([,links])=>links.length)?.[1][0]?.[0];
+  function go(key) {
+    setQuery("");
+    choose(key);
+  }
+  return <>
+    <div className="panel-find">
+      <FiSearch aria-hidden="true"/>
+      <input type="search" placeholder="Find a panel" aria-label="Find a panel"
+        value={query} onChange={e=>setQuery(e.target.value)}
+        onKeyDown={e=>{
+          if(e.key==="Enter" && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            if(first) go(first);
+          }
+        }}/>
+    </div>
+    {!first && <p role="status">No panels found. <button onClick={()=>setQuery("")}>Clear search</button></p>}
+    {groups.map(([name, links])=>links.length ? (
+      <div className="panel-category" key={name}>
+        <h2>{name}</h2>
+        <div>
+          {links.map(([key,Icon])=>
+            <button type="button" key={key} aria-current={key===tab?"true":undefined} onClick={()=>go(key)}>
+              <Icon aria-hidden="true"/>{labelFor(key)}{key===tab&&<FiCheck aria-hidden="true"/>}
+            </button>)}
+        </div>
+      </div>
+    ):null)}
+  </>;
+}
+export function PanelRail({items,tab,openPanel}) {
   const rail = useRef(null);
-  useEffect(() => {
-    const el = rail.current?.querySelector('[aria-current="true"]');
-    if (el && el.offsetParent) el.scrollIntoView({ block: "nearest" });
-  }, [tab]);
-  return (
-    <nav className="studio-rail" aria-label="Project sections" ref={rail}>
-      {sections.map(([title, icons]) => {
-        const links = Object.entries(icons).filter(([key]) =>
-          items.includes(key),
-        );
-        return links.length ? (
-          <div key={title}>
-            <h2>{title}</h2>
-            {links.map(([key, Icon]) => (
-              <button
-                type="button"
-                key={key}
-                aria-current={key === tab ? "true" : undefined}
-                onClick={() => openPanel(key)}
-              >
-                <Icon aria-hidden="true" />
-                {labelFor(key)}
-              </button>
-            ))}
-          </div>
-        ) : null;
-      })}
-    </nav>
-  );
+  useEffect(()=>{
+    const el=rail.current?.querySelector('[aria-current="true"]');
+    if(el?.offsetParent) el.scrollIntoView({block:"nearest"});
+  },[tab]);
+  return <nav className="studio-rail" aria-label="Project sections" ref={rail}>
+    <PanelLinks items={items} tab={tab} choose={openPanel}/>
+  </nav>;
 }
 export default function PanelMenu({ tab, items, openPanel }) {
   const dialog = useRef(null);
+  const [session, reset] = useState(0);
   const groups = sections.map(([name, icons]) => [
     name,
     Object.entries(icons).filter(([key]) => items.includes(key)),
@@ -140,6 +163,7 @@ export default function PanelMenu({ tab, items, openPanel }) {
       })}
       <dialog
         ref={dialog}
+        onClose={()=>reset(v=>v+1)}
         aria-label="All editor panels"
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current.close();
@@ -155,26 +179,7 @@ export default function PanelMenu({ tab, items, openPanel }) {
               <FiX />
             </button>
           </div>
-          {groups.map(([name, links]) =>
-            links.length ? (
-              <div className="panel-category" key={name}>
-                <h2>{name}</h2>
-                <div>
-                  {links.map(([key, Icon]) => (
-                    <button
-                      key={key}
-                      aria-current={key === tab}
-                      onClick={() => go(key)}
-                    >
-                      <Icon />
-                      {labelFor(key)}
-                      {key === tab && <FiCheck />}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null,
-          )}
+          <PanelLinks key={session} items={items} tab={tab} choose={go}/>
         </div>
       </dialog>
     </nav>

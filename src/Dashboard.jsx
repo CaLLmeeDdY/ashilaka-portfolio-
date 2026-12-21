@@ -1,6 +1,7 @@
 import {Identity,Sky,Avatar} from "./Identity"
 import BusinessDesk from "./BusinessDesk"
-import React, { useState, useEffect } from "react";
+import {FiGrid,FiGlobe,FiInbox,FiBriefcase,FiLogOut,FiMenu,FiX,FiList,FiEdit3,FiRefreshCw,FiPlus,FiLayers,FiCopy,FiSearch} from "react-icons/fi";
+import React, { useState, useEffect, useRef } from "react";
 import { api, pathFor } from "./store";
 import "./dashboard.css";
 
@@ -39,12 +40,13 @@ export function Pattern({ seed = 0 }) {
 }
 export function useLook(scope) {
   const key = "netash-desk-" + scope;
+  const fallback = scope === "client" ? "Plum" : "Ocean";
   const read = () => {
     try {
       const v = localStorage.getItem(key);
-      return ["Plum", "Daylight", "Ocean"].includes(v) ? v : "Ocean";
+      return ["Plum", "Daylight", "Ocean"].includes(v) ? v : fallback;
     } catch {
-      return "Ocean";
+      return fallback;
     }
   };
   const [look, choose] = useState(read);
@@ -91,6 +93,8 @@ export default function Dashboard({
     [published, live] = useState([]),
     [issue, warn] = useState("");
   const [panel,open]=useState("projects"),[identity,record]=useState(),[failure,fail]=useState(false)
+  const drawer = useRef(null);
+  const [compact, arrange] = useState(false);
   const profile=identity?.body||{}
   function loadProfile(){
     fail(false)
@@ -122,7 +126,7 @@ export default function Dashboard({
           ? queue.includes(x)
           : filter === "Live"
             ? published.includes(x)
-            : reviewOnly.some((s) => s.slug === x))) &&
+            : filter === "Editable" ? sites.includes(x) : reviewOnly.some((s) => s.slug === x))) &&
       (title(x) + " " + x).toLowerCase().includes(search.toLowerCase().trim()),
   );
   useEffect(() => {
@@ -158,23 +162,60 @@ export default function Dashboard({
       active = false;
     };
   }, [sites, token]);
+  const views = [
+    ["All", manager ? "All projects" : "My websites", FiGrid, all.length],
+    ["Live", "Published", FiGlobe, published.length],
+    ...(manager ? [["For review", "Awaiting review", FiInbox, queue.length]]
+      : [["Editable", "Editable", FiEdit3, sites.length], ["Review only", "Review only", FiInbox, reviewOnly.length]])
+  ];
+  function navigate(destination, view = "All") {
+    drawer.current?.close();
+    if (destination === "projects") {
+      pick(view);
+      find("");
+    }
+    open(destination);
+    window.scrollTo({top:0,behavior:"instant"});
+  }
+  useEffect(() => { window.scrollTo({top:0,behavior:"instant"}); }, [panel]);
+  const brand = <strong className="desk-brand">
+    <svg aria-hidden="true" viewBox="0 0 32 32" width="28" height="28" fill="currentColor"><path d="M2 28V4h6l16 17V4h6v24h-6L8 11v17zM12 4h8v8z"/></svg>
+    NETASH <span>STUDIO</span>
+  </strong>;
+  const menu = <nav aria-label="Workspace navigation" className="desk-nav">
+    <div>{brand}<button className="desk-close" aria-label="Close menu" onClick={()=>drawer.current.close()}><FiX/></button></div>
+    <small>{manager ? "Admin workspace" : "Client workspace"}</small>
+    {views.map(([id,label,Icon,n])=>
+      <button key={id} onClick={()=>navigate("projects",id)} aria-current={panel==="projects" && filter===id ? "page" : undefined}>
+        <Icon aria-hidden="true"/>{label}<b>{n}</b>
+      </button>)}
+    {manager && <>
+      <small>Manage</small>
+      <button aria-current={panel==="business"?"page":undefined} onClick={()=>navigate("business")}><FiBriefcase/>Business</button>
+      <button disabled={busy} onClick={()=>{drawer.current.close(); enter("netash","templates")}}><FiLayers/>Templates</button>
+      <button disabled={busy} onClick={()=>{drawer.current.close(); enter("netash","clone")}}><FiCopy/>Clone Mode</button>
+    </>}
+    <div className="desk-account">
+      <small>Account</small>
+      <button aria-current={panel==="profile"?"page":undefined} disabled={identity===undefined&&!failure}
+        onClick={()=>failure?loadProfile():navigate("profile")}>
+        <Avatar profile={profile}/><span>{failure?"Retry profile":"My profile"}</span>
+      </button>
+      <label>Theme {lookControl}</label>
+      <button disabled={busy} onClick={exit}><FiLogOut/>Sign out</button>
+    </div>
+  </nav>;
   return (
-    <div className="space">
-      <header className="spacebar">
-        <strong>
-          <span className="nmark">N</span> NETASH <span>/</span>{" "}
-          {manager ? "Studio" : "Client portal"}
-        </strong>
-        <div>
-          {manager&&panel==="projects"&&<button className="go" onClick={()=>open("business")}>Business</button>}
-          {panel!=="projects"&&<button onClick={()=>open("projects")}>← Projects</button>}
-          <button className="identity-button" aria-label={failure?"Retry profile":"My profile"} disabled={identity===undefined&&!failure} onClick={()=>failure?loadProfile():open("profile")}><Avatar profile={profile}/>{failure?"Retry profile":"My profile"}</button>
-          {lookControl}
-          <button onClick={exit} disabled={busy}>
-            Sign out
-          </button>
-        </div>
-      </header>
+    <div className="space desk-space">
+      <div className="desk-fixed">{menu}</div>
+      <div className="desk-page">
+        <header className="desk-mobile">
+          <button aria-label="Open menu" aria-haspopup="dialog" onClick={()=>drawer.current.showModal()}><FiMenu/></button>
+          {brand}
+          <button aria-label={failure?"Retry profile":"My profile"} disabled={identity===undefined&&!failure}
+            onClick={()=>failure?loadProfile():navigate("profile")}><Avatar profile={profile}/></button>
+        </header>
+        <dialog ref={drawer} className="desk-drawer" aria-label="Workspace" onClick={e=>{if(e.target===drawer.current) drawer.current.close()}}>{menu}</dialog>
       {panel==="profile"?<div className="board"><Identity profile={profile} token={token} email={email} row={identity} saved={record} close={()=>open("projects")}/></div>:manager&&panel==="business"?<BusinessDesk token={token} sites={all} close={()=>open("projects")}/>:<div className="board">
         <section className="welcome">
           <div className="welcome-sky"><Sky scene={profile.scene||"Orbit"} plum={!manager}/></div>
@@ -195,19 +236,19 @@ export default function Dashboard({
                   onClick={() => enter("netash", "new")}
                   disabled={busy}
                 >
-                  ＋ New project
+                  <FiPlus/> New project
                 </button>
                 <button
                   onClick={() => enter("netash", "templates")}
                   disabled={busy}
                 >
-                  Templates
+                  <FiLayers/> Templates
                 </button>
                 <button
                   onClick={() => enter("netash", "clone")}
                   disabled={busy}
                 >
-                  Clone Mode
+                  <FiCopy/> Clone Mode
                 </button>
               </div>
             ) : (
@@ -215,18 +256,15 @@ export default function Dashboard({
             )}
           </div>
         </section>
-        <div className="metrics">
-          <div>
-            <strong>{all.length}</strong>{" "}
-            {manager ? "Projects" : "Assigned sites"}
-          </div>
-          <div>
-            <strong>{published.length}</strong> Published
-          </div>
-          <div>
-            <strong>{manager ? queue.length : sites.length}</strong>{" "}
-            {manager ? "Awaiting review" : "Editable"}
-          </div>
+        <div className="desk-stats">
+          {views.map(([id,label,Icon,n])=>
+            <button key={id} aria-pressed={filter===id} onClick={()=>{
+              pick(id); find("");
+              document.getElementById("desk-projects")?.focus({preventScroll:true});
+              document.getElementById("desk-projects")?.scrollIntoView({block:"nearest"});
+            }}>
+              <Icon/><strong>{n}</strong><span>{label}</span>
+            </button>)}
         </div>
         {unsaved && (
           <p>
@@ -236,39 +274,20 @@ export default function Dashboard({
             This draft has unsaved edits.
           </p>
         )}
-        <div className="projects-head">
-          <h2>{manager ? "Projects" : "Your access"}</h2>
-          <input
-            aria-label="Find project"
-            type="search"
-            placeholder="Search projects"
-            value={search}
-            onChange={(e) => find(e.target.value)}
-          />
-          <button disabled={busy} onClick={refresh}>
-            Refresh
-          </button>
-        </div>
-        <div className="quick">
-          {[
-            "All",
-            "Live",
-            ...(manager
-              ? ["For review"]
-              : reviewOnly.length
-                ? ["Review only"]
-                : []),
-          ].map((x) => (
-            <button aria-pressed={filter === x} key={x} onClick={() => pick(x)}>
-              {x}
-            </button>
-          ))}
+        <div className="projects-head desk-tools">
+          <h2 id="desk-projects" tabIndex={-1}>{views.find(([id])=>id===filter)?.[1]}</h2>
+          <div className="desk-find"><FiSearch/><input aria-label="Find project" type="search" placeholder="Search projects"
+            value={search} onChange={e=>find(e.target.value)}/></div>
+          <button disabled={busy} onClick={refresh} aria-label="Refresh projects" title="Refresh projects"><FiRefreshCw/></button>
+          <button aria-label="Grid view" title="Grid view" aria-pressed={!compact} onClick={()=>arrange(false)}><FiGrid/></button>
+          <button aria-label="List view" title="List view" aria-pressed={compact} onClick={()=>arrange(true)}><FiList/></button>
         </div>
         <div className="board-status" role="status">
           {busy ? "Opening…" : issue || msg}
         </div>
-        <div className="projectgrid">
-          {shown.map((s, i) => {
+        <div className={compact ? "projectgrid desk-list" : "projectgrid"}>
+          {shown.map((s) => {
+            const i = all.indexOf(s);
             const readOnly = reviewOnly.find((x) => x.slug === s);
             const liveNow = published.includes(s);
             const label = title(s);
@@ -327,7 +346,7 @@ export default function Dashboard({
                             disabled={busy}
                             onClick={() => enter(s, "clone")}
                           >
-                            Clone Mode
+                            <FiCopy/> Clone Mode
                           </button>
                         )}
                         <button
@@ -349,7 +368,7 @@ export default function Dashboard({
             );
           })}
         </div>
-        {!shown.length && <p>No matching projects.</p>}
+        {!shown.length && <p>No matching projects. <button onClick={()=>navigate("projects")}>Show all</button></p>}
         {!manager && (
           <p>
             Only Edwin can publish. Use Submit for review when your draft is
@@ -357,6 +376,7 @@ export default function Dashboard({
           </p>
         )}
       </div>}
+      </div>
     </div>
   );
 }
