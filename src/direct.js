@@ -150,7 +150,7 @@ export function installTools(site, data) {
     node.prepend(bar);
   }
   attach(
-    document.querySelector(".client #home>div:first-child"),
+    document.querySelector(":is(.client,.signature) #home>div:first-child"),
     null,
     undefined,
     true,

@@ -788,7 +788,7 @@
     display: none;
   }
 }
-.editing-canvas .client .direct-tools {
+.editing-canvas :is(.client,.signature) .direct-tools {
   display: flex;
   align-items: center;
   gap: 3px;
@@ -806,12 +806,12 @@
   font: 600 12px system-ui;
   letter-spacing: 0;
 }
-.editing-canvas .client .tiles article .direct-tools,
-.editing-canvas .client figure .direct-tools {
+.editing-canvas :is(.client,.signature) .tiles article .direct-tools,
+.editing-canvas :is(.client,.signature) figure .direct-tools {
   margin: 6px;
   max-width: calc(100% - 12px);
 }
-.editing-canvas .client .direct-tools button {
+.editing-canvas :is(.client,.signature) .direct-tools button {
   background: transparent;
   color: inherit;
   font: inherit;
@@ -824,11 +824,11 @@
   margin: 0;
   cursor: pointer;
 }
-.editing-canvas .client .direct-tools button:is(:hover, :focus-visible) {
+.editing-canvas :is(.client,.signature) .direct-tools button:is(:hover, :focus-visible) {
   background: #224053;
   color: white;
 }
-.editing-canvas .client .direct-tools .reorder {
+.editing-canvas :is(.client,.signature) .direct-tools .reorder {
   touch-action: none;
   user-select: none;
   cursor: grab;
@@ -837,11 +837,11 @@
   outline: 3px dashed #69efd2;
   outline-offset: -2px;
 }
-.editing-canvas .client [data-edit] {
+.editing-canvas :is(.client,.signature) [data-edit] {
   cursor: text;
 }
 @media (pointer: coarse) {
-  .editing-canvas .client .direct-tools button {
+  .editing-canvas :is(.client,.signature) .direct-tools button {
     min-height: 38px;
     min-width: 34px;
   }

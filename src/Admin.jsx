@@ -283,7 +283,7 @@ export default function Admin({ initial, ticket, magic }) {
     }
   }
   function edit(key, v) {
-    patch({ [key]: v });
+    patch({ [key]: v, ...(key === "portrait" && d.scene && v ? {artwork:"Photo"} : {}) });
     if (["title", "about", "more"].includes(key)) focusOn("about");
     else if (key === "equipment") focusOn("equipment");
     else if (key === "experience") focusOn("experience");

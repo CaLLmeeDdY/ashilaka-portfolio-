@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { photo } from "./store";
 import { types } from "./Blocks";
 import "./scene.css";
-const geometry = ["Globe", "Grid", "Knot", "Echo", "Sun"];
+export const geometry = ["Globe", "Grid", "Knot", "Echo", "Sun"];
 function Sculpture({ shape, color, motion }) {
   const ref = useRef();
   useEffect(() => {
@@ -151,10 +151,11 @@ function Sculpture({ shape, color, motion }) {
     />
   );
 }
-export default function Scene({ d }) {
+export default function Scene({ d, frozen=false }) {
   const [index, choose] = useState(0),
     [paused, pause] = useState(false);
-  const sculpt = geometry.includes(d.scene) && d.motion !== false;
+  const shape = d.artwork || d.scene;
+  const sculpt = geometry.includes(shape) && d.motion !== false;
   const slides = [[photo(d.portrait), d.first]];
   for (const b of d.blocks || []) {
     if (b.page || b.hidden) continue;
@@ -173,7 +174,7 @@ export default function Scene({ d }) {
     <div
       className={"stage" + (model ? " model" : "")}
       onPointerMove={(e) => {
-        if (!d.motion || e.pointerType === "touch") return;
+        if (frozen || !d.motion || e.pointerType === "touch") return;
         const el = e.currentTarget,
           r = el.getBoundingClientRect();
         el.style.setProperty(
@@ -200,11 +201,11 @@ export default function Scene({ d }) {
           />
         )}
         {model && (
-          <Sculpture shape={d.scene} color={d.accent} motion={!paused} />
+          <Sculpture shape={shape} color={d.accent} motion={!paused && !frozen} />
         )}
       </div>
       <div className="reel">
-        {model && (
+        {model && !frozen && (
           <button
             onClick={() => pause(!paused)}
             aria-label={paused ? "Resume rotation" : "Pause rotation"}
@@ -238,4 +239,14 @@ export default function Scene({ d }) {
       </div>
     </div>
   );
+}
+
+export function ArtworkChoice({d, patch}) {
+  return <label>Hero artwork
+    <select value={d.artwork || (geometry.includes(d.scene) ? d.scene : "Photo")}
+      onChange={e=>patch({artwork:e.target.value, motion:true})}>
+      <option value="Photo">Photo gallery</option>
+      {geometry.map(shape=><option key={shape} value={shape}>{shape} · 3D</option>)}
+    </select>
+  </label>
 }

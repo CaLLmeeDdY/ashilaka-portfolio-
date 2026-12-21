@@ -443,7 +443,7 @@ const rows = [
     "Books|Monthly reconciliations./Payroll|Pay schedules and statements./Reporting|Cash flow and cost summaries.",
   ],
 ];
-export const catalog = rows.map(
+const originalDesigns = rows.map(
   (
     [
       title,
@@ -478,6 +478,39 @@ export const catalog = rows.map(
     accent: themes[theme][1],
   }),
 );
+const collections = {
+  Technology:"Technology", Hospitality:"Food & stays", Food:"Food & stays",
+  Personal:"Creative", Property:"Creative", Services:"Creative",
+  Business:"Business", Retail:"Business",
+};
+const editions = [
+  ["NETASH Signature","Technology","network","aqua","Mika Wanjala","Network engineer & web developer","Nairobi",
+   "I connect homes and offices, then build the digital tools that help their teams work.",
+   "Selected work","Fibre rollout|From route survey to the final light reading./Guest Wi-Fi|A separate network for visitors at a city hotel./Field dashboard|A mobile record of equipment and service calls.",
+   ["Globe","Classic","Expertise","Network design","Fibre planning, Wi-Fi coverage and rack layouts.","server","Website development","Responsive portfolios and client portals.","code"]],
+  ["Cloud operations","Technology","server","cobalt","Upeo Cloud","Managed infrastructure","Eldoret",
+   "We keep your team connected across offices with managed hosting, monitoring and recovery.",
+   "Choose a service","Cloud migration|Move your workloads in stages./Monitoring|Track uptime and response times./Recovery|Test backups with your team.",
+   ["Grid","Reverse","How we work","Audit","Map your applications and dependencies.","network","Migration","Test a pilot before the cutover.","code"]],
+  ["Brand strategist","Creative","design","plum","Amani K.","Brand designer","Kisumu",
+   "I turn a brand brief into a visual identity that works on a shopfront and a phone.",
+   "Studio services","Identity|A wordmark and palette for your brand./Campaigns|Launch assets for social and print./Packaging|From sketches to print-ready artwork.",
+   ["Knot","Classic","From sketch to shelf","Discovery","A workshop to find your voice.","studio","Launch","A guide your team can use.","cloth"]],
+  ["Private dining","Food & stays","dinner","spice","Kijiko","Private chef","Lamu",
+   "A coastal supper at your villa, cooked on site with the morning’s market produce.",
+   "Dining experiences","The terrace table|A three-course dinner for four./Family feast|Sharing dishes and grilled fish./Cooking class|Make coconut rice and a fresh mango relish.",
+   ["Supper","Editorial","On the table","Market mornings","We plan around the catch of the day.","food","After dark","A table set for your group.","lounge"]],
+  ["Property advisors","Business","home","linen","Mara Keys","Property advisory","Nakuru",
+   "Find a home or workspace with a local team that handles viewings and handover.",
+   "Our services","Rentals|A shortlist based on your commute./Sales|Viewings and independent inspections./Management|A single contact for repairs and renewals.",
+   ["Atelier","Reverse","Open house","Garden homes","Explore leafy streets near town.","interior","Workspaces","Tour offices with space to grow.","tower"]],
+].map(([title,category,photo,theme,first,role,location,intro,heading,content,story],i)=>({
+  title,category,photo,first,role,location,intro,heading,content,story,
+  type:"Feature",scene:story[0],design:story[1],signature:i===0,
+  background:i===0?"#060b10":themes[theme][0],accent:i===0?"#4ee7ed":themes[theme][1],
+}));
+export const catalog = [...editions,...originalDesigns].map(t=>({...t,collection:collections[t.category] || t.category}));
+
 const feature = (title, items) => ({
   ...makeBlock("Feature"),
   columns: items.length,
@@ -582,10 +615,12 @@ export function fromTemplate(t) {
         ]);
   blocks.push({ ...makeBlock("FAQ"), title: "Good to know", items: [[q, a]] });
   return {
-    ...client(kind),
+    ...client(t.signature || t.title==="Brand strategist" ? "Portfolio" : kind),
+    ...(t.signature ? {signature:true, matrix:true, rain:"#4ee7ed", speed:1, density:19, light:false,
+      about:"I work with building owners, small businesses and field teams across Kenya.", hello:"Get in touch"} : {}),
     scene,
     motion: true,
-    hello: "Contact",
+    hello: t.signature ? "Get in touch" : "Contact",
     demo: true,
     services: [],
     blocks,

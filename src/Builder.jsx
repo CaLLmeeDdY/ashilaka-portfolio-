@@ -1,3 +1,4 @@
+import { ArtworkChoice } from "./Scene";
 import Visual from "./Visual";
 import { installTools, changeOrder } from "./direct";
 import React, { useState, useEffect, useRef } from "react";
@@ -81,7 +82,7 @@ export function Canvas({
           .then((image) => {
             const now = current.current;
             if (now.slug !== site) return;
-            if (!block) return now.patch({ portrait: image });
+            if (!block) return now.patch({ portrait: image, ...(now.d.scene ? {artwork:"Photo"} : {}) });
             const blocks = now.d.blocks.map((b) => {
               if (b.id !== block) return b;
               const column = types[b.type]?.indexOf("Photo");
@@ -291,7 +292,7 @@ export function startCanvas(render) {
     "click",
     (e) => {
       const field = e.target.closest("[data-edit]");
-      if (field && !field.isContentEditable && field.closest(".client")) {
+      if (field && !field.isContentEditable && field.closest(".client, .signature")) {
         e.preventDefault();
         field.dispatchEvent(
           new MouseEvent("dblclick", { bubbles: true, cancelable: true }),
@@ -397,6 +398,7 @@ export function startCanvas(render) {
 export function Layout({ d, patch }) {
   return (
     <>
+      {d.scene && <ArtworkChoice d={d} patch={patch} />}
       {d.scene && (
         <label>
           <input

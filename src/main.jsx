@@ -1,3 +1,4 @@
+import Signature from "./Signature";
 import { sitePath, tenant, pathFor } from "./siteAddress.js";
 import Visual from "./Visual";
 import Fibre from "./Fibre";
@@ -21,6 +22,7 @@ export function PublicSite({ data: d, slug, previewPage }) {
     path.match(/^\/pages\/([a-z0-9-]+)$/)?.[1];
   const base = slug === "netash" || custom ? "/pages" : pathFor(slug);
   if (slug === "netash" && !page) return <App data={d} />;
+  if (!page && d.signature) return <Signature d={d} base={base}/>;
   if (!page && d.design === "Visual" && d.visual) return <Visual d={d} />;
   if (!page && d.design === "Fibre") return <Fibre {...{ d, slug, base }} />;
   const lead = d.blocks?.find((b) => !b.hidden && !b.page && b.items.length);
@@ -107,7 +109,7 @@ export function PublicSite({ data: d, slug, previewPage }) {
                 </a>
               )}
             </div>
-            {d.scene && <Scene d={d} />}
+            {d.scene && <Scene key={d.artwork} d={d} />}
             {!d.scene && !photo(d.portrait) && d.art && <Art kind={d.kind} />}
             {!d.scene && photo(d.portrait) && (
               <img src={photo(d.portrait)} alt={d.first} />

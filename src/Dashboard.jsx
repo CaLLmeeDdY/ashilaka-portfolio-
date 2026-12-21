@@ -342,6 +342,7 @@ export default function Dashboard({
                             Clients
                           </button>
                         )}
+                        {!manager && s !== "netash" && <button disabled={busy} onClick={()=>enter(s,"templates")}><FiLayers/> Templates</button>}
                         {!manager && (
                           <button
                             disabled={busy}

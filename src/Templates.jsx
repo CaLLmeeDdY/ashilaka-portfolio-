@@ -1,9 +1,11 @@
+import {ArtworkChoice,geometry} from "./Scene";
+import {validHost,hostname} from "./hostnames";
 import { siteName } from "./siteAddress.js";
 import React, { useState, useEffect, useRef } from "react";
 import { catalog, fromTemplate, imageURL } from "./catalog";
 import { PublicSite } from "./main";
 
-const categories = ["All", ...new Set(catalog.map((t) => t.category))];
+const categories = ["All", ...new Set(catalog.map((t) => t.collection))];
 const slugify = (s) =>
   s
     .toLowerCase()
@@ -19,6 +21,7 @@ export default function Templates({
   assigned,
 }) {
   const modal = useRef(null),
+    [wide, widen] = useState(false),
     [query, search] = useState(""),
     [cat, filter] = useState("All"),
     [pick, choose] = useState(null),
@@ -34,9 +37,9 @@ export default function Templates({
   }, []);
   const matches = catalog.filter(
     (t) =>
-      (cat === "All" || cat === t.category) &&
+      (cat === "All" || cat === t.collection) &&
       [
-        t.scene,
+        t.collection, t.scene,
         t.title,
         t.category,
         t.first,
@@ -52,6 +55,7 @@ export default function Templates({
         .includes(query.trim().toLowerCase().replaceAll(" ", "")),
   );
   function view(t) {
+    widen(false);
     choose(t);
     go("");
     say("");
@@ -67,7 +71,7 @@ export default function Templates({
     wait(true);
     try {
       const portrait = await readImage(file);
-      set((v) => ({ ...v, portrait }));
+      set((v) => ({ ...v, portrait, artwork:"Photo" }));
       say("");
     } catch (e) {
       say(e.message);
@@ -77,15 +81,16 @@ export default function Templates({
   }
   return (
     <dialog
-      className="template-dialog"
+      className={"template-dialog"+(wide?" wide-preview":"")}
       ref={modal}
       aria-label="Template gallery"
-      onCancel={close}
+      onCancel={e=>{if(wide){e.preventDefault();widen(false)}else close()}}
     >
       <header>
         <strong>
           NETASH <em>/</em> Templates
         </strong>
+        {pick && <button aria-pressed={wide} onClick={()=>{widen(!wide);modal.current.scrollTop=0}}>{wide?"Back to setup":"Full preview"}</button>}
         {pick && (
           <button onClick={() => view(null)} disabled={loading}>
             ← All designs
@@ -119,7 +124,7 @@ export default function Templates({
                 aria-pressed={cat === c}
                 onClick={() => filter(c)}
               >
-                {c}
+                {c} · {catalog.filter(t=>c==="All"||t.collection===c).length}
               </button>
             ))}
           </div>
@@ -127,7 +132,7 @@ export default function Templates({
             {matches.map((t) => (
               <button className="t-card" key={t.title} onClick={() => view(t)}>
                 <div
-                  className={"t-art " + t.scene + " " + t.design}
+                  className={"t-art " + t.scene + " " + t.design + (t.signature ? " is-signature" : "")}
                   style={{
                     background: t.background,
                     color:
@@ -184,12 +189,13 @@ export default function Templates({
               if (!d.first.trim()) return say("Enter a name.");
               if (assigned)
                 return apply({ ...d, first: d.first.trim() }, assigned);
+              if(d.domainRequest && !validHost(hostname(d.domainRequest))) return say("Check the custom domain or leave it blank.");
               if (!siteName(url) || sites.includes(url))
                 return say(
                   "Choose a new address of 2–49 lowercase letters, numbers or hyphens.",
                 );
               apply(
-                { ...d, projectName: d.first.trim(), first: d.first.trim() },
+                { ...d, domainRequest:hostname(d.domainRequest), projectName: d.first.trim(), first: d.first.trim() },
                 url,
               );
             }}
@@ -197,7 +203,7 @@ export default function Templates({
             <small>{pick.category.toUpperCase()}</small>
             <h2>{pick.title}</h2>
             <p>
-              {["Globe", "Knot", "Grid", "Sun", "Echo"].includes(pick.scene)
+              {geometry.includes(d.artwork||d.scene)
                 ? "Drag the 3D artwork to turn it."
                 : "Use the photo arrows to browse the collection."}{" "}
               Open the draft to edit directly on the page.
@@ -212,6 +218,13 @@ export default function Templates({
                   if (!manual) address(slugify(e.target.value));
                 }}
               />
+            </label>
+            <label>Headline
+              <input value={d.role} onChange={e=>set({...d, role:e.target.value})}/>
+            </label>
+            <ArtworkChoice d={d} patch={v=>set({...d,...v})}/>
+            <label>Accent colour
+              <input type="color" value={d.accent} onChange={e=>set({...d,accent:e.target.value})}/>
             </label>
             <label
               className="t-drop"
@@ -231,7 +244,7 @@ export default function Templates({
             </label>
             {!assigned && (
               <label>
-                Website address · netash.co.ke/
+                Site name for your NETASH link
                 <input
                   required
                   value={url}
@@ -243,6 +256,13 @@ export default function Templates({
                 />
               </label>
             )}
+            {!assigned && <>
+              <p className="t-address">{siteName(url)?url+".netash.co.ke":"Choose a unique site name"}</p>
+              <label>Custom domain (optional)
+                <input value={d.domainRequest||""} placeholder="yourbusiness.co.ke" onChange={e=>set({...d,domainRequest:e.target.value})}/>
+              </label>
+              <p>This saves your preference. Connect the domain in Hosting after review.</p>
+            </>}
             {err && <p role="alert">{err}</p>}
             <button className="t-use" disabled={loading || busy}>
               {assigned ? "Try in my draft" : "Create private draft"}
@@ -267,7 +287,7 @@ export default function Templates({
                 go(a.dataset.page);
                 e.currentTarget.scrollTop = 0;
               } else if (a.hash)
-                e.currentTarget.querySelector(a.hash)?.scrollIntoView();
+                e.currentTarget.querySelector("#"+CSS.escape(a.hash.slice(1)))?.scrollIntoView();
             }}
           >
             <PublicSite
