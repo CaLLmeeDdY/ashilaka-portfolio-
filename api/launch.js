@@ -37,9 +37,9 @@ export default async function handler(req, res) {
       try {
         const r=await call("https://api.paystack.co/transaction/verify/"+ref,key);
         const d=r.data?.data;
-        const verified=r.ok && r.data?.status===true && d?.domain==="test" && d.reference===ref && d.amount===10000 && d.currency==="KES" && d.status==="success";
-        const reason=[401,403].includes(r.status)?"Provider refused test credentials":r.status===404?"Reference missing":r.ok?"Check amount, currency, mode and payment status":"Provider did not verify this reference";
-        return res.status(200).json({sandbox:true,reference:ref,http:r.status,verified,check:verified?"Verified KES 100":reason});
+        const verified=r.ok && r.data?.status===true && d?.domain==="test" && d.reference===ref && d.amount===10000 && d.currency==="KES" && d.status==="success" && d.channel==="mobile_money";
+        const reason=[401,403].includes(r.status)?"Provider refused test credentials":r.status===404?"Reference missing":r.ok?"Check amount, channel, currency, mode and payment status":"Provider did not verify this reference";
+        return res.status(200).json({sandbox:true,reference:ref,http:r.status,verified,check:verified?"Verified KES 100 mobile money":reason});
       } catch {return res.status(200).json({verified:false,check:"No usable provider response"})}
     }
   }
