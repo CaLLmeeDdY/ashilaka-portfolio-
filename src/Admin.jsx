@@ -1,3 +1,5 @@
+import { FiExternalLink } from "react-icons/fi";
+import PanelMenu, { PanelRail } from "./PanelMenu";
 import { Inspector } from "./Visual";
 import {LoginArt} from "./Identity";
 import Dashboard, { useLook } from "./Dashboard";
@@ -140,7 +142,22 @@ function Picture({ value, onChange }) {
     </div>
   );
 }
+// Keep only the short-lived access token in this tab. Roles always come from the server.
+const sessionKey = "netash.studio.session.v1";
+function remember(token) {
+  try {
+    if (token) sessionStorage.setItem(sessionKey, token);
+    else sessionStorage.removeItem(sessionKey);
+  } catch { /* Private browsing may disable storage. */ }
+}
+function previousSession() {
+  try { return sessionStorage.getItem(sessionKey); }
+  catch { return null; }
+}
+
 export default function Admin({ initial, ticket, magic }) {
+  const [resume] = useState(() => initial || ticket || magic ? null : previousSession());
+  const [restoring, restoringNow] = useState(Boolean(resume || magic));
   const [home, board] = useState(true),
     [reviews, shared] = useState([]),
     [email, account] = useState(""),
@@ -230,6 +247,9 @@ export default function Admin({ initial, ticket, magic }) {
     previous.current.key = "";
     focusOn("home");
   }
+  useEffect(() => {
+    document.querySelector(".desk .sidebar main")?.scrollTo(0, 0);
+  }, [tab, slug]);
   function openPanel(name) {
     select(name);
     focusOn(
@@ -363,6 +383,8 @@ export default function Admin({ initial, ticket, magic }) {
         "No project assigned to this email. Ask Edwin for an invitation.",
       );
     if (isOwner) await refreshQueue(t);
+    const params = new URLSearchParams(location.search);
+    const returning = params.get("payment")==="return" && params.get("site");
     window.history.replaceState(null, "", isOwner ? "/admin" : "/client");
     document.title = isOwner ? "NETASH Studio" : "NETASH Client Portal";
     list(assigned);
@@ -370,12 +392,26 @@ export default function Admin({ initial, ticket, magic }) {
     manage(isOwner);
     identify(isOwner ? user?.id || "" : "");
     account(user?.email || "");
+    remember(t);
     login(t);
     board(true);
+    if (returning && assigned.includes(returning)) {
+      await load(t, returning);
+      select("M-Pesa");
+      board(false);
+      say("Welcome back. Check the invoice for your payment status.");
+    }
   }
   useEffect(() => {
-    if (magic) task(() => enter(magic));
-  }, [magic]);
+    if (initial || magic) remember(null);
+    const saved = magic || resume;
+    if (!saved) return;
+    task(async () => {
+      const user = await api("/auth/v1/user", saved);
+      if (!user?.id) throw Error("Please sign in again.");
+      await enter(saved, user);
+    }).finally(() => restoringNow(false));
+  }, [magic, resume, initial]);
   useEffect(() => {
     if (
       !token ||
@@ -428,6 +464,7 @@ export default function Admin({ initial, ticket, magic }) {
   function exit() {
     if (!leave()) return;
     mark(false);
+    remember(null);
     login("");
     api("/auth/v1/logout?scope=local", token, {})
       .catch(() => {})
@@ -466,6 +503,8 @@ export default function Admin({ initial, ticket, magic }) {
         }}
       />
     );
+  if (restoring)
+    return <main className="st gate entry" role="status">Opening Studio…</main>;
   if (!token)
     return (
       <main className={"st gate entry " + (clientPage ? "client-entry" : "")}>
@@ -840,6 +879,25 @@ export default function Admin({ initial, ticket, magic }) {
         />
       </div>
     );
+  const panelItems = [
+                  ...Object.keys(groups),
+                  "Media",
+                  ...(manager && slug !== "netash" ? ["Clients"] : []),
+                  "Hosting", "M-Pesa",
+                  ...(manager ? ["History"] : []),
+                ]
+                  .filter((x) =>
+                    visual
+                      ? [
+                          "Profile",
+                          "Search",
+                          "Clients",
+                          "Media",
+                          "History",
+                          "Hosting", "M-Pesa",
+                        ].includes(x)
+                      : slug === "netash" || x !== "App & gallery",
+                  );
   return (
     <Library.Provider value={{ owner, readImage, slug, token, manager }}>
       <div className={"st desk shell " + look}>
@@ -944,20 +1002,13 @@ export default function Admin({ initial, ticket, magic }) {
           </div>
           <button
             disabled={!!busy}
-            onClick={() => {
-              if (leave()) {
-                mark(false);
-                login("");
-                api("/auth/v1/logout?scope=local", token, {})
-                  .catch(() => {})
-                  .finally(() => location.reload());
-              }
-            }}
+            onClick={exit}
           >
             Sign out
           </button>
         </div>
-        <div className="frame">
+        <div className="frame" data-panel={tab}>
+          <PanelRail tab={tab} openPanel={openPanel} items={panelItems} />
           <div className="sidebar">
             <aside>
               <select
@@ -1087,42 +1138,13 @@ export default function Admin({ initial, ticket, magic }) {
                   <button disabled={!!busy}>Create draft</button>
                 </form>
               )}
-              <nav>
-                {[
-                  ...Object.keys(groups),
-                  "Media",
-                  ...(manager && slug !== "netash" ? ["Clients"] : []),
-                  "Hosting",
-                  ...(manager ? ["History"] : []),
-                ]
-                  .filter((x) =>
-                    visual
-                      ? [
-                          "Profile",
-                          "Search",
-                          "Clients",
-                          "Media",
-                          "History",
-                          "Hosting",
-                        ].includes(x)
-                      : slug === "netash" || x !== "App & gallery",
-                  )
-                  .map((x) => (
-                    <button
-                      key={x}
-                      aria-current={tab === x}
-                      onClick={() => openPanel(x)}
-                    >
-                      {x}
-                    </button>
-                  ))}
-              </nav>
+              <PanelMenu tab={tab} openPanel={openPanel} items={panelItems} />
               <a target="_blank" rel="noreferrer" href={pathFor(slug)}>
-                Open public page ↗
+                Open public page <FiExternalLink />
               </a>
             </aside>
-            <main key={slug}>
-              <h1>{tab}</h1>
+            <main key={slug} aria-label={tab+" panel"}>
+              <h1 aria-live="polite">{tab==="Payments"?"Site payments":tab}</h1>
               {manager && tab === "Profile" && (
                 <div className="tip">
                   <b>Review queue · {pending.length}</b>{" "}
@@ -1166,12 +1188,12 @@ export default function Admin({ initial, ticket, magic }) {
                     saved={!!version}
                   />
                 )}
-                {tab === "Hosting" && (
-                  <Hosting key={slug}
+                {(tab === "Hosting" || tab === "M-Pesa") && (
+                  <Hosting key={slug} billing={tab==="M-Pesa"} openBilling={()=>openPanel("M-Pesa")}
                     dirty={dirty}
                     commit={()=>task(save)}
                     review={()=>task(manager?publish:submit)}
-                    approved={checked===d}
+                    approved={checked===d} publication={history[0]?.rev}
                     {...{ slug, token, d, manager, edit }}
                     saved={!!version}
                   />
