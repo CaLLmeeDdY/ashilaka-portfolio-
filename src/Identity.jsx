@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {api} from './store'
 import './workspace.css'
+import Orbit from './Orbit'
 
 const scenes=['Orbit','Matrix','Waves','Still']
 const remember='netash-login-motion'
@@ -87,11 +88,22 @@ export function Sky({scene,plum=false}){
 }
 export function LoginArt({client}){
   const [scene,set]=useState(savedScene)
+  const orbit=scene==='Orbit'||scene==='Still'
   return <div className="entry-art">
-    <Sky scene={scene} plum={client}/>
-    <small><svg aria-hidden="true" viewBox="0 0 32 32" width="31" height="31" fill="currentColor"><path d="M2 28V4h6l16 17V4h6v24h-6L8 11v17zM12 4h8v8z"/></svg>NETASH <span>STUDIO</span></small>
-    <div><h2>{client?'Your website, up close.':'Studio control room.'}</h2>
-    <div className="scene-picker" role="group" aria-label="Sign-in animation">{scenes.map(s=><button type="button" key={s} aria-pressed={s===scene} onClick={()=>{set(s);try{localStorage.setItem(remember,s)}catch{}}}>{s}</button>)}</div></div>
+    <a className="studio-brand" href="/" aria-label="NETASH Studio · back to portfolio">
+      <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="currentColor"><path d="M2 28V4h6l16 17V4h6v24h-6L8 11v17zM12 4h8v8z"/></svg>
+      NETASH <span>Studio</span>
+    </a>
+    <div className="studio-object" aria-hidden="true">
+      {orbit ? <Orbit client={client} still={scene==='Still'}/> : <Sky scene={scene} plum={client}/>}
+      {orbit && <svg viewBox="0 0 80 80" fill="none">
+        <path d="M8 67V13h13l38 39V13h13v54H59L21 28v39z" fill="currentColor"/>
+        <path d="M31 13h17v18z" fill="var(--te)"/>
+      </svg>}
+    </div>
+    <div className="scene-picker" role="group" aria-label="Sign-in animation">
+      {scenes.map(s=><button type="button" key={s} aria-pressed={s===scene} onClick={()=>{set(s);try{localStorage.setItem(remember,s)}catch{}}}>{s}</button>)}
+    </div>
   </div>
 }
 export function Avatar({profile}){

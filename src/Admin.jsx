@@ -501,6 +501,7 @@ export default function Admin({ initial, ticket, magic }) {
   if (recovery)
     return (
       <Recovery
+        client={clientPage}
         initial={recovery}
         email={recovery.email || ""}
         back={() => {
@@ -513,16 +514,16 @@ export default function Admin({ initial, ticket, magic }) {
     return <main className="st gate entry" role="status">Opening Studio…</main>;
   if (!token)
     return (
-      <main className={"st gate entry " + (clientPage ? "client-entry" : "")}>
+      <main className={"st gate entry studio-login " + (clientPage ? "client-entry" : "")}>
         <div className="entry-box">
           <LoginArt client={clientPage}/>
-          <form className="access-form" onSubmit={sign} aria-labelledby="access-title">
+          <form className="access-form" aria-busy={!!busy} onSubmit={sign} aria-labelledby="access-title">
+            <h1 id="access-title">Welcome back<span>.</span></h1>
+            <p>{clientPage ? "Sign in to edit and review your website." : "Sign in to manage clients and publish sites."}</p>
             <nav aria-label="Sign-in portal">
               <a href="/client" aria-current={clientPage ? "page" : undefined}><FiUser aria-hidden="true"/>Client</a>
               <a href="/admin" aria-current={!clientPage ? "page" : undefined}><FiLayers aria-hidden="true"/>Admin</a>
             </nav>
-            <h1 id="access-title">{clientPage ? "Client sign in" : "Admin sign in"}<span>.</span></h1>
-            <p>{clientPage ? "Use your invited email to open your workspace." : "Manage projects, clients and publishing."}</p>
             <label htmlFor="studio-email">Email address</label>
             <div className="access-field">
               <FiMail aria-hidden="true"/>
@@ -551,7 +552,7 @@ export default function Admin({ initial, ticket, magic }) {
             </div>
             {caps && <small role="status">Caps Lock is on</small>}
             <button type="submit" disabled={!!busy} className="go">
-              {busy ? "Signing in…" : <>Sign in <FiArrowRight aria-hidden="true"/></>}
+              {busy ? "Signing in…" : <>{clientPage ? "Sign in as client" : "Sign in as admin"} <FiArrowRight aria-hidden="true"/></>}
             </button>
             <p role="status">{msg}</p>
             {clientPage && <aside>First visit? Open your invitation email to set a password.</aside>}

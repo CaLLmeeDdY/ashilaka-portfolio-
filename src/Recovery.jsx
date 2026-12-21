@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
+import { LoginArt } from "./Identity";
 import { api } from "./store";
 
-export default function Recovery({ initial, email, back }) {
+export default function Recovery({ client, initial, email, back }) {
   const [mode, setMode] = useState(initial?.token ? "checking" : "request");
   const [message, say] = useState(
     initial?.error ? "This link is invalid or expired. Request a new one." : "",
@@ -72,12 +73,11 @@ export default function Recovery({ initial, email, back }) {
     done: "Password updated",
   };
   return (
-    <main className="st gate">
-      <form onSubmit={submit} key={mode}>
-        <div className="stamp">
-          N<span> / </span> NETASH
-        </div>
-        <h1 style={{ fontSize: 36 }}>
+    <main className={"st gate entry studio-login " + (client ? "client-entry" : "")}>
+      <div className="entry-box">
+      <LoginArt client={client} />
+      <form className="access-form access-recovery" aria-labelledby="access-title" aria-busy={busy} onSubmit={submit} key={mode}>
+        <h1 id="access-title" aria-live="polite">
           {title[mode]}
           <span>.</span>
         </h1>
@@ -148,6 +148,7 @@ export default function Recovery({ initial, email, back }) {
           Back to sign in
         </button>
       </form>
+      </div>
     </main>
   );
 }
