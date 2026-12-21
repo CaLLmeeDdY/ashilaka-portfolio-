@@ -241,6 +241,8 @@ export default function Hosting({
   review,
   approved,
   publication,
+  billing,
+  openBilling,
 }) {
   const domain = typeof d.domainRequest === "string" ? d.domainRequest : "";
   const [custom, choose] = useState(false);
@@ -254,7 +256,7 @@ export default function Hosting({
   const sequence = useRef(0);
   const [checking, checkingNow] = useState(false);
   const [routeError, routeMessage] = useState("");
-  const payment = useRef(null);
+
   const preferred = valid && saved && !dirty ? domain : "";
   async function mappings() {
     if (manager)
@@ -323,6 +325,71 @@ export default function Hosting({
       wait(false);
     }
   }
+  if (billing)
+    return (
+      <div className="hosting-flow billing-panel">
+        <div className="billing-header">
+          <small>NETASH · {slug}</small>
+          <h2>Hosting payments</h2>
+          {!saved || dirty ? (
+            <p>Save your draft to continue.</p>
+          ) : !info ? (
+            <p role="status">{msg || "Checking Paystack…"}</p>
+          ) : (
+            <>
+              <strong className="pay-mode">
+                {!info.payments
+                  ? "Payment setup required"
+                  : info.test
+                    ? "Test mode"
+                    : "Live mode"}
+              </strong>
+              <p>
+                {!info.payments
+                  ? manager
+                    ? "Set PAYSTACK_SECRET_KEY privately in your Vercel project and redeploy. Start with a test key."
+                    : "Ask Edwin to configure payments."
+                  : info.test
+                    ? "Use Paystack’s simulator to check payment verification."
+                    : info.stk
+                      ? "Confirm the invoice, then approve the exact amount on your phone."
+                      : "Direct M-Pesa prompts are off. Use Paystack checkout if offered."}
+              </p>
+            </>
+          )}
+          {!saved || dirty ? (
+            <button className="go" onClick={commit}>
+              Save draft
+            </button>
+          ) : (
+            <button disabled={checking} onClick={refresh}>
+              {checking ? "Checking…" : "Refresh status"}
+            </button>
+          )}
+        </div>
+        {saved && !dirty && info && (
+          <Launch
+            {...{ slug, token, info, manager, refresh }}
+            standalone
+            domain={preferred}
+          />
+        )}
+        {manager && (
+          <details>
+            <summary>Payment setup</summary>
+            <p>
+              For live M-Pesa, enable the channel with Paystack and set
+              NETASH_MPESA_STK to enabled in Vercel. Redeploy after changing
+              settings. Never put keys in a project.
+            </p>
+            <p>
+              For a domain invoice, save the domain in Hosting first. For
+              payments on your own website, open Site payments.
+            </p>
+          </details>
+        )}
+      </div>
+    );
   return (
     <div className="hosting-flow">
       {manager && (
@@ -353,7 +420,9 @@ export default function Hosting({
               </div>
               <div>
                 <dt>M-Pesa prompts</dt>
-                <dd>{info.stk ? "Enabled" : "Off"}</dd>
+                <dd>
+                  {info.test ? "Simulation only" : info.stk ? "Enabled" : "Off"}
+                </dd>
               </div>
               <div>
                 <dt>Vercel domains</dt>
@@ -364,13 +433,7 @@ export default function Hosting({
           <p>Included NETASH links work without custom domain setup.</p>
           <div className="owner-actions">
             {saved && !dirty && info && (
-              <button
-                className="go"
-                onClick={() => {
-                  payment.current?.scrollIntoView({ block: "start" });
-                  payment.current?.focus({ preventScroll: true });
-                }}
-              >
+              <button className="go" onClick={openBilling}>
                 {info.test ? "Go to test payment" : "Go to payment"}
               </button>
             )}
@@ -560,7 +623,7 @@ export default function Hosting({
         </p>
       )}
       {saved && !dirty && (!msg || info) && (
-        <div ref={payment} tabIndex={-1} aria-label="Hosting payment">
+        <div tabIndex={-1} aria-label="Hosting payment">
           <Launch
             {...{ slug, token, info, manager, refresh }}
             domain={preferred}

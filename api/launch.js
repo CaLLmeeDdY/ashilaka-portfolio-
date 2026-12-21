@@ -111,11 +111,9 @@ export default async function handler(req, res) {
         domain: "netash.co.ke",
         sandbox: true,
       });
-      return res
-        .status(200)
-        .json({
-          message: "Practice invoice ready. Use Paystack test details only.",
-        });
+      return res.status(200).json({
+        message: "Practice invoice ready. Use Paystack test details only.",
+      });
     }
     if (action === "offer") {
       if (!owner || !payments)
@@ -184,19 +182,18 @@ export default async function handler(req, res) {
         (await api("/rest/v1/rpc/studio_domain_site", null, {
           hostname: domain,
         })) === slug;
-      return res
-        .status(200)
-        .json({
-          live,
-          configured,
-          order,
-          state,
-          stk,
-          payments,
-          test,
-          mapped,
-          rev: owner ? published?.rev : undefined,
-        });
+      return res.status(200).json({
+        live,
+        configured,
+        order,
+        state,
+        stk,
+        simulate: test && payments,
+        payments,
+        test,
+        mapped,
+        rev: owner ? published?.rev : undefined,
+      });
     }
     if (!payments || !order || order.test !== test || order.ref !== reference)
       return fail("Refresh the invoice and payment settings.", 409);
@@ -206,11 +203,9 @@ export default async function handler(req, res) {
       if (state === "pending")
         return fail("Reconcile the pending payment first.", 409);
       await api(path + "&id=eq." + offer.id, token, { active: false }, "PATCH");
-      return res
-        .status(200)
-        .json({
-          message: "Invoice archived. Keep the reference for reconciliation.",
-        });
+      return res.status(200).json({
+        message: "Invoice archived. Keep the reference for reconciliation.",
+      });
     }
     if (order.domain && !order.included) {
       const [saved] = await api(
@@ -231,13 +226,17 @@ export default async function handler(req, res) {
         return fail("Approved live setup required.", 403);
       return res.status(200).json(await activate(offer.id));
     }
-    if (action === "stk") {
+    if (action === "simulate" || action === "stk") {
+      const sandbox = action === "simulate";
+      if (sandbox !== order.test)
+        return fail("The payment mode changed. Refresh the invoice.", 409);
       if (order.included && !order.test)
         return fail("Test invoice required.", 409);
-      const phone = mobile(req.body.phone);
+      const phone = sandbox ? "254710000000" : mobile(req.body.phone);
       if (
-        !stk ||
+        (!sandbox && !stk) ||
         !phone ||
+        (!sandbox && phone === "254710000000") ||
         req.body.confirmed !== true ||
         req.body.kes !== order.kes
       )
@@ -261,15 +260,14 @@ export default async function handler(req, res) {
         response.data.data.status === "failed"
       )
         return fail(
-          "Prompt not confirmed. Check payment status before retrying.",
+          "Paystack did not confirm the request. Check payment status and confirm M-Pesa is enabled on your Paystack account.",
           409,
         );
-      return res
-        .status(200)
-        .json({
-          message:
-            "Check your phone. Only approve the displayed amount and recipient. Waiting for provider confirmation.",
-        });
+      return res.status(200).json({
+        message: sandbox
+          ? "Simulation sent. Checking the result with Paystack."
+          : "Check your phone. Only approve the displayed amount and recipient. Waiting for provider confirmation.",
+      });
     }
     if (action !== "checkout" || !order || order.ref !== reference)
       return fail("Refresh your invoice first.", 409);

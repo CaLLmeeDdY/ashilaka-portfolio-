@@ -9,9 +9,11 @@
 
 ## Rehearse payment without buying anything
 
+Open your project and choose **M-Pesa** under **Manage & publish** or use the mobile shortcut. **Site payments** controls the payment options displayed on your public site. For the included NETASH link, use a saved demo project. You do not need a domain for this test.
+
 1. In **Hosting**, open **Owner setup**. Look for **Paystack test**. This is a settings indicator. A successful test transaction verifies the integration.
 2. Use a saved demonstration project with no active invoice. Select **Create KSh 100 test invoice**. Assigned editors can see this test invoice. Never replace an unresolved invoice.
-3. Confirm **TEST**, KSh 100 and the project. Select **Continue to Paystack**. Use only the simulator and test details shown by Paystack. If **Test M-Pesa prompt** appears, use a supported sandbox number. A simulation may produce no physical phone prompt. Never use real payment details or give Studio a PIN.
+3. Confirm **TEST**, KSh 100 and the project. Select **Continue to Paystack**. Use only the simulator and test details shown by Paystack. Alternatively, open **M-Pesa** in the editor and choose **Simulate M-Pesa**. Studio supplies the Paystack sandbox number automatically. A simulation may produce no physical phone prompt. Never use real payment details or give Studio a PIN.
 4. Checkout returns to the same project in the same tab. Sign back in if needed. Look for **test payment**. If you see **pending** or **unconfirmed**, select **Check payment** and reconcile the reference in Paystack before trying again. A redirect alone is never proof of success.
 5. After reconciliation, the owner can archive the practice invoice. This does not issue a refund. A test payment cannot publish a site, buy a name, add DNS records or trigger automatic connection.
 

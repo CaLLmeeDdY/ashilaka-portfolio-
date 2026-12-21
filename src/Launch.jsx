@@ -21,6 +21,7 @@ export default function Launch({
   manager,
   domain,
   refresh,
+  standalone = false,
 }) {
   const [phone, setPhone] = useState(""),
     [busy, lock] = useState(false),
@@ -100,12 +101,19 @@ export default function Launch({
     say("");
     setPhone("");
   }, [order?.ref]);
+  useEffect(() => {
+    if (state === "paid" || state === "test payment") {
+      watch(0);
+      say("");
+    }
+  }, [state]);
   async function act(action, fields = {}) {
     if (busy) return;
     const checkout = action === "checkout";
     lock(true);
     say("");
-    if (action === "stk" || checkout) watch(Date.now() + 180000);
+    if (action === "stk" || action === "simulate" || checkout)
+      watch(Date.now() + 180000);
     try {
       const result = await launch(token, slug, action, {
         reference: order?.ref,
@@ -126,7 +134,7 @@ export default function Launch({
   const number = mobile(phone);
   return (
     <section>
-      <b>3　Payment</b>
+      <b>{standalone ? "Hosting invoice" : "3　Payment"}</b>
       {!info ? (
         <p>Checking payment status…</p>
       ) : !order ? (
@@ -135,11 +143,14 @@ export default function Launch({
           {manager && info.test && (
             <>
               <p>
-                Practice with Paystack test data. This creates a KSh 100 test
-                invoice visible to project editors. It cannot publish or change
-                DNS.
+                Create a practice invoice for this project, then run the M-Pesa
+                simulation. Project editors can see the invoice. No money moves.
               </p>
-              <button disabled={busy} onClick={() => act("practice")}>
+              <button
+                className="go"
+                disabled={busy}
+                onClick={() => act("practice")}
+              >
                 Create KSh 100 test invoice
               </button>
             </>
@@ -219,7 +230,9 @@ export default function Launch({
                   </form>
                 </details>
               ) : (
-                <p>Save a domain to issue a project invoice.</p>
+                !info.test && (
+                  <p>Save a domain in Hosting to issue a client invoice.</p>
+                )
               )
             ) : (
               <p>
@@ -254,7 +267,24 @@ export default function Launch({
           )}
           {state === "unpaid" && !mismatch && !until && (
             <>
-              {info.stk && (
+              {order.test && info.simulate && (
+                <div className="sandbox-charge">
+                  <p>
+                    Paystack test number <strong>+254 710 000 000</strong>. No
+                    phone prompt, PIN or real charge.
+                  </p>
+                  <button
+                    className="go"
+                    disabled={busy}
+                    onClick={() =>
+                      act("simulate", { confirmed: true, kes: order.kes })
+                    }
+                  >
+                    Simulate M-Pesa · KSh {order.kes.toLocaleString()}
+                  </button>
+                </div>
+              )}
+              {!order.test && info.stk && (
                 <>
                   <label>
                     Your M-Pesa number
@@ -272,7 +302,7 @@ export default function Launch({
                       if (
                         confirm(
                           "Send " +
-                            (order.test ? "a TEST" : "a LIVE") +
+                            "a LIVE" +
                             " M-Pesa prompt to " +
                             number +
                             " for KSh " +
@@ -289,7 +319,7 @@ export default function Launch({
                         });
                     }}
                   >
-                    {order.test ? "Test M-Pesa prompt" : "Pay by M-Pesa STK"}
+                    Pay by M-Pesa STK
                   </button>
                   <p>
                     Approve only on your phone after checking the recipient and
@@ -322,13 +352,15 @@ export default function Launch({
               {order.automatic && !info.mapped && connection}
             </p>
           ) : state === "test payment" ? (
-            <p>Sandbox payment only. No funds collected.</p>
+            <p className="payment-confirmed" role="status">
+              Test payment confirmed. No funds collected.
+            </p>
           ) : (
             <>
               {(until > 0 ||
                 state === "pending" ||
                 state === "unconfirmed") && (
-                <p>
+                <p role="status">
                   Do not pay again. Check the transaction with Edwin if
                   confirmation is delayed.
                 </p>

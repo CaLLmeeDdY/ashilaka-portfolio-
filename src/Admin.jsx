@@ -1,5 +1,5 @@
 import { FiExternalLink } from "react-icons/fi";
-import PanelMenu from "./PanelMenu";
+import PanelMenu, { PanelRail } from "./PanelMenu";
 import { Inspector } from "./Visual";
 import {LoginArt} from "./Identity";
 import Dashboard, { useLook } from "./Dashboard";
@@ -397,9 +397,9 @@ export default function Admin({ initial, ticket, magic }) {
     board(true);
     if (returning && assigned.includes(returning)) {
       await load(t, returning);
-      select("Hosting");
+      select("M-Pesa");
       board(false);
-      say("Welcome back. See Hosting for your verified payment status.");
+      say("Welcome back. Check the invoice for your payment status.");
     }
   }
   useEffect(() => {
@@ -879,6 +879,25 @@ export default function Admin({ initial, ticket, magic }) {
         />
       </div>
     );
+  const panelItems = [
+                  ...Object.keys(groups),
+                  "Media",
+                  ...(manager && slug !== "netash" ? ["Clients"] : []),
+                  "Hosting", "M-Pesa",
+                  ...(manager ? ["History"] : []),
+                ]
+                  .filter((x) =>
+                    visual
+                      ? [
+                          "Profile",
+                          "Search",
+                          "Clients",
+                          "Media",
+                          "History",
+                          "Hosting", "M-Pesa",
+                        ].includes(x)
+                      : slug === "netash" || x !== "App & gallery",
+                  );
   return (
     <Library.Provider value={{ owner, readImage, slug, token, manager }}>
       <div className={"st desk shell " + look}>
@@ -989,6 +1008,7 @@ export default function Admin({ initial, ticket, magic }) {
           </button>
         </div>
         <div className="frame" data-panel={tab}>
+          <PanelRail tab={tab} openPanel={openPanel} items={panelItems} />
           <div className="sidebar">
             <aside>
               <select
@@ -1118,31 +1138,13 @@ export default function Admin({ initial, ticket, magic }) {
                   <button disabled={!!busy}>Create draft</button>
                 </form>
               )}
-              <PanelMenu tab={tab} openPanel={openPanel} items={[
-                  ...Object.keys(groups),
-                  "Media",
-                  ...(manager && slug !== "netash" ? ["Clients"] : []),
-                  "Hosting",
-                  ...(manager ? ["History"] : []),
-                ]
-                  .filter((x) =>
-                    visual
-                      ? [
-                          "Profile",
-                          "Search",
-                          "Clients",
-                          "Media",
-                          "History",
-                          "Hosting",
-                        ].includes(x)
-                      : slug === "netash" || x !== "App & gallery",
-                  )} />
+              <PanelMenu tab={tab} openPanel={openPanel} items={panelItems} />
               <a target="_blank" rel="noreferrer" href={pathFor(slug)}>
                 Open public page <FiExternalLink />
               </a>
             </aside>
             <main key={slug} aria-label={tab+" panel"}>
-              <h1 aria-live="polite">{tab}</h1>
+              <h1 aria-live="polite">{tab==="Payments"?"Site payments":tab}</h1>
               {manager && tab === "Profile" && (
                 <div className="tip">
                   <b>Review queue · {pending.length}</b>{" "}
@@ -1186,8 +1188,8 @@ export default function Admin({ initial, ticket, magic }) {
                     saved={!!version}
                   />
                 )}
-                {tab === "Hosting" && (
-                  <Hosting key={slug}
+                {(tab === "Hosting" || tab === "M-Pesa") && (
+                  <Hosting key={slug} billing={tab==="M-Pesa"} openBilling={()=>openPanel("M-Pesa")}
                     dirty={dirty}
                     commit={()=>task(save)}
                     review={()=>task(manager?publish:submit)}

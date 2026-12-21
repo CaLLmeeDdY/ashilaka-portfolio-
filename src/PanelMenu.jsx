@@ -1,6 +1,7 @@
-import { useRef } from "react";
+import { useRef, useEffect } from "react";
 import {
   FiGrid,
+  FiSend,
   FiUser,
   FiLayers,
   FiMail,
@@ -39,10 +40,44 @@ const sections = [
       Payments: FiCreditCard,
       Clients: FiUsers,
       Hosting: FiGlobe,
+      "M-Pesa": FiSend,
       History: FiClock,
     },
   ],
 ];
+const labelFor = (key) => (key === "Payments" ? "Site payments" : key);
+export function PanelRail({ items, tab, openPanel }) {
+  const rail = useRef(null);
+  useEffect(() => {
+    const el = rail.current?.querySelector('[aria-current="true"]');
+    if (el && el.offsetParent) el.scrollIntoView({ block: "nearest" });
+  }, [tab]);
+  return (
+    <nav className="studio-rail" aria-label="Project sections" ref={rail}>
+      {sections.map(([title, icons]) => {
+        const links = Object.entries(icons).filter(([key]) =>
+          items.includes(key),
+        );
+        return links.length ? (
+          <div key={title}>
+            <h2>{title}</h2>
+            {links.map(([key, Icon]) => (
+              <button
+                type="button"
+                key={key}
+                aria-current={key === tab ? "true" : undefined}
+                onClick={() => openPanel(key)}
+              >
+                <Icon aria-hidden="true" />
+                {labelFor(key)}
+              </button>
+            ))}
+          </div>
+        ) : null;
+      })}
+    </nav>
+  );
+}
 export default function PanelMenu({ tab, items, openPanel }) {
   const dialog = useRef(null);
   const groups = sections.map(([name, icons]) => [
@@ -76,12 +111,20 @@ export default function PanelMenu({ tab, items, openPanel }) {
       >
         <FiGlobe /> Hosting
       </button>
+      <button
+        type="button"
+        className="pay-shortcut"
+        aria-current={tab === "M-Pesa"}
+        onClick={() => go("M-Pesa")}
+      >
+        M-Pesa
+      </button>
       {[-1, 1].map((n) => {
         const next = order[i + n],
           label =
             (n === 1 ? "Next" : "Previous") +
             " panel" +
-            (next ? " · " + next : "");
+            (next ? " · " + labelFor(next) : "");
         return (
           <button
             type="button"
@@ -124,7 +167,7 @@ export default function PanelMenu({ tab, items, openPanel }) {
                       onClick={() => go(key)}
                     >
                       <Icon />
-                      {key}
+                      {labelFor(key)}
                       {key === tab && <FiCheck />}
                     </button>
                   ))}
