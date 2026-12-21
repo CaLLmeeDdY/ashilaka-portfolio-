@@ -27,3 +27,16 @@
 .tech-rank b{margin-left:auto}
 @media(max-width:840px){.portfolio .tech-preview{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.portfolio .tech-preview{padding:14px}.tech-tabs svg{display:none}.portfolio .tech-tabs button{font-size:12px;padding:4px}.tech-preview .tech-body small{font-size:10px}}
+.portfolio.light .tech-preview{background:radial-gradient(ellipse at 95% 85%,var(--mist),transparent 67%),var(--panel);color:var(--text);border-color:#c6dadd}
+.portfolio.light .tech-preview :is(h3,h4,dd,label,.tech-rank){color:var(--text)}
+.portfolio.light .tech-preview :is(p,dt){color:var(--muted)}
+.portfolio.light .tech-preview :is(.tech-intro>span,.tech-intro a,small,.tech-body svg,b){color:var(--accent)}
+.portfolio.light .tech-panel{background:#fff;border-color:#bad2d6}
+.portfolio.light .tech-tabs{background:var(--soft)}
+.portfolio.light .tech-tabs button{color:var(--text)}
+.portfolio.light .tech-tabs button:hover{background:#c7e7eb}
+.portfolio.light .tech-tabs button[aria-pressed=true]{background:var(--accent);color:#fff}
+.portfolio.light .tech-body :is(dl,.tech-rank){border-color:#c6dadd}
+.portfolio.light .tech-rank span{color:#544399}
+.portfolio.light .tech-body input{accent-color:var(--accent)}
+.portfolio.light .tech-preview :focus-visible{outline-color:#935011}

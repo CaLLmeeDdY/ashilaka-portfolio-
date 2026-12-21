@@ -94,7 +94,8 @@ export default function App({ data = original }) {
       </a>
     );
   }
-  function Header() {
+  // Preserve the DOM nodes enhanced below when the Android feed resolves.
+  function renderHeader() {
     return (
       <header>
         <div className="wrap top">
@@ -155,7 +156,7 @@ export default function App({ data = original }) {
       </header>
     );
   }
-  function Hero() {
+  function renderHero() {
     return (
       <section className="hero wrap" id="home">
         <div className="headline">
@@ -586,10 +587,10 @@ export default function App({ data = original }) {
         Skip to content
       </a>
       {d.matrix && <MatrixBackground settings={d} />}
-      <Header />
+      {renderHeader()}
       <main>
         <PageLinks d={d} base="/pages" />
-        <Hero />
+        {renderHero()}
         {d.order.filter(visible).map((k) => (
           <div key={k} hidden={!visible(k)} style={{ display: "contents" }}>
             {
@@ -687,7 +688,7 @@ function enhance(root, light) {
         (light ? "light" : "dark")) !== "light",
     );
   } catch {
-    /* use default theme */
+    setMode(!light);
   }
   on(theme, "click", () => {
     setMode(!root.classList.contains("dark"));
