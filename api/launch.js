@@ -29,8 +29,10 @@ function invoice(slug) {
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private,no-store");
   if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'paystack-test') {
-    const key = process.env.PAYSTACK_SECRET_KEY;
-    if (!/^sk_test_[a-zA-Z0-9]+$/.test(key || "")) return res.status(409).json({message:"Sandbox key missing or invalid."});
+    const raw=(process.env.PAYSTACK_SECRET_KEY||"").trim();
+    const key=raw.replace(/^PAYSTACK_SECRET_KEY\s*=\s*/,"").replace(/^(['"])(.*)\1$/,"$2").trim();
+    if (!/^sk_test_[A-Za-z0-9_-]+$/.test(key)) return res.status(409).json({message:!raw?"No Paystack key configured in this preview.":key.startsWith("pk_")?"Public key supplied instead of test secret.":key.startsWith("sk_live_")?"Live key rejected in preview.":"Invalid test key format. Use only the Paystack test secret."});
+    process.env.PAYSTACK_SECRET_KEY=key;
     if (req.method === 'GET' && req.query?.sandbox==='mpesa') {
       const ref='NS-demo-20261220-84751';
       res.setHeader("X-Robots-Tag","noindex");
