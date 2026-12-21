@@ -1,0 +1,235 @@
+.st.desk .sidebar {
+  grid-template-columns: minmax(0, 1fr);
+}
+.st.desk .sidebar aside:not(:has(form)) {
+  padding: 12px;
+  gap: 8px;
+  max-height: none;
+  overflow: visible;
+}
+.st.desk .sidebar aside nav.panel-picker {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 40px 40px;
+  min-width: 0;
+  gap: 5px;
+  padding: 0;
+  overflow: visible;
+}
+.st.desk .sidebar nav.panel-picker button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 4px;
+  font-size: 13px;
+  min-height: 42px;
+  min-width: 0;
+  font-weight: 600;
+}
+.st.desk .sidebar .panel-picker svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.st.desk .sidebar .panel-picker .all-panels {
+  color: var(--te);
+  background: var(--wash);
+}
+.st.desk .sidebar nav.panel-picker dialog {
+  width: min(440px, 94vw);
+  margin: auto;
+  padding: 0;
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--fg);
+  background: var(--panel);
+  box-shadow: 0 24px 84px #0007;
+  overscroll-behavior: contain;
+}
+.panel-picker dialog::backdrop {
+  background: #020b14ab;
+  backdrop-filter: blur(5px);
+}
+.st.desk .panel-sheet {
+  padding: 0 18px 20px;
+}
+.st.desk .panel-title {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0 4px;
+  font-size: 20px;
+  z-index: 1;
+}
+.st.desk .panel-title button {
+  width: 42px;
+}
+.st.desk .panel-category h2 {
+  color: var(--muted);
+  margin: 17px 0 9px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.st.desk .panel-category > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.st.desk .sidebar nav.panel-picker .panel-category button {
+  min-height: 48px;
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: left;
+  padding: 8px 10px;
+  gap: 9px;
+}
+.st.desk .panel-category svg:last-child:not(:first-child) {
+  margin-left: auto;
+}
+.st.desk .panel-category button svg:first-child {
+  color: var(--te);
+}
+.st.desk .sidebar main {
+  scroll-padding-top: 10px;
+  min-height: 0;
+}
+.st.desk .sidebar main > h1 {
+  margin: 14px 0 12px;
+}
+.st.desk .sidebar .hosting-flow section.owner-setup {
+  background: linear-gradient(135deg, var(--wash), var(--panel));
+  margin-top: 0;
+  border-color: var(--line);
+  padding: 14px;
+}
+.st.desk .owner-line,
+.st.desk .owner-actions,
+.st.desk .owner-setup dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.st.desk .owner-line h2 {
+  font-size: 19px;
+  margin: 0;
+}
+.st.desk .owner-setup dl {
+  margin: 10px 0 0;
+}
+.st.desk .owner-setup dl > div {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.st.desk .owner-setup dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--te);
+}
+.st.desk .owner-actions a {
+  font-size: 13px;
+  padding: 9px 0;
+}
+.st.desk .hosting-flow section button {
+  margin: 4px 0;
+  max-width: 100%;
+  white-space: normal;
+}
+.st.desk .hosting-flow .owner-line button {
+  font-size: 12px;
+  min-height: 34px;
+  padding: 6px 9px;
+}
+.st.desk .hosting-flow .host-track {
+  gap: 4px;
+}
+.st.desk .hosting-flow .host-track span {
+  padding: 6px 8px;
+}
+@media (max-width: 820px) {
+  .st.desk .sidebar aside:not(:has(form)) {
+    padding: 7px 10px;
+    gap: 5px;
+  }
+  .st.desk
+    .frame:is(
+      [data-panel="Hosting"],
+      [data-panel="Clients"],
+      [data-panel="History"]
+    ) {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .st.desk
+    .frame:is(
+      [data-panel="Hosting"],
+      [data-panel="Clients"],
+      [data-panel="History"]
+    )
+    .canvas {
+    display: none;
+  }
+  .st.desk .sidebar main > h1 {
+    margin: 10px 0;
+  }
+  .st.desk .sidebar main {
+    padding-bottom: 30px;
+  }
+}
+@media (max-width: 360px) {
+  .st.desk .sidebar nav.panel-picker button.host-shortcut svg {
+    display: none;
+  }
+  .st.desk .panel-sheet {
+    padding-inline: 12px;
+  }
+  .st.desk .sidebar nav.panel-picker .panel-category button {
+    padding: 7px;
+    gap: 5px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 560px) {
+  .st.desk .sidebar aside:not(:has(form)) {
+    padding-block: 4px;
+    gap: 4px;
+  }
+  .st.desk .sidebar aside:not(:has(form)) > a {
+    display: none;
+  }
+  .st.desk .sidebar nav.panel-picker > button {
+    min-height: 36px;
+  }
+}
+@media (max-height: 640px) and (max-width: 820px) {
+  .st.desk .frame[data-panel] {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .st.desk .frame[data-panel] .canvas {
+    display: none;
+  }
+}
+.st.desk .sidebar .hosting-flow summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.st.desk .sidebar .hosting-flow summary::-webkit-details-marker {
+  display: none;
+}
+.st.desk .sidebar .hosting-flow summary::after {
+  flex: none;
+}
+.st.desk .sidebar .hosting-flow .owner-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

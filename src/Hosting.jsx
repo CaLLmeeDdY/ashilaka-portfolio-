@@ -1,3 +1,4 @@
+import { FiExternalLink } from "react-icons/fi";
 import React, { useEffect, useState, useRef } from "react";
 import { api, pathFor } from "./store";
 import { hostname, validHost } from "./hostnames";
@@ -242,7 +243,7 @@ export default function Hosting({
   publication,
 }) {
   const domain = typeof d.domainRequest === "string" ? d.domainRequest : "";
-  const [custom, choose] = useState(!!domain);
+  const [custom, choose] = useState(false);
   const valid = validHost(domain),
     url = "https://netash.co.ke" + pathFor(slug);
   const [list, routes] = useState([]),
@@ -251,6 +252,9 @@ export default function Hosting({
     [lookup, result] = useState(""),
     [searching, wait] = useState(false);
   const sequence = useRef(0);
+  const [checking, checkingNow] = useState(false);
+  const [routeError, routeMessage] = useState("");
+  const payment = useRef(null);
   const preferred = valid && saved && !dirty ? domain : "";
   async function mappings() {
     if (manager)
@@ -258,6 +262,7 @@ export default function Hosting({
   }
   async function refresh() {
     const request = ++sequence.current;
+    checkingNow(true);
     try {
       const response = await launch(token, slug, "status", {
         domain: preferred,
@@ -265,11 +270,21 @@ export default function Hosting({
       if (request !== sequence.current) return;
       set({ ...response, checked: preferred });
       say("");
-      await mappings();
+      try {
+        await mappings();
+        if (request === sequence.current) routeMessage("");
+      } catch {
+        if (request === sequence.current)
+          routeMessage(
+            "Could not load connected domains. Refresh status to retry.",
+          );
+      }
     } catch {
       if (request !== sequence.current) return;
       say("Hosting status unavailable. Refresh before making changes.");
       set(null);
+    } finally {
+      if (request === sequence.current) checkingNow(false);
     }
   }
   useEffect(() => {
@@ -310,9 +325,68 @@ export default function Hosting({
   }
   return (
     <div className="hosting-flow">
-      <small>HOSTING　 /　 {slug}</small>
-      <h2>{info?.live ? "Your published site" : "Launch your website"}</h2>
-      <p role="status">{msg}</p>
+      {manager && (
+        <section className="owner-setup" aria-label="Owner setup">
+          <div className="owner-line">
+            <h2>Owner setup</h2>
+            {saved && (
+              <button disabled={checking} onClick={refresh}>
+                {checking ? "Checking…" : "Refresh status"}
+              </button>
+            )}
+          </div>
+          {!saved ? (
+            <p>Save this project to check your hosting and payment settings.</p>
+          ) : !info ? (
+            <p role="status">{msg || "Checking provider settings…"}</p>
+          ) : (
+            <dl>
+              <div>
+                <dt>Paystack</dt>
+                <dd>
+                  {!info.payments
+                    ? "Missing"
+                    : info.test
+                      ? "Test mode"
+                      : "Live mode"}
+                </dd>
+              </div>
+              <div>
+                <dt>M-Pesa prompts</dt>
+                <dd>{info.stk ? "Enabled" : "Off"}</dd>
+              </div>
+              <div>
+                <dt>Vercel domains</dt>
+                <dd>{info.configured ? "Configured" : "Not configured"}</dd>
+              </div>
+            </dl>
+          )}
+          <p>Included NETASH links work without custom domain setup.</p>
+          <div className="owner-actions">
+            {saved && !dirty && info && (
+              <button
+                className="go"
+                onClick={() => {
+                  payment.current?.scrollIntoView({ block: "start" });
+                  payment.current?.focus({ preventScroll: true });
+                }}
+              >
+                {info.test ? "Go to test payment" : "Go to payment"}
+              </button>
+            )}
+            <a
+              href="https://github.com/CaLLmeeDdY/ashilaka-portfolio-/blob/main/HOSTING.md"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Setup guide <FiExternalLink />
+            </a>
+          </div>
+          {dirty && <p>Save the draft to access checkout.</p>}
+        </section>
+      )}
+      {!manager && <p role="status">{msg}</p>}
+      {routeError && <p role="status">{routeError}</p>}
       <div className="host-track">
         <span>{saved && !dirty ? "✓ Saved" : "1 · Save"}</span>
         <span>{info?.live ? "✓ Published" : "2 · Review"}</span>
@@ -380,7 +454,7 @@ export default function Hosting({
               : "Review & publish"
             : "Submit for review"}
         </button>
-        {saved && <button onClick={refresh}>Refresh status</button>}
+        {saved && !manager && <button onClick={refresh}>Refresh status</button>}
       </section>
       <section>
         <b>2　Website address</b>
@@ -480,49 +554,18 @@ export default function Hosting({
         )}
       </section>
       {dirty && <p>Save changes to open checkout safely.</p>}
-      {saved && !dirty && (
-        <Launch
-          {...{ slug, token, info, manager, refresh }}
-          domain={preferred}
-        />
+      {saved && !dirty && !info && msg && (
+        <p>
+          Payment status unavailable. Use Refresh status above before paying.
+        </p>
       )}
-      {manager && info && (
-        <details>
-          <summary>
-            Owner setup ·{" "}
-            {info.payments
-              ? info.test
-                ? "Paystack test"
-                : "Paystack live"
-              : "Paystack missing"}
-          </summary>
-          <p>
-            Included hosting · No setup needed
-            <br />
-            M-Pesa prompts · {info.stk ? "Enabled in Studio" : "Off"}
-            <br />
-            Custom domains ·{" "}
-            {info.configured
-              ? "Vercel settings present"
-              : "Vercel settings missing"}
-          </p>
-          <p>
-            These indicators show saved settings. Complete a test checkout to
-            verify your account. For the included address, skip custom domain
-            setup.
-          </p>
-          <p>
-            For integrated setup, configure the production environment and
-            redeploy. Never enter provider keys in site content.
-          </p>
-          <a
-            href="https://github.com/CaLLmeeDdY/ashilaka-portfolio-/blob/main/HOSTING.md"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open setup steps ↗
-          </a>
-        </details>
+      {saved && !dirty && (!msg || info) && (
+        <div ref={payment} tabIndex={-1} aria-label="Hosting payment">
+          <Launch
+            {...{ slug, token, info, manager, refresh }}
+            domain={preferred}
+          />
+        </div>
       )}
       {(custom || preferred || list.length > 0) && (
         <section>

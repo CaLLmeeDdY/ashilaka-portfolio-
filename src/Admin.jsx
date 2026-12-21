@@ -1,3 +1,5 @@
+import { FiExternalLink } from "react-icons/fi";
+import PanelMenu from "./PanelMenu";
 import { Inspector } from "./Visual";
 import {LoginArt} from "./Identity";
 import Dashboard, { useLook } from "./Dashboard";
@@ -245,6 +247,9 @@ export default function Admin({ initial, ticket, magic }) {
     previous.current.key = "";
     focusOn("home");
   }
+  useEffect(() => {
+    document.querySelector(".desk .sidebar main")?.scrollTo(0, 0);
+  }, [tab, slug]);
   function openPanel(name) {
     select(name);
     focusOn(
@@ -983,7 +988,7 @@ export default function Admin({ initial, ticket, magic }) {
             Sign out
           </button>
         </div>
-        <div className="frame">
+        <div className="frame" data-panel={tab}>
           <div className="sidebar">
             <aside>
               <select
@@ -1113,8 +1118,7 @@ export default function Admin({ initial, ticket, magic }) {
                   <button disabled={!!busy}>Create draft</button>
                 </form>
               )}
-              <nav>
-                {[
+              <PanelMenu tab={tab} openPanel={openPanel} items={[
                   ...Object.keys(groups),
                   "Media",
                   ...(manager && slug !== "netash" ? ["Clients"] : []),
@@ -1132,23 +1136,13 @@ export default function Admin({ initial, ticket, magic }) {
                           "Hosting",
                         ].includes(x)
                       : slug === "netash" || x !== "App & gallery",
-                  )
-                  .map((x) => (
-                    <button
-                      key={x}
-                      aria-current={tab === x}
-                      onClick={() => openPanel(x)}
-                    >
-                      {x}
-                    </button>
-                  ))}
-              </nav>
+                  )} />
               <a target="_blank" rel="noreferrer" href={pathFor(slug)}>
-                Open public page ↗
+                Open public page <FiExternalLink />
               </a>
             </aside>
-            <main key={slug}>
-              <h1>{tab}</h1>
+            <main key={slug} aria-label={tab+" panel"}>
+              <h1 aria-live="polite">{tab}</h1>
               {manager && tab === "Profile" && (
                 <div className="tip">
                   <b>Review queue · {pending.length}</b>{" "}
