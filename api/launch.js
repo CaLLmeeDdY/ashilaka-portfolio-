@@ -1,3 +1,5 @@
+import { Resolver } from "node:dns/promises";
+import { wildcard, attachWildcard } from "../src/platformDomains.js";
 import { call, verify, permit, activate } from "../src/paidHosting.js";
 import { validHost, mobile } from "../src/hostnames.js";
 import { connect, search } from "../src/hostingServer.js";
@@ -37,7 +39,7 @@ export default async function handler(req, res) {
     return fail("Invalid project.");
   const {
     NETASH_VERCEL_TOKEN: key,
-    NETASH_VERCEL_PROJECT: project,
+    NETASH_VERCEL_PROJECT: project = process.env.VERCEL_PROJECT_ID,
     NETASH_VERCEL_TEAM: team,
   } = process.env;
   try {
@@ -50,6 +52,12 @@ export default async function handler(req, res) {
     const [published] = await api("live?select=slug,rev&slug=eq." + slug);
     const live = !!published;
     const configured = !!(owner && project && key);
+    if (action === "wildcard") {
+      if (!owner || !configured || req.body.confirm !== wildcard)
+        return fail("Only the owner can enable NETASH subdomains after configuring Vercel.", 403);
+      const answer = await attachWildcard({call,key,team,project});
+      return answer.error ? fail(answer.error,409) : res.status(200).json(answer);
+    }
     if (action === "search") {
       if (!validHost(domain)) return fail("Enter a valid domain.");
       return res.status(200).json(await search(domain));
@@ -169,6 +177,7 @@ export default async function handler(req, res) {
         .json({ message: "Invoice ready for this project." });
     }
     if (action === "status") {
+      const ns = owner ? new Resolver({timeout:1000, tries:1}).resolveNs("netash.co.ke").catch(()=>[]) : null;
       let state = null;
       if (order) {
         state = "unconfirmed";
@@ -185,6 +194,8 @@ export default async function handler(req, res) {
       return res.status(200).json({
         live,
         configured,
+        nameservers: ns ? await ns : undefined,
+        dnsConfigured: owner ? !!(process.env.NETASH_DNS_ZONES && process.env.NETASH_DNS_TOKEN) : undefined,
         order,
         state,
         stk,

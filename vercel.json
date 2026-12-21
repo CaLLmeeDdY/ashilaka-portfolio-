@@ -19,6 +19,14 @@
     {
       "source": "/pages/:page",
       "destination": "/index.html"
+    },
+    {
+      "source": "/((?!api/|admin/|client/|pages/|sites/|iphone/|assets/|iphone$)[a-z0-9][a-z0-9-]{0,47}[a-z0-9])",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/((?!api/|admin/|client/|pages/|sites/|iphone/|assets/|iphone$)[a-z0-9][a-z0-9-]{0,47}[a-z0-9])/:page([a-z0-9-]+)",
+      "destination": "/index.html"
     }
   ],
   "headers": [
@@ -60,7 +68,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' blob: https:; connect-src 'self' https://qdkeqkzwsegqyoogeenp.supabase.co; frame-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' blob: https:; connect-src 'self' https://*.netash.co.ke https://qdkeqkzwsegqyoogeenp.supabase.co; frame-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests"
         }
       ]
     },
@@ -81,7 +89,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' blob: https:; connect-src 'self' https://qdkeqkzwsegqyoogeenp.supabase.co; frame-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; media-src 'self' blob: https:; connect-src 'self' https://*.netash.co.ke https://qdkeqkzwsegqyoogeenp.supabase.co; frame-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests"
         }
       ]
     },
@@ -95,6 +103,15 @@
         {
           "key": "Cache-Control",
           "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/netash-host.txt",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "https://netash.co.ke"
         }
       ]
     }

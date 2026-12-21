@@ -41,7 +41,7 @@ export async function api(path, token, body, method = body ? "POST" : "GET") {
   const raw = await r.text();
   return raw ? JSON.parse(raw) : null;
 }
-export const pathFor = (s) => (s === "netash" ? "/" : "/sites/" + s);
+export { pathFor } from "./siteAddress.js";
 export function client(kind) {
   const [first, role, intro, service, accent] = {
     Portfolio: [

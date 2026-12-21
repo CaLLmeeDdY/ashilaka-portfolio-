@@ -1,8 +1,9 @@
+import LiveAddress from "./LiveAddress";
 import {Identity,Sky,Avatar} from "./Identity"
 import BusinessDesk from "./BusinessDesk"
 import {FiGrid,FiGlobe,FiInbox,FiBriefcase,FiLogOut,FiMenu,FiX,FiList,FiEdit3,FiRefreshCw,FiPlus,FiLayers,FiCopy,FiSearch} from "react-icons/fi";
 import React, { useState, useEffect, useRef } from "react";
-import { api, pathFor } from "./store";
+import { api } from "./store";
 import "./dashboard.css";
 
 export function Pattern({ seed = 0 }) {
@@ -315,7 +316,7 @@ export default function Dashboard({
                         : "DRAFT EDITOR"}
                   </small>
                   <h3>{label}</h3>
-                  <p>netash.co.ke{pathFor(s)}</p>
+                  <p><LiveAddress slug={s} live={liveNow} /></p>
                   <div className="quick">
                     {readOnly ? (
                       <button
@@ -358,9 +359,9 @@ export default function Dashboard({
                       </>
                     )}
                     {liveNow && (
-                      <a target="_blank" rel="noreferrer" href={pathFor(s)}>
+                      <LiveAddress slug={s} live={liveNow}>
                         View live ↗
-                      </a>
+                      </LiveAddress>
                     )}
                   </div>
                 </div>

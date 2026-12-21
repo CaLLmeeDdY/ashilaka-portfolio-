@@ -1,6 +1,7 @@
 import { FiExternalLink } from "react-icons/fi";
 import React, { useEffect, useState, useRef } from "react";
-import { api, pathFor } from "./store";
+import { api } from "./store";
+import { useLiveAddress } from "./LiveAddress";
 import { hostname, validHost } from "./hostnames";
 import Launch, { launch } from "./Launch";
 import "./hosting.css";
@@ -246,13 +247,26 @@ export default function Hosting({
 }) {
   const domain = typeof d.domainRequest === "string" ? d.domainRequest : "";
   const [custom, choose] = useState(false);
-  const valid = validHost(domain),
-    url = "https://netash.co.ke" + pathFor(slug);
+  const valid = validHost(domain);
   const [list, routes] = useState([]),
     [info, set] = useState(null),
     [msg, say] = useState(""),
     [lookup, result] = useState(""),
     [searching, wait] = useState(false);
+  const {url,ready,candidate,short} = useLiveAddress(slug, info?.live, info);
+  const [setup, setSetup] = useState("");
+  const [attaching, setAttaching] = useState(false);
+  async function enableSubdomains() {
+    if (attaching || !manager || !info?.configured ||
+        !confirm("Attach *.netash.co.ke to this Vercel production project for all published clients? This changes project routing. No domain purchase or DNS record edit is included.")) return;
+    setAttaching(true);
+    try {
+      const answer = await launch(token,slug,"wildcard",{confirm:"*.netash.co.ke"});
+      setSetup(answer.message);
+      await refresh();
+    } catch (error) { setSetup(error.message); }
+    finally { setAttaching(false); }
+  }
   const sequence = useRef(0);
   const [checking, checkingNow] = useState(false);
   const [routeError, routeMessage] = useState("");
@@ -430,7 +444,28 @@ export default function Hosting({
               </div>
             </dl>
           )}
-          <p>Included NETASH links work without custom domain setup.</p>
+          <details>
+            <summary>Client subdomains · one-time setup</summary>
+            <p>Example address · mranwifi.netash.co.ke</p>
+            <p>DNS nameservers · {info?.nameservers?.join(", ") || "Check your registrar’s nameserver settings."}</p>
+            <ol>
+              <li>Connect the production Vercel project. Set NETASH_VERCEL_TOKEN and, if needed, NETASH_VERCEL_PROJECT and NETASH_VERCEL_TEAM in Vercel, then redeploy.</li>
+              <li>Attach *.netash.co.ke here or in Vercel under Settings → Domains. Do not replace an existing wildcard used by another service.</li>
+              <li>Check the wildcard in Vercel. With external DNS, use the exact wildcard target and certificate instructions Vercel provides. Preserve email records and check existing certificate services before delegating validation.</li>
+              <li>Refresh status on a published client. Studio switches the share link once the subdomain serves this deployment over HTTPS.</li>
+            </ol>
+            <button disabled={!info?.configured || attaching} onClick={enableSubdomains}>{attaching?"Connecting…":"Attach *.netash.co.ke"}</button>
+            <p role="status">{setup}</p>
+            <a href="https://vercel.com/docs/domains/working-with-domains/add-a-domain" target="_blank" rel="noreferrer">Vercel DNS instructions ↗</a>
+          </details>
+          <details>
+            <summary>Payment and domain automation</summary>
+            <p>In Paystack settings, check that the live webhook URL matches this address.</p>
+            <code>https://netash.co.ke/api/hosting-webhook</code>
+            <Copy text="https://netash.co.ke/api/hosting-webhook" />
+            <p>Cloudflare settings · {info?.dnsConfigured ? "Present. Check the specific zone before activation." : "Not confirmed. DNS may need manual setup."}</p>
+            <p>Only eligible, approved custom domains use automatic activation after verified payment. Registration and renewals at HostPinnacle remain separate.</p>
+          </details>
           <div className="owner-actions">
             {saved && !dirty && info && (
               <button className="go" onClick={openBilling}>
@@ -495,13 +530,19 @@ export default function Hosting({
                 ? "Review the latest draft and confirm publication."
                 : "Send the draft to Edwin for approval. You can request a domain below."}
         </p>
+        {candidate && <p role="status">{ready ? "Subdomain connected over HTTPS." : info?.live ? "Using the short link until HTTPS is confirmed for " + candidate.slice(8) + "." : "Planned subdomain · " + candidate.slice(8)}</p>}
         <code>{url}</code>
+        {ready && <details><summary>Backup link</summary><code>{short}</code><Copy text={short}/></details>}
         {info?.live && (
           <>
             <a target="_blank" rel="noreferrer" href={url}>
               View live ↗{" "}
             </a>
-            <Copy text={url} />
+            <Copy key={url} text={url} />
+            {typeof navigator.share === "function" && <button onClick={async () => {
+              try { await navigator.share({title:d.first,url}); }
+              catch(e){ if(e.name!=="AbortError") say("Use Copy to share your address."); }
+            }}>Share</button>}
           </>
         )}
         {d.demo && (
@@ -633,7 +674,7 @@ export default function Hosting({
       {(custom || preferred || list.length > 0) && (
         <section>
           <b>4　Connection and HTTPS</b>
-          {mapped && (
+          {mapped && info?.live && (
             <p>
               Studio mapped ·{" "}
               <a target="_blank" rel="noreferrer" href={"https://" + domain}>

@@ -1,3 +1,4 @@
+import { siteName } from "./siteAddress.js";
 import { capture } from "./Visual";
 import { fibrePage } from "./fibreImport";
 import { extractDetails, pastedPage } from "./importPage";
@@ -517,7 +518,7 @@ export default function Clone({ token, assigned, sites, close, apply }) {
                 </label>
                 {!assigned && (
                   <label>
-                    New address · /sites/
+                    New address · netash.co.ke/
                     <input
                       value={slug}
                       onChange={(e) => address(e.target.value.toLowerCase())}
@@ -531,7 +532,7 @@ export default function Clone({ token, assigned, sites, close, apply }) {
                   onClick={() => {
                     if (
                       !assigned &&
-                      (!/^[a-z0-9][a-z0-9-]{1,48}$/.test(slug) ||
+                      (!siteName(slug) ||
                         sites.includes(slug))
                     )
                       return say(

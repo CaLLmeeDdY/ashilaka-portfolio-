@@ -60,7 +60,7 @@ export function permit(rev) {
 export async function activate(invoice) {
   const {
     NETASH_VERCEL_TOKEN: key,
-    NETASH_VERCEL_PROJECT: project,
+    NETASH_VERCEL_PROJECT: project = process.env.VERCEL_PROJECT_ID,
     NETASH_VERCEL_TEAM: team,
     PAYSTACK_SECRET_KEY: secret,
   } = process.env;

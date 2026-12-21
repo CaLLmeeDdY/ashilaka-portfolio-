@@ -1,3 +1,4 @@
+import { sitePath, tenant, pathFor } from "./siteAddress.js";
 import Visual from "./Visual";
 import Fibre from "./Fibre";
 import "./templates.css";
@@ -16,10 +17,9 @@ import Scene from "./Scene";
 const Admin = lazy(() => import("./Admin"));
 export function PublicSite({ data: d, slug, previewPage }) {
   if (d.demo && slug !== "netash") d = publicCopy(d);
-  const page =
-    previewPage ??
-    path.match(/^\/(?:pages|sites\/[a-z0-9-]+)\/([a-z0-9-]+)$/)?.[1];
-  const base = slug === "netash" || custom ? "/pages" : "/sites/" + slug;
+  const page = previewPage ?? (custom ? undefined : route?.page) ??
+    path.match(/^\/pages\/([a-z0-9-]+)$/)?.[1];
+  const base = slug === "netash" || custom ? "/pages" : pathFor(slug);
   if (slug === "netash" && !page) return <App data={d} />;
   if (!page && d.design === "Visual" && d.visual) return <Visual d={d} />;
   if (!page && d.design === "Fibre") return <Fibre {...{ d, slug, base }} />;
@@ -153,12 +153,14 @@ const custom =
     "127.0.0.1",
     "[::1]",
   ].includes(location.hostname) && !location.hostname.endsWith(".vercel.app");
-const slug =
-  path.match(/^\/sites\/([a-z0-9-]{2,49})(?:\/[a-z0-9-]+)?$/)?.[1] || "netash";
+const route = sitePath(path);
+const slug = route?.slug || "netash";
+const subsite = tenant(location.hostname);
 if (
   custom ||
   path === "/admin" ||
   path === "/client" ||
+  route ||
   path.startsWith("/sites/") ||
   path.startsWith("/pages/")
 ) {
@@ -184,6 +186,8 @@ if (custom) {
     root.render(<a href="https://netash.co.ke/admin">Open NETASH Studio</a>);
   else if (path && !path.startsWith("/pages/"))
     root.render(<a href="/">Return home</a>);
+  else if (subsite) renderLive(subsite);
+  else if (location.hostname.endsWith(".netash.co.ke")) root.render("Address reserved.");
   else {
     root.render("Loading…");
     api("/rest/v1/rpc/studio_domain_site", null, {
@@ -245,6 +249,8 @@ if (custom) {
       />
     </Suspense>,
   );
+} else if (!route && path && !/^\/pages\/[a-z0-9-]+$/.test(path)) {
+  root.render(<p>This address is unavailable. <a href="/">Return home</a></p>);
 } else renderLive(slug);
 function renderLive(slug) {
   const primary = !custom && slug === "netash" && !path.startsWith("/pages/");

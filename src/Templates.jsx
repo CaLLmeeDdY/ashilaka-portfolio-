@@ -1,3 +1,4 @@
+import { siteName } from "./siteAddress.js";
 import React, { useState, useEffect, useRef } from "react";
 import { catalog, fromTemplate, imageURL } from "./catalog";
 import { PublicSite } from "./main";
@@ -183,7 +184,7 @@ export default function Templates({
               if (!d.first.trim()) return say("Enter a name.");
               if (assigned)
                 return apply({ ...d, first: d.first.trim() }, assigned);
-              if (!/^[a-z0-9][a-z0-9-]{1,48}$/.test(url) || sites.includes(url))
+              if (!siteName(url) || sites.includes(url))
                 return say(
                   "Choose a new address of 2–49 lowercase letters, numbers or hyphens.",
                 );
@@ -230,7 +231,7 @@ export default function Templates({
             </label>
             {!assigned && (
               <label>
-                Website address · /sites/
+                Website address · netash.co.ke/
                 <input
                   required
                   value={url}

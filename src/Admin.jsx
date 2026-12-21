@@ -1,3 +1,5 @@
+import LiveAddress from "./LiveAddress";
+import { siteName } from "./siteAddress.js";
 import { FiExternalLink, FiEye, FiEyeOff, FiArrowRight, FiMail, FiLock, FiUser, FiLayers } from "react-icons/fi";
 import PanelMenu, { PanelRail } from "./PanelMenu";
 import { Inspector } from "./Visual";
@@ -174,6 +176,7 @@ export default function Admin({ initial, ticket, magic }) {
   const [reviewer, review] = useState(null);
   const [owner, identify] = useState("");
   const [auto, autosave] = useState(true);
+  const [publicSlug, setPublicSlug] = useState("");
   const [page, setPage] = useState("");
   const [recovery, recover] = useState(initial);
 
@@ -344,6 +347,7 @@ export default function Admin({ initial, ticket, magic }) {
     resetTrail();
     active(true);
     choose(s);
+    setPublicSlug(live.length ? s : "");
     rev(draft[0]?.rev || null);
     set(editable(s, hydrated));
     versions(h);
@@ -680,8 +684,9 @@ export default function Admin({ initial, ticket, magic }) {
       }
       queue(pending.filter((x) => x.slug !== slug));
       approve(null);
+      setPublicSlug(slug);
       openPanel("Hosting");
-      say("Published at " + pathFor(slug));
+      say("Published at https://netash.co.ke" + pathFor(slug));
       versions(await rows(token, slug));
     })();
   }
@@ -1024,8 +1029,8 @@ export default function Admin({ initial, ticket, magic }) {
                     e.preventDefault();
                     const f = new FormData(e.currentTarget),
                       s = f.get("slug");
-                    if (s === "netash" || s === slug || sites.includes(s))
-                      return say("Address taken");
+                    if (!siteName(s) || s === slug || sites.includes(s))
+                      return say("Choose a unique, unreserved name with 2–49 letters or numbers and optional internal hyphens.");
                     if (f.get("kind") !== "Copy" && !leave()) return;
                     resetTrail();
                     choose(s);
@@ -1081,7 +1086,7 @@ export default function Admin({ initial, ticket, magic }) {
                     />
                   </label>
                   <label>
-                    Website address · /sites/
+                    Website address · netash.co.ke/
                     <input
                       required
                       name="slug"
@@ -1122,9 +1127,9 @@ export default function Admin({ initial, ticket, magic }) {
                 </form>
               )}
               <PanelMenu tab={tab} openPanel={openPanel} items={panelItems} />
-              <a target="_blank" rel="noreferrer" href={pathFor(slug)}>
+              {(slug === "netash" || slug === publicSlug) && <LiveAddress slug={slug} live>
                 Open public page <FiExternalLink />
-              </a>
+              </LiveAddress>}
             </aside>
             <main key={slug} aria-label={tab+" panel"}>
               <h1 aria-live="polite">{tab==="Payments"?"Site payments":tab}</h1>
@@ -1356,6 +1361,7 @@ export default function Admin({ initial, ticket, magic }) {
                               undefined,
                               "DELETE",
                             );
+                            setPublicSlug("");
                             say("Publication removed");
                           });
                       }}
