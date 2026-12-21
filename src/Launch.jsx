@@ -23,6 +23,7 @@ export default function Launch({
   refresh,
   standalone = false,
 }) {
+  const [service, setService] = useState("");
   const [phone, setPhone] = useState(""),
     [busy, lock] = useState(false),
     [note, say] = useState(""),
@@ -165,8 +166,8 @@ export default function Launch({
                       e.preventDefault();
                       const f = new FormData(e.currentTarget),
                         kes = Number(f.get("kes")),
-                        label = String(f.get("label")).trim(),
-                        automatic = f.has("auto");
+                        label = service || String(f.get("label")).trim(),
+                        automatic = !service && f.has("auto");
                       if (
                         confirm(
                           "Show a " +
@@ -175,7 +176,7 @@ export default function Launch({
                             kes +
                             " to assigned editors for " +
                             domain +
-                            "? " +
+                            " for " + label + "? " +
                             (automatic
                               ? "Verified payment will connect the domain and add missing website DNS where authorised."
                               : "No payment prompt will be sent."),
@@ -192,7 +193,14 @@ export default function Launch({
                         });
                     }}
                   >
-                    <label>
+                    <label>Invoice purpose
+                      <select value={service} onChange={e=>setService(e.target.value)}>
+                        <option value="">Hosting or connection</option>
+                        <option>Domain registration · 1 year</option>
+                        <option>Domain renewal · 1 year</option>
+                      </select>
+                    </label>
+                    {service ? <p>Confirm the registrar price, term and customer approval first. After payment you must complete this order manually in HostPinnacle. No DNS change will be made.</p> : <label>
                       Agreed service and term
                       <input
                         name="label"
@@ -201,7 +209,7 @@ export default function Launch({
                         minLength="2"
                         placeholder="Domain setup · one year"
                       />
-                    </label>
+                    </label>}
                     <label>
                       Full amount in KSh
                       <input
@@ -212,7 +220,7 @@ export default function Launch({
                         max="1000000"
                       />
                     </label>
-                    {info.live && info.configured && !info.test && (
+                    {!service && info.live && info.configured && !info.test && (
                       <label>
                         <input
                           style={{ width: "auto" }}
@@ -257,7 +265,9 @@ export default function Launch({
               ? "Test only. Use Paystack test details. No real money or hosting changes."
               : order.automatic
                 ? "After payment Studio will connect this owned domain to the approved site. Registration and renewal are separate."
-                : "One-time invoice. Confirm registration and DNS arrangements with Edwin."}
+                : ["Domain registration · 1 year", "Domain renewal · 1 year"].includes(order.label)
+                  ? "One-time payment. Edwin must confirm completion with HostPinnacle separately. Future renewals need fresh approval."
+                  : "One-time invoice. Confirm registration and DNS arrangements with Edwin."}
           </p>
           {mismatch && (
             <p>

@@ -194,6 +194,7 @@ export default async function handler(req, res) {
       return res.status(200).json({
         live,
         configured,
+        webhookMode: owner ? (process.env.PAYSTACK_WEBHOOK_SECRET?.startsWith("whsec_") ? "timestamp" : "legacy") : undefined,
         nameservers: ns ? await ns : undefined,
         dnsConfigured: owner ? !!(process.env.NETASH_DNS_ZONES && process.env.NETASH_DNS_TOKEN) : undefined,
         order,

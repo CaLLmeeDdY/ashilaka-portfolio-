@@ -5,6 +5,25 @@ import { useLiveAddress } from "./LiveAddress";
 import { hostname, validHost } from "./hostnames";
 import Launch, { launch } from "./Launch";
 import "./hosting.css";
+import { reminders, renewalCalendar } from "./renewals";
+
+function RenewalPlan({domain}) {
+  const [expiry, setExpiry] = useState("");
+  const dates = reminders(domain, expiry);
+  return <details>
+    <summary>Renewal reminders · {domain}</summary>
+    <label>Expiry shown by your registrar
+      <input type="date" value={expiry} onChange={e=>setExpiry(e.target.value)} />
+    </label>
+    {dates.length ? <>
+      <p>Review on {dates.map(r=>r.date).join(", ")}. Import this file into your calendar and enable alerts. Replace the events after renewal.</p>
+      <a download={domain+"-renewal.ics"} href={"data:text/calendar;charset=utf-8,"+encodeURIComponent(renewalCalendar(domain,expiry))}>Download calendar reminders</a>
+    </> : expiry ? <p>No future reminders. Check renewal status with the registrar now.</p> : <p>Get calendar reminders 30, 14, 7 and 1 day before expiry. Only upcoming dates are included.</p>}
+    <p>The date stays in this form. No automatic charges or registrar orders.</p>
+  </details>;
+}
+
+const resellerRequest = "Hello HostPinnacle, I operate NETASH Studio in Kenya. Can my account use a domain reseller API directly from a Node.js app on Vercel without buying web hosting? If you require WHMCS, which registrar module and licence do I need? Please share documentation and sandbox access instructions for .co.ke, .ke and .com availability, registration, renewals, expiry lookup, nameservers and order status. Please confirm registrant requirements, duplicate order protection, IP restrictions, deposit or wallet requirements, VAT-inclusive prices and renewal fees. Please do not send credentials in your reply.";
 
 function Copy({ text }) {
   const [msg, set] = useState("Copy");
@@ -460,11 +479,19 @@ export default function Hosting({
           </details>
           <details>
             <summary>Payment and domain automation</summary>
-            <p>In Paystack settings, check that the live webhook URL matches this address.</p>
+            <h3>1 · Confirm payment delivery</h3>
+            <p>Open Paystack in Live mode, then Developers → API configuration. Compare the webhook URL below. If another service uses that field, keep it in place and arrange forwarding first.</p>
             <code>https://netash.co.ke/api/hosting-webhook</code>
             <Copy text="https://netash.co.ke/api/hosting-webhook" />
+            <p>{info ? info.webhookMode === "timestamp" ? "Timestamped signature configured." : "Legacy signature check selected." : "Refresh to check the signature setting."} Verify delivery in Paystack using an existing hosting payment. A successful payment alone does not confirm webhook delivery.</p>
+            <h3>2 · Confirm registrar access</h3>
+            <p>HostPinnacle orders are manual. Copy this request into a <a href="https://www.hostpinnacle.co.ke/clients/submitticket.php" target="_blank" rel="noreferrer">HostPinnacle support ticket ↗</a> before buying a plan.</p>
+            <code>{resellerRequest}</code><Copy text={resellerRequest} />
+            <h3>3 · Register or renew</h3>
+            <p>Check the name, registrant, full price and term before invoicing. For renewals, check the expiry and any existing auto-renewal first. Each M-Pesa payment needs the customer’s approval. After verified payment, complete the order once in HostPinnacle and record its receipt and new expiry.</p>
+            <h3>4 · Activate the website</h3>
+            <p>Connect only after confirming ownership. Keep existing email records. Check DNS, open the HTTPS site and verify the correct client appears. Renewals normally keep the existing connection.</p>
             <p>Cloudflare settings · {info?.dnsConfigured ? "Present. Check the specific zone before activation." : "Not confirmed. DNS may need manual setup."}</p>
-            <p>Only eligible, approved custom domains use automatic activation after verified payment. Registration and renewals at HostPinnacle remain separate.</p>
           </details>
           <div className="owner-actions">
             {saved && !dirty && info && (
@@ -617,6 +644,7 @@ export default function Hosting({
                     ? "Confirm the name, owner, registration term and renewal price with the client first."
                     : "Edwin handles registration and connection after you agree on the cost. A request shares the latest draft for review and does not charge you."}
                 </p>
+                {preferred && <RenewalPlan key={preferred} domain={preferred} />}
                 <details>
                   <summary>Register through HostPinnacle</summary>
                   <ol>
