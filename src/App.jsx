@@ -1,6 +1,6 @@
 import HubPreview from "./HubPreview";
 import { Blocks, PageLinks } from "./Blocks";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import MatrixBackground from "./MatrixBackground";
 import EquipmentLab from "./EquipmentLab";
 import "./App.css";
@@ -9,35 +9,15 @@ import StudioShowcase from "./StudioShowcase";
 import { original, links } from "./data";
 import { safe, photo } from "./store";
 export default function App({ data = original }) {
-  const [hubRelease, setHubRelease] = useState(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/android-updates", { signal: controller.signal })
-      .then((r) => r.ok ? r.json() : null)
-      .then((feed) => {
-        const latest = feed?.releases?.find(r => r.build===4101 && r.tag==="v4.1.0" && r.version==="4.1.0");
-        if (Number.isSafeInteger(latest?.bytes) && latest.bytes>0 && /^[a-f0-9]{64}$/.test(latest.sha256)) {
-          setHubRelease({
-            version: "Android 7+ · v4.1.0 · " + (latest.bytes/1e6).toFixed(1) + " MB",
-            button: "Download v4.1.0 APK",
-            url: "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.1.0/NETASH_OS-4.1.0-4101.apk",
-            notes: "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/tag/v4.1.0",
-            sha256: latest.sha256,
-          });
-        }
-      })
-      .catch(() => { /* Retain the existing download if the feed is offline. */ });
-    return () => controller.abort();
-  }, []);
   const d = { ...original, ...data },
     contact = d,
-    fieldBuild = d.url === original.url ? hubRelease ?? {
-      version: "Android 7+ · v4.0.2 field beta · 69.9 MB",
-      button: "Download v4.0.2 APK",
-      url: "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.0.2-field.1/NETASH_OS-4.0.2-4002.apk",
-      notes: "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/tag/v4.0.2-field.1",
-      sha256: "8c1b254be9d6815735263fca369abda9417d10a23f668d4693de2853bc645464",
-    } : d,
+    // Published Studio documents can still contain a previous official link.
+    official = [
+      original.url,
+      "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.0.0-field.1/NETASH_OS-4.0.0-4000.apk",
+      "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.0.2-field.1/NETASH_OS-4.0.2-4002.apk",
+    ].includes(d.url),
+    fieldBuild = official ? original : d,
     betaRequest = original.chat + "?text=" + encodeURIComponent(
       "Hi Edwin, I'd like to request beta access to NETASH_OS for iPhone. Please let me know when testing opens."
     ),
@@ -318,13 +298,11 @@ export default function App({ data = original }) {
           </div>
           <div className="download">
             <p className="version">{fieldBuild.version}</p>
-            {fieldBuild === hubRelease ? (
-              <p>Open the drawer and choose Technician’s Hub. Sign in for site records, team chat and shared scores. Tap the bell for update alerts.</p>
-            ) : fieldBuild !== d && (
+            {official && (
               <p style={{ fontSize: 15, lineHeight: 1.6, marginBottom: 16 }}>
-                <strong>New in 4.0.2</strong> · Choose Full test or Data saver once, then tap SPEED for download and upload readings.
-                Open the bell for release history and optional Android update alerts.
-                Coming from 4.0.0? Install this APK once to get future alerts.
+                <strong>New in 4.1.0</strong> · Open Technician’s Hub from the drawer.
+                Sign in for hotspot and PPPoE site records, team chat and shared game scores.
+                Tap the bell for update alerts.
               </p>
             )}
             <div className="actions">
@@ -425,7 +403,7 @@ export default function App({ data = original }) {
             </a>
           </div>
         </div>
-        <HubPreview release={fieldBuild===hubRelease ? hubRelease : null} />
+        <HubPreview release={official ? fieldBuild : null} />
       </section>
     );
   }
