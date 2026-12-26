@@ -27,11 +27,32 @@ export function releaseFeed(rows) {
 }
 
 export default async function handler(req,res) {
+  if (req.method === 'POST') {
+    res.setHeader('Cache-Control','private, no-store')
+    const authorization = req.headers?.authorization || ''
+    if (!/^Bearer [A-Za-z0-9._-]+$/.test(authorization)) return res.status(401).end()
+    try {
+      const report = await fetch('https://gjfitxqclpsvjqplukbh.supabase.co/functions/v1/netash-owner-reports', {
+        method:'POST', headers:{authorization}, signal:AbortSignal.timeout(15000), redirect:'error'
+      })
+      if (!report.ok) return res.status([401,403].includes(report.status)?report.status:503).end()
+      const {rows} = await report.json()
+      if (!Array.isArray(rows)) return res.status(503).end()
+      return res.status(200).json({rows})
+    } catch {return res.status(503).end()}
+  }
   if (req.method !== 'GET') return res.status(405).end()
   try {
     const response = await fetch(source, {headers:{'User-Agent':'NETASH-Android-Updates','Accept':'application/vnd.github+json'},signal:AbortSignal.timeout(7500),redirect:'error'})
     if (!response.ok) throw Error()
-    const releases = releaseFeed(await response.json())
+    const data = await response.json()
+    const releases = releaseFeed(data)
+    if (req.query?.counts === '1') {
+      for (const r of releases) {
+        const asset = data.find(x=>x.tag_name===r.tag && !x.draft)?.assets?.find(a=>a.name==='NETASH_OS-'+r.version+'-'+r.build+'.apk')
+        r.downloads = Number.isSafeInteger(asset?.download_count) ? asset.download_count : null
+      }
+    }
     if (!releases.length) throw Error()
     res.setHeader('Cache-Control','public, max-age=60, s-maxage=120, stale-if-error=3600')
     return res.status(200).json({releases})

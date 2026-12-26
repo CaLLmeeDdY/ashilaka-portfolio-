@@ -1,3 +1,5 @@
+import AppReports from "./AppReports";
+import {FiSmartphone} from "react-icons/fi";
 import LiveAddress from "./LiveAddress";
 import {Identity,Sky,Avatar} from "./Identity"
 import BusinessDesk from "./BusinessDesk"
@@ -193,6 +195,7 @@ export default function Dashboard({
     {manager && <>
       <small>Manage</small>
       {founder && <button aria-current={panel==="admins"?"page":undefined} onClick={()=>navigate("admins")}><FiList/>Administrators</button>}
+      {founder && <button aria-current={panel==="app-reports"?"page":undefined} onClick={()=>navigate("app-reports")}><FiSmartphone/>NETASH_OS</button>}
       <button aria-current={panel==="business"?"page":undefined} onClick={()=>navigate("business")}><FiBriefcase/>Business</button>
       <button disabled={busy} onClick={()=>{drawer.current.close(); enter("netash","templates")}}><FiLayers/>Templates</button>
       <button disabled={busy} onClick={()=>{drawer.current.close(); enter("netash","clone")}}><FiCopy/>Clone Mode</button>
@@ -218,7 +221,7 @@ export default function Dashboard({
             onClick={()=>failure?loadProfile():navigate("profile")}><Avatar profile={profile}/></button>
         </header>
         <dialog ref={drawer} className="desk-drawer" aria-label="Workspace" onClick={e=>{if(e.target===drawer.current) drawer.current.close()}}>{menu}</dialog>
-      {founder && panel==="admins"?<Administrators token={token} close={()=>navigate("projects")}/>:panel==="profile"?<div className="board"><Identity profile={profile} token={token} email={email} row={identity} saved={record} close={()=>open("projects")}/></div>:manager&&panel==="business"?<BusinessDesk token={token} sites={all} close={()=>open("projects")}/>:<div className="board">
+      {founder && panel==="app-reports"?<AppReports token={token} close={()=>navigate("projects")}/>:founder && panel==="admins"?<Administrators token={token} close={()=>navigate("projects")}/>:panel==="profile"?<div className="board"><Identity profile={profile} token={token} email={email} row={identity} saved={record} close={()=>open("projects")}/></div>:manager&&panel==="business"?<BusinessDesk token={token} sites={all} close={()=>open("projects")}/>:<div className="board">
         <section className="welcome">
           <div className="welcome-sky"><Sky scene={profile.scene||"Orbit"} plum={!manager}/></div>
           <div>
