@@ -8,3 +8,16 @@
 #android-release li::before{counter-increment:step;content:counter(step,decimal-leading-zero);font:500 13px/24px monospace;opacity:.75}
 #android-release li span{grid-column:2;font-size:15px;opacity:.85}
 #netash-os .field-entry a:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+
+.netash-profile .hero .headline h1{letter-spacing:-.055em;line-height:.98;text-shadow:none}
+.netash-profile .hero .intro{max-width:50ch;line-height:1.65;text-wrap:pretty}
+.netash-profile .hero .portrait .orbit,.netash-profile .hero .portrait .orb{display:none}
+.netash-profile .hero .portrait img{filter:none;border-radius:14px}
+.netash-profile .hero .actions a,.netash-profile #android-release .primary{border-radius:8px;box-shadow:none}
+.netash-profile .field-desk{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:26px;margin:48px 0;padding:clamp(22px,4vw,48px);background:#103439;color:#f6fffc;border-radius:14px}
+.netash-profile .field-desk h2{font-size:clamp(26px,4vw,44px);line-height:1.1;letter-spacing:-.04em;margin:12px 0;color:inherit}
+.netash-profile .field-desk p{max-width:56ch;color:#d2eae6;line-height:1.6;margin:0}
+.netash-profile .field-desk a{padding:14px 18px;background:#b1f4dc;color:#102c29;border-radius:8px;font-weight:650}
+.netash-profile footer.wrap{flex-wrap:wrap}
+.netash-profile footer .legal-links{display:flex;flex-wrap:wrap;gap:10px 24px;position:static;grid-column:1/-1;flex-basis:100%;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding:20px 0;font-size:14px}
+.netash-profile .legal-links a{padding:6px 0;text-decoration:underline;text-underline-offset:4px}

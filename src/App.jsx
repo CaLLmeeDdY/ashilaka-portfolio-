@@ -166,7 +166,7 @@ export default function App({ data = original }) {
               href={visible("projects") ? "#projects" : "#contact"}
               className="primary"
             >
-              Explore my work <Arrow />
+              View projects <Arrow />
             </a>
             <a
               hidden={!visible("expertise")}
@@ -228,6 +228,7 @@ export default function App({ data = original }) {
             <div className="field-entry">
               <a className="field-get" href="#android-release">Get the Android app <span aria-hidden="true">↓</span></a>
               <a href="#technician-hub">Take the Hub tour</a>
+              <a href="/field-guide.html">Use field tools online</a>
             </div>
           </div>
           <div className="screens">
@@ -303,6 +304,7 @@ export default function App({ data = original }) {
           <div className="download" id="android-release">
             <h3>NETASH_OS for Android</h3>
             <p className="version">{fieldBuild.version}</p>
+            <a href="/netash-notices.html">Privacy, terms &amp; account deletion</a>
             {official && (
               <ol className="visit-steps">
                 <li><strong>Check the connection</strong><span>Run a speed test and compare latency before and after a repair.</span></li>
@@ -408,6 +410,12 @@ export default function App({ data = original }) {
             </a>
           </div>
         </div>
+        <aside className="field-desk">
+          <div><p className="eyebrow">Field tools / English + Kiswahili</p>
+          <h2>Before you leave the site</h2>
+          <p>Check the light level, measure fibre loss and copy a six‑point handover for your team. Open the guide in your browser without installing the app.</p></div>
+          <a href="/field-guide.html">Open field guide →</a>
+        </aside>
         <HubPreview release={official ? fieldBuild : null} />
       </section>
     );
@@ -565,7 +573,7 @@ export default function App({ data = original }) {
   return (
     <div
       ref={ref}
-      className={"portfolio dark layout-" + (d.layout || "Classic")}
+      className={"portfolio netash-profile dark layout-" + (d.layout || "Classic")}
       style={{
         "--custom": d.accent,
         "--curve": (d.radius ?? 16) + "px",
@@ -632,6 +640,12 @@ export default function App({ data = original }) {
           </a>
         ))}
         <a href="#home">Back to top ↑</a>
+        <nav className="legal-links" aria-label="Legal and support">
+          <a href="/netash-notices.html#privacy">Privacy</a>
+          <a href="/netash-notices.html#terms">Terms</a>
+          <a href="/netash-notices.html#delete">Delete account</a>
+          <a href="/netash-notices.html#support">Support &amp; complaints</a>
+        </nav>
       </footer>
     </div>
   );
