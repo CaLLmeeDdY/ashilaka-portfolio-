@@ -230,7 +230,7 @@ export default function App({ data = original }) {
             <div className="field-entry">
               <a className="field-get" href="#android-release">Get the Android app <span aria-hidden="true">↓</span></a>
               <a href="#technician-hub">Take the Hub tour</a>
-              <a href="/field-guide.html">Use field tools online</a>
+              <a href="/field-guide.html">Read the field guide</a>
             </div>
           </div>
           <div className="screens">
@@ -306,7 +306,7 @@ export default function App({ data = original }) {
           <div className="download" id="android-release">
             <h3>NETASH_OS for Android</h3>
             <p className="version" aria-live="polite">{fieldBuild.version}</p>
-            {official && update && <p>New in 4.1.1 · English and Kiswahili field checks, fibre loss, optical levels and site handover. Back up your records before updating. Sign in to use the app.</p>}
+            {official && update && <p>New in 4.1.1 · 24 offline lessons on fibre and Wi-Fi troubleshooting. Back up your records before updating. Sign in to use the app.</p>}
             {official && <p>For update alerts, open the bell in NETASH_OS, enable Android update alerts and allow notifications. Tap Check now to refresh.</p>}
             <a href="/netash-notices.html">Privacy, terms &amp; account deletion</a>
             {official && (
@@ -415,9 +415,9 @@ export default function App({ data = original }) {
           </div>
         </div>
         <aside className="field-desk">
-          <div><p className="eyebrow">Field tools / English + Kiswahili</p>
-          <h2>Before you leave the site</h2>
-          <p>Check the light level, measure fibre loss and copy a six‑point handover for your team. Open the guide in your browser without installing the app.</p></div>
+          <div><p className="eyebrow">Technician’s Hub / Field guide</p>
+          <h2>Troubleshoot fibre and Wi-Fi</h2>
+          <p>Start with a red LOS light or weak Wi-Fi. Search 24 short lessons by symptom or equipment. Open the guide in your browser without installing the app.</p></div>
           <a href="/field-guide.html">Open field guide →</a>
         </aside>
         <HubPreview release={official ? fieldBuild : null} />
