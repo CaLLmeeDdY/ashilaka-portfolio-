@@ -1,7 +1,8 @@
 import "./field-release.css";
 import HubPreview from "./HubPreview";
 import { Blocks, PageLinks } from "./Blocks";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { publishedAndroid } from "./publishedAndroid";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import MatrixBackground from "./MatrixBackground";
 import EquipmentLab from "./EquipmentLab";
 import "./App.css";
@@ -10,6 +11,7 @@ import StudioShowcase from "./StudioShowcase";
 import { original, links } from "./data";
 import { safe, photo } from "./store";
 export default function App({ data = original }) {
+  const [update, setUpdate] = useState(null);
   const d = { ...original, ...data },
     contact = d,
     // Published Studio documents can still contain a previous official link.
@@ -18,7 +20,7 @@ export default function App({ data = original }) {
       "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.0.0-field.1/NETASH_OS-4.0.0-4000.apk",
       "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.0.2-field.1/NETASH_OS-4.0.2-4002.apk",
     ].includes(d.url),
-    fieldBuild = official ? original : d,
+    fieldBuild = official ? update || original : d,
     betaRequest = original.chat + "?text=" + encodeURIComponent(
       "Hi Edwin, I'd like to request beta access to NETASH_OS for iPhone. Please let me know when testing opens."
     ),
@@ -303,7 +305,9 @@ export default function App({ data = original }) {
           </div>
           <div className="download" id="android-release">
             <h3>NETASH_OS for Android</h3>
-            <p className="version">{fieldBuild.version}</p>
+            <p className="version" aria-live="polite">{fieldBuild.version}</p>
+            {official && update && <p>New in 4.1.1 · English and Kiswahili field checks, fibre loss, optical levels and site handover. Back up your records before updating. Sign in to use the app.</p>}
+            {official && <p>For update alerts, open the bell in NETASH_OS, enable Android update alerts and allow notifications. Tap Check now to refresh.</p>}
             <a href="/netash-notices.html">Privacy, terms &amp; account deletion</a>
             {official && (
               <ol className="visit-steps">
@@ -559,6 +563,18 @@ export default function App({ data = original }) {
     );
   }
 
+  useEffect(() => {
+    if (!official) return;
+    const controller = new AbortController();
+    fetch("/api/android-updates", {signal: controller.signal, credentials: "omit"})
+      .then(response => response.ok ? response.json() : null)
+      .then(feed => {
+        const found = publishedAndroid(feed);
+        if (found && !controller.signal.aborted) setUpdate(found);
+      })
+      .catch(() => { /* Keep the last bundled release available. */ });
+    return () => controller.abort();
+  }, [official]);
   const ref = useRef(null);
   useLayoutEffect(() => enhance(ref.current, d.light), [data]);
   useEffect(() => {
