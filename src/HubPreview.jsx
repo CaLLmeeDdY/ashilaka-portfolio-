@@ -16,14 +16,14 @@ function HubTour({release}) {
   const [file,title,caption]=screens[step];
   return <div className="hub-tour">
     <div className="tour-copy">
-      <small>NETASH_OS　/　ANDROID 4.1.0 {release ? "" : "PREVIEW"}</small>
+      <small>NETASH_OS　/　ANDROID {release ? "" : "PREVIEW"}</small>
       <h3 id="tech-title">Technician’s Hub</h3>
-      <p>From installation notes to team chat, here’s what I use on a field visit. Choose a screen to explore the app.</p>
+      <p>Follow a field visit from sign-in to site records. Select a screen to see how it works.</p>
       <div className="tour-tabs" role="group" aria-label="Android screenshots">
         {screens.map(([key,name],i)=><button type="button" key={key} aria-pressed={step===i} onClick={()=>select(i)}><span>0{i+1}</span> {name}</button>)}
       </div>
       <div aria-live="polite"><p>{caption}</p></div>
-      {release ? <a className="primary" href={release.url}>Download v4.1.0 APK ↓</a> : <a href="#netash-os">See the current Android release ↑</a>}
+      {release ? <a className="primary" href={release.url}>{release.button} ↓</a> : <a href="#netash-os">See the current Android release ↑</a>}
     </div>
     <figure>
       <a href={'/hub/'+file+'.webp'} target="_blank" rel="noreferrer" aria-label={'Enlarge '+title+' in a new tab'}><img loading="lazy" src={'/hub/'+file+'.webp'} alt={title+' in NETASH_OS'} /></a>

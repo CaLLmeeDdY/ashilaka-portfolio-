@@ -1,3 +1,4 @@
+import "./field-release.css";
 import HubPreview from "./HubPreview";
 import { Blocks, PageLinks } from "./Blocks";
 import { useEffect, useLayoutEffect, useRef } from "react";
@@ -224,7 +225,10 @@ export default function App({ data = original }) {
             </h2>
             <p>{d.work}</p>
             <p className="hub-copy">{d.hub}</p>
-            <a href="#technician-hub">Explore six Technician’s Hub screens ↓</a>
+            <div className="field-entry">
+              <a className="field-get" href="#android-release">Get the Android app <span aria-hidden="true">↓</span></a>
+              <a href="#technician-hub">Take the Hub tour</a>
+            </div>
           </div>
           <div className="screens">
             <div className="gallery-bar">
@@ -296,14 +300,15 @@ export default function App({ data = original }) {
               </button>
             ))}
           </div>
-          <div className="download">
+          <div className="download" id="android-release">
+            <h3>NETASH_OS for Android</h3>
             <p className="version">{fieldBuild.version}</p>
             {official && (
-              <p style={{ fontSize: 15, lineHeight: 1.6, marginBottom: 16 }}>
-                <strong>New in 4.1.0</strong> · Open Technician’s Hub from the drawer.
-                Sign in for hotspot and PPPoE site records, team chat and shared game scores.
-                Tap the bell for update alerts.
-              </p>
+              <ol className="visit-steps">
+                <li><strong>Check the connection</strong><span>Run a speed test and compare latency before and after a repair.</span></li>
+                <li><strong>Record the installation</strong><span>Open Technician’s Hub and choose Field Sites to save a hotspot or home connection.</span></li>
+                <li><strong>Stay up to date</strong><span>Use the bell to check your installed version and manage Android update alerts.</span></li>
+              </ol>
             )}
             <div className="actions">
               <a className="primary" href={safe(fieldBuild.url)}>
