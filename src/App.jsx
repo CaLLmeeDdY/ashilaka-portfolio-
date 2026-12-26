@@ -17,6 +17,8 @@ export default function App({ data = original }) {
     // Published Studio documents can still contain a previous official link.
     official = [
       original.url,
+      "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.1.0/NETASH_OS-4.1.0-4101.apk",
+      "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.1.1/NETASH_OS-4.1.1-4111.apk",
       "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.0.0-field.1/NETASH_OS-4.0.0-4000.apk",
       "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.0.2-field.1/NETASH_OS-4.0.2-4002.apk",
     ].includes(d.url),
@@ -224,7 +226,7 @@ export default function App({ data = original }) {
               NETASH<span>_</span>OS
             </h2>
             <p>{official ? "Slow Wi-Fi? Test speed and signal in each room, save the results and show your client what changed after the fix." : d.work}</p>
-            <p className="hub-copy">{official ? (update ? "Sign in with Google or email to use NETASH_OS." : "Sign in to Technician’s Hub to back up your site records.") : d.hub}</p>
+            <p className="hub-copy">{official ? "Sign in with Google or email. List your skills in Technician’s Hub, join Tech chat or opt into direct messages." : d.hub}</p>
             <div className="field-entry" id="android-release">
               <a className="field-get" href={safe(fieldBuild.url)}>{fieldBuild.button} <span aria-hidden="true">↓</span></a>
               <a href="#technician-hub" onClick={() => { const hub = ref.current?.querySelector("#technician-hub"); if (hub) hub.open = true; }}>Explore Technician’s Hub</a>

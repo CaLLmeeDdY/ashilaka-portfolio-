@@ -1,6 +1,7 @@
 export function publishedAndroid(feed) {
   const item = Array.isArray(feed?.releases) && feed.releases.find(r =>
-    ((r?.build === 4111 && r.version === "4.1.1") || (r?.build === 4112 && r.version === "4.1.2")) && r.tag === "v"+r.version &&
+    r?.build === 4113 && r.version === "4.1.3" &&
+    r.sha256 === "c7fec6f78fb51ca307a1a5c53f746db9ec4c021e9ec73fd21bf4d4d1dbaa443b" && r.bytes === 71466362 && r.tag === "v"+r.version &&
     Number.isSafeInteger(r.bytes) && r.bytes > 0 && /^[a-f0-9]{64}$/.test(r.sha256)
   );
   if (!item) return null;
