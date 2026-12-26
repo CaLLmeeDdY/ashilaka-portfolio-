@@ -11,8 +11,6 @@
 
 .netash-profile .hero .headline h1{letter-spacing:-.055em;line-height:.98;text-shadow:none}
 .netash-profile .hero .intro{max-width:50ch;line-height:1.65;text-wrap:pretty}
-.netash-profile .hero .portrait .orbit,.netash-profile .hero .portrait .orb{display:none}
-.netash-profile .hero .portrait img{filter:none;border-radius:14px}
 .netash-profile .hero .actions a,.netash-profile #android-release .primary{border-radius:8px;box-shadow:none}
 .netash-profile .field-desk{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:26px;margin:48px 0;padding:clamp(22px,4vw,48px);background:#103439;color:#f6fffc;border-radius:14px}
 .netash-profile .field-desk h2{font-size:clamp(26px,4vw,44px);line-height:1.1;letter-spacing:-.04em;margin:12px 0;color:inherit}
@@ -29,3 +27,33 @@
 .netash-profile .os-tour{scroll-margin-top:104px;margin-top:16px;border-block:1px solid var(--soft)}
 .netash-profile .os-tour>summary{padding:12px 4px;font-size:clamp(16px,2vw,20px);font-weight:600}
 .netash-profile .os-tour .tech-preview{margin:0 0 16px}
+
+.netash-profile .matrix-background{opacity:.23}
+.netash-profile .hero .headline h1.netash-word{font-size:clamp(54px,9.2vw,126px);letter-spacing:-.072em;font-weight:850;line-height:.98}
+.netash-profile .netash-person{font-weight:650;font-size:clamp(24px,2.5vw,35px);letter-spacing:-.045em;line-height:1.2;color:var(--text);margin:22px 0 4px}
+.netash-profile .hero .role{font-size:clamp(16px,1.53vw,21px);line-height:1.42;margin:0 0 16px;color:var(--accent);letter-spacing:-.02em}
+.netash-profile .hero .actions{margin-top:23px}
+.netash-profile .netash-products{display:flex;gap:clamp(20px,3.5vw,52px);border-top:1px solid color-mix(in srgb,var(--text) 18%,transparent);margin-top:28px;padding-top:18px;max-width:510px}
+.netash-profile .netash-products a{display:grid;grid-template-columns:auto 16px;gap:3px 7px;font-size:clamp(14px,1.28vw,18px);font-weight:650;letter-spacing:-.025em;justify-content:start}
+.netash-profile .netash-products small{grid-column:1/-1;font:500 11px/1.6 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.netash-profile .netash-products svg{color:var(--accent);width:16px}
+.netash-profile .hero .portrait{perspective:900px}
+.netash-profile .hero .portrait .orb{background:radial-gradient(circle at 49% 48%,#041217 28%,#04404b 56%,#12aabe 65%,#86ffff 70%,#08b9c6 72%);box-shadow:0 0 2px 1px #90fafc,0 0 22px #13d6ec59,0 0 85px #12d0de36,inset 0 0 35px #65ffff85}
+.netash-profile .hero .portrait .orbit{opacity:.67;inset:0;animation:spin 88s linear infinite}
+.netash-profile .hero .halo-track{position:absolute;inset:0;width:100%;height:100%;color:var(--accent);filter:drop-shadow(0 0 4px currentColor);animation:spin 26s linear infinite reverse}
+.netash-profile .hero .edwin-photo img{clip-path:url(#netash-silhouette);filter:brightness(1.16);mask-image:linear-gradient(black 69%,transparent 99%)}
+.netash-profile .hero .edwin-photo{animation:netash-enter .75s ease-out both}
+@keyframes netash-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:701px){.netash-profile.layout-Reverse .hero{grid-template-columns:44% 51%;gap:5%}}
+@media(max-width:700px){
+ .netash-profile .hero{padding-top:22px}
+ .netash-profile .hero .portrait{order:-1;width:min(65vw,265px);margin:16px auto 12px}
+ .netash-profile .hero .headline{text-align:center}
+ .netash-profile .hero .headline h1.netash-word{font-size:clamp(52px,15vw,80px)}
+ .netash-profile .hero .eyebrow,.netash-profile .hero .actions,.netash-profile .netash-products{justify-content:center}
+ .netash-profile .hero .eyebrow{margin:0 0 12px;font-size:10px}
+ .netash-profile .hero .intro,.netash-profile .netash-products{margin-inline:auto}
+ .netash-profile .netash-person{margin:12px 0 4px}
+ .netash-profile .netash-products{text-align:left;gap:6vw}
+ .netash-profile .netash-products small{font-size:10px;letter-spacing:.04em}
+}

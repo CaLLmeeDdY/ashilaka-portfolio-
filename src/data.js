@@ -116,16 +116,16 @@ export const original = {
   ...{
     first: "Edwin",
     last: "Ashilaka Ouma",
-    role: "Lead Network Technician, ICT Consultant & Web Developer",
+    role: "Lead Network Technician & Web Developer",
     location: "Based in Kenya",
     intro:
-      "I build fibre and wireless networks, design portfolios and business websites, and develop NETASH_OS for technicians in the field.",
+      "I install fibre and Wi-Fi networks, build business websites and develop NETASH_OS for technicians working in the field.",
     portrait: "/avatar-clean.jpg",
     about:
-      "I’m Edwin Ashilaka Ouma, a networking professional based in Kenya. Most of my work starts at the physical layer, following a cable route, organizing a rack or tracking a fault back to a connection.",
-    more: "That work shapes what I build in software. NETASH_OS brings the checks I rely on into one mobile toolkit.",
+      "I’m Edwin Ashilaka Ouma, the technician behind NETASH. My work in Kenya takes me from splicing fibre and organising racks to finding out why a customer’s Wi-Fi drops in the next room.",
+    more: "I built NETASH_OS to keep network tests and site records together on my phone. With NETASH Studio, I build websites that clients can update themselves.",
     title: "Behind NETASH",
-    hello: "Let’s talk about your project",
+    hello: "Work with NETASH",
     invite:
       "Tell me about your site, what you’re building or the issue you’re trying to solve.",
     work: "When a client reports slow Wi-Fi, I use NETASH_OS to check the signal, measure speed and see whether a busy connection is adding delay. I can save the reading with the site and compare it on my next visit.",
@@ -162,9 +162,9 @@ export const original = {
     order: ["projects", "equipment", "expertise", "experience", "about"],
     extra: [],
     social: [],
-    seo: "Edwin Ashilaka Ouma | Lead Network Technician, ICT Consultant & Web Developer",
+    seo: "NETASH | Edwin Ashilaka Ouma · Network Technician & Web Developer in Kenya",
     description:
-      "Edwin Ashilaka Ouma is a Kenyan network technician, ICT consultant and web developer building portfolios, business websites and NETASH_OS.",
+      "Explore NETASH by Edwin Ashilaka Ouma. Get help with fibre, Wi-Fi and business websites in Kenya, try NETASH Studio or download NETASH_OS for Android.",
     photos: ["", "", "", "", ""],
   },
   ...contact,

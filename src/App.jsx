@@ -151,12 +151,8 @@ export default function App({ data = original }) {
           <p className="eyebrow">
             <span className="signal" /> {d.location} <span className="time" />
           </p>
-          <h1>
-            {d.first}
-            <br />
-            {d.last}
-            <span>.</span>
-          </h1>
+          <h1 className="netash-word">NETASH<span>.</span></h1>
+          <p className="netash-person">{d.first} {d.last}</p>
           <p className="role" data-edit="role">
             {d.role}
           </p>
@@ -164,27 +160,24 @@ export default function App({ data = original }) {
             {d.intro}
           </p>
           <div className="actions">
-            <a
-              href={visible("projects") ? "#projects" : "#contact"}
-              className="primary"
-            >
-              View projects <Arrow />
-            </a>
-            <a
-              hidden={!visible("expertise")}
-              href="#expertise"
-              className="plain"
-            >
-              My services <Arrow up />
-            </a>
-            {/^https:\/\/wa\.me\/\d+\/?$/i.test(d.chat || "") && (
-              <a className="plain" href="#contact">
-                Get a quote <Arrow up />
-              </a>
-            )}
+            <a className="primary" href="#contact">Get a quote <Arrow up /></a>
+            {visible("expertise") && <a className="plain" href="#expertise">Services <Arrow /></a>}
           </div>
+          {visible("projects") && (
+            <div className="netash-products">
+              <a href="#studio"><small>Website builder</small>NETASH Studio <Arrow up /></a>
+              <a href="#netash-os"><small>Android toolkit</small>NETASH_OS <Arrow up /></a>
+            </div>
+          )}
         </div>
-        <figure className="portrait">
+        <figure className={"portrait" + (d.portrait === "/avatar-clean.jpg" ? " edwin-photo" : "")}>
+          <svg width="0" height="0" aria-hidden="true" style={{position:"absolute"}}>
+            <defs>
+              <clipPath id="netash-silhouette" clipPathUnits="objectBoundingBox">
+                <path transform="scale(.0009765625 .000651041667)" d="M0 1536V1208 Q16 1049 160 997 L295 921 336 849 335 805 Q245 700 242 471 L225 441 226 403 244 388 Q266 297 351 232 Q395 120 536 131 Q640 136 712 261 Q812 409 794 551 Q835 547 797 680 Q778 730 741 711 L718 802 Q785 800 806 872 L856 896 1024 966 V1536Z"/>
+              </clipPath>
+            </defs>
+          </svg>
           <div className="orb" aria-hidden="true" />
           <svg className="orbit" viewBox="0 0 500 500" aria-hidden="true">
             <circle
@@ -197,6 +190,11 @@ export default function App({ data = original }) {
             <circle cx="250" cy="250" r="226" strokeWidth=".6" />
             <path d="M9 250h22m438 0h22M250 9v22m0 438v22" />
             <circle cx="410" cy="90" r="5" fill="currentColor" />
+          </svg>
+          <svg className="halo-track" viewBox="0 0 500 500" aria-hidden="true">
+            <circle cx="250" cy="250" r="212" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="118 18 4 15 34 477"/>
+            <circle cx="250" cy="38" r="4" fill="currentColor"/>
+            <circle cx="250" cy="462" r="4" fill="currentColor"/>
           </svg>
           <img
             src={photo(d.portrait)}
@@ -213,7 +211,7 @@ export default function App({ data = original }) {
     return (
       <section id="projects" className="section wrap">
         <div className="work-index">
-          <p className="eyebrow">01 / Selected work</p>
+          <p className="eyebrow">01 / NETASH products</p>
           <a href="#studio">Website studio ↓</a>
           <a href="#netash-os">Android app ↓</a>
           <a href="#technician-hub" onClick={() => { const hub = ref.current?.querySelector("#technician-hub"); if (hub) hub.open = true; }}>Technician Hub ↓</a>
@@ -382,7 +380,7 @@ export default function App({ data = original }) {
     return (
       <section id="about" className="section wrap split">
         <div>
-          <p className="eyebrow">05 / About me</p>
+          <p className="eyebrow">05 / About NETASH</p>
           <h2>
             {d.title}
             <span>.</span>
