@@ -225,7 +225,8 @@ export default function Dashboard({
             <small>
               {profile.name || (founder?"EDWIN ASHILAKA":email)} · {founder?"SUPER ADMIN":manager?"ADMIN":"WORKSPACE"}
             </small>
-            <h1>{manager ? "Studio overview" : "My websites"}</h1>
+            <h1>Welcome back{profile.name ? ", " + profile.name : founder ? ", Edwin" : ""}!</h1>
+            <strong>{manager ? "Studio overview" : "My websites"}</strong>
             <p>
               {manager
                 ? "Create websites, manage client access and review submissions."

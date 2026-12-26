@@ -1,3 +1,4 @@
+import {startGoogle,finishGoogle} from './google'
 import "./entry-feedback.css";
 import LiveAddress from "./LiveAddress";
 import { siteName } from "./siteAddress.js";
@@ -159,8 +160,14 @@ function previousSession() {
 }
 
 export default function Admin({ initial, ticket, magic }) {
+  const [googleReady,setGoogleReady] = useState(false);
+  useEffect(()=>{
+    if(!initial && !ticket && !magic && !previousSession())
+      api('/auth/v1/settings').then(x=>setGoogleReady(x?.external?.google===true)).catch(()=>{});
+  },[]);
+  const [googleCode] = useState(()=> initial || magic || ticket ? null : new URLSearchParams(location.search).get('code'));
   const [resume] = useState(() => initial || ticket || magic ? null : previousSession());
-  const [restoring, restoringNow] = useState(Boolean(resume || magic));
+  const [restoring, restoringNow] = useState(Boolean(resume || magic || googleCode));
   const [home, board] = useState(true),
     [reviews, shared] = useState([]),
     [email, account] = useState(""),
@@ -411,6 +418,14 @@ export default function Admin({ initial, ticket, magic }) {
   }
   useEffect(() => {
     if (initial || magic) remember(null);
+    if(googleCode){
+      remember(null);
+      task(async()=>{
+        const result=await finishGoogle(googleCode);
+        await enter(result.access_token,result.user);
+      }).finally(()=>restoringNow(false));
+      return;
+    }
     const saved = magic || resume;
     if (!saved) return;
     task(async () => {
@@ -529,6 +544,7 @@ export default function Admin({ initial, ticket, magic }) {
           <form className="access-form" aria-busy={!!busy} onSubmit={sign} aria-labelledby="access-title">
             <h1 id="access-title">Welcome back<span>.</span></h1>
             <p>{clientPage ? "Sign in to edit and review your website." : "Sign in to manage clients and publish sites."}</p>
+            {googleReady && <button type="button" className="google-start" disabled={!!busy} onClick={()=>task(startGoogle)}>Continue with Google</button>}
             <label htmlFor="studio-email">Email address</label>
             <div className="access-field">
               <FiMail aria-hidden="true"/>
@@ -564,6 +580,12 @@ export default function Admin({ initial, ticket, magic }) {
             <a className="portal-switch" href={clientPage ? "/admin" : "/client"}>
               {clientPage ? "Admin sign-in" : "Client sign-in"} <FiArrowRight aria-hidden="true"/>
             </a>
+            <details className="studio-terms">
+              <summary>Terms and Conditions</summary>
+              <p>Use your own account and work only on projects assigned to you. Keep sign-in codes and private client information confidential.</p>
+              <p>Upload content you have permission to use. Review the latest draft before submitting it for publication. Published content can be viewed publicly.</p>
+              <p>Check prices and renewal dates before ordering hosting or a domain. Contact your NETASH administrator about access, billing or suspected misuse.</p>
+            </details>
             {clientPage && <aside>First visit? Open your invitation email to set a password.</aside>}
           </form>
         </div>

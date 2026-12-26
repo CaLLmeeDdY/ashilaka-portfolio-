@@ -26,6 +26,11 @@ export async function api(path, token, body, method = body ? "POST" : "GET") {
       body: body ? JSON.stringify(body) : undefined,
     },
   );
+  if (!r.ok && path === "/auth/v1/token?grant_type=password" && [400,401,422].includes(r.status)) {
+    const data = await r.json().catch(()=>null);
+    if (data?.error_code === "email_not_confirmed") throw Error("Confirm your email before signing in.");
+    throw Error("Incorrect email or password. Try again or use Forgot password.");
+  }
   if (!r.ok)
     throw Error(
       r.status === 401

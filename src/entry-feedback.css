@@ -12,3 +12,12 @@
  .studio-login .access-form button:enabled:active {transform:scale(.97)}
  .studio-login .go:enabled:hover svg {transform:translateX(3px)}
 }
+
+.st.entry .access-form button.google-start{display:block;width:100%;margin:12px 0 16px;padding:10px;min-height:44px;background:#fff;color:#18202a;border-radius:12px;font-weight:600}
+.st.entry .access-form button.google-start:hover{background:#e5edff}
+.studio-terms{font-size:13px;line-height:1.55;color:#bcc7da;margin-top:6px}
+.studio-terms summary{cursor:pointer;text-align:center;padding:9px}
+.studio-terms summary:focus-visible{outline:2px solid var(--te)}
+.st.entry .studio-terms p{margin:10px 0;text-align:left;color:inherit;font-size:inherit}
+.st.entry.studio-login{overflow-y:auto;align-items:safe center}
+.welcome h1{overflow-wrap:anywhere}
