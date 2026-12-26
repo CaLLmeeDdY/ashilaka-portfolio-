@@ -28,14 +28,14 @@ export default function App({ data = original }) {
     captures = [
       [
         "field-map",
-        "Field Sites · Map preview",
-        "Find the nearest saved site, see its straight-line distance and open driving directions in Google Maps. Bring local map layers for offline visits.",
+        "Site map",
+        "Find a saved site and open directions.",
         "/field-map.svg",
       ],
       [
         "field-reading",
-        "GPS + Wi-Fi · Reading preview",
-        "Save a location, connected Wi-Fi signal and field notes on the device. The pin marks where you took the reading.",
+        "Wi-Fi readings",
+        "Save signal strength and notes at each location.",
         "/field-reading.svg",
       ],
       ...(d.captures || []).map(([file, name, detail], i) => [
@@ -43,7 +43,7 @@ export default function App({ data = original }) {
         file === "workspace" && name === "Field Sites"
           ? "Field Sites · Sign-in"
           : name,
-        detail,
+        (official && ({diagnostics:"Measure download, upload and delay.",dashboard:"Check signal strength and connection details.",workspace:"Keep records for each installation.",recon:"See which devices respond on your network.",tools:"Trace a route or review past tests."})[file]) || detail,
         photo(d.photos?.[i]) ||
           (file === "workspace"
             ? "/netash-showcase/workspace.jpg"
@@ -216,7 +216,7 @@ export default function App({ data = original }) {
           <p className="eyebrow">01 / Selected work</p>
           <a href="#studio">Website studio ↓</a>
           <a href="#netash-os">Android app ↓</a>
-          <a href="#technician-hub">Technician Hub ↓</a>
+          <a href="#technician-hub" onClick={() => { const hub = ref.current?.querySelector("#technician-hub"); if (hub) hub.open = true; }}>Technician Hub ↓</a>
         </div>
         <StudioShowcase chat={d.chat} />
         <div id="netash-os" className="project">
@@ -225,12 +225,11 @@ export default function App({ data = original }) {
             <h2>
               NETASH<span>_</span>OS
             </h2>
-            <p>{d.work}</p>
-            <p className="hub-copy">{d.hub}</p>
-            <div className="field-entry">
-              <a className="field-get" href="#android-release">Get the Android app <span aria-hidden="true">↓</span></a>
-              <a href="#technician-hub">Take the Hub tour</a>
-              <a href="/field-guide.html">Read the field guide</a>
+            <p>{official ? "Slow Wi-Fi? Test speed and signal in each room, save the results and show your client what changed after the fix." : d.work}</p>
+            <p className="hub-copy">{official ? (update ? "Sign in with Google or email to use NETASH_OS." : "Sign in to Technician’s Hub to back up your site records.") : d.hub}</p>
+            <div className="field-entry" id="android-release">
+              <a className="field-get" href={safe(fieldBuild.url)}>{fieldBuild.button} <span aria-hidden="true">↓</span></a>
+              <a href="#technician-hub" onClick={() => { const hub = ref.current?.querySelector("#technician-hub"); if (hub) hub.open = true; }}>Explore Technician’s Hub</a>
             </div>
           </div>
           <div className="screens">
@@ -303,124 +302,32 @@ export default function App({ data = original }) {
               </button>
             ))}
           </div>
-          <div className="download" id="android-release">
-            <h3>NETASH_OS for Android</h3>
+          <div className="download">
             <p className="version" aria-live="polite">{fieldBuild.version}</p>
-            {official && update && <p>New in 4.1.1 · 24 offline lessons on fibre and Wi-Fi troubleshooting. Back up your records before updating. Sign in to use the app.</p>}
-            {official && <p>For update alerts, open the bell in NETASH_OS, enable Android update alerts and allow notifications. Tap Check now to refresh.</p>}
-            <a href="/netash-notices.html">Privacy, terms &amp; account deletion</a>
-            {official && (
-              <ol className="visit-steps">
-                <li><strong>Check the connection</strong><span>Run a speed test and compare latency before and after a repair.</span></li>
-                <li><strong>Record the installation</strong><span>Open Technician’s Hub and choose Field Sites to save a hotspot or home connection.</span></li>
-                <li><strong>Stay up to date</strong><span>Use the bell to check your installed version and manage Android update alerts.</span></li>
-              </ol>
-            )}
-            <div className="actions">
-              <a className="primary" href={safe(fieldBuild.url)}>
-                {fieldBuild.button} <span aria-hidden="true">↓</span>
-              </a>
-              <a
-                className="plain"
-                style={{
-                  border: "1px solid currentColor",
-                  borderRadius: 24,
-                  padding: "0 16px",
-                  minHeight: 46,
-                }}
-                href={betaRequest}
-              >
-                iOS · Request beta access <Arrow up />
-              </a>
-            </div>
-            <p style={{ fontSize: 14, lineHeight: 1.55, margin: "12px 0 4px" }}>
-              The iPhone version is still in testing. Send your request to Edwin on WhatsApp.
-            </p>
-            <details className="field-guide">
-              <summary>How I use Field Sites on a visit</summary>
-              <p>
-                <b>Before leaving</b> · I open device sites and choose local
-                mapping when coverage is uncertain. I can load a raster MBTiles
-                map or a GeoJSON outline.
-              </p>
-              <p>
-                <b>On site</b> · I save a reading in each room with GPS, Wi-Fi
-                signal and notes. Speed and ping tests help me check whether the
-                problem is coverage or delay.
-              </p>
-              <p>
-                <b>On the next visit</b> · I search the notes, find the nearest
-                pin and compare readings. Directions open in Google Maps and may
-                need internet access.
-              </p>
-              <p>
-                <b>Account tools</b> · The account workspace supports manual
-                backup and restore. Technician Hub lets technicians opt into the
-                directory.
-              </p>
-            </details>
-            <div className="field-links">
-              {!fieldBuild && (
-                <a href={"mailto:" + contact.email + "?subject=NETASH_OS%20Android%20v4"}>
-                  Request Android v4 <Arrow up />
-                </a>
-              )}
-              <a
-                href={
-                  "mailto:" +
-                  contact.email +
-                  "?subject=NETASH_OS%20v4%20release%20details&body=Please%20send%20me%20the%20NETASH_OS%20v4%20release%20details."
-                }
-              >
-                Email for release details <Arrow up />
-              </a>
-              <a href={safe(fieldBuild.notes)}>
-                GitHub release notes <Arrow up />
-              </a>
+            <div className="os-links">
+              <a href={betaRequest}>Request iPhone beta ↗</a>
+              <a href="/field-guide.html">Field guide ↗</a>
+              <a href="/netash-notices.html">Privacy &amp; terms</a>
             </div>
             <details>
-              <summary>Installation &amp; file verification</summary>
-              <p>
-                Back up your data before updating. Compare the APK’s SHA-256
-                with the value below. Use only on networks you’re authorized to
-                test.
-              </p>
-              <code>
-                {fieldBuild
-                  ? fieldBuild.sha256
-                  : "a9418c3662a3120d424dcd0302f16613234c2d137d7efc37f4044775beb941f0"}
-              </code>
-              <p>
-                Open the APK on Android. If you enable installation from your
-                browser, turn that permission off again afterward.
-              </p>
+              <summary>Installation &amp; updates</summary>
+              <p>Back up your records first. Check the APK’s SHA-256 before installing.</p>
+              <code>{fieldBuild.sha256}</code>
+              <p>Open the APK on Android. If you allow installs from your browser, turn that permission off afterward.</p>
+              <p>For updates, tap the bell in NETASH_OS and choose Check now. Allow notifications for alerts.</p>
+              <div className="os-links">
+                <a href={safe(fieldBuild.notes)}>Release notes ↗</a>
+                <a href={"mailto:" + contact.email + "?subject=NETASH_OS%20support"}>Get support</a>
+                <a href="/netash-notices.html#delete">Delete account</a>
+                <a href={safe(contact.github + "/NETASH-UTILITY")}>Web utility ↗</a>
+              </div>
             </details>
-            <a
-              className="utility"
-              href={
-                "mailto:" +
-                contact.email +
-                "?subject=NETASH_OS%20field%20feedback&body=App%20version%3A%20%0APhone%20and%20OS%3A%20%0AWhat%20I%20tried%3A%20%0AWhat%20happened%3A%20%0APlease%20remove%20private%20network%20and%20site%20details."
-              }
-            >
-              Send testing feedback <Arrow up />
-            </a>
-            <br />
-            <a
-              className="utility"
-              href={safe(contact.github + "/NETASH-UTILITY")}
-            >
-              View the web utility on GitHub <Arrow up />
-            </a>
           </div>
         </div>
-        <aside className="field-desk">
-          <div><p className="eyebrow">Technician’s Hub / Field guide</p>
-          <h2>Troubleshoot fibre and Wi-Fi</h2>
-          <p>Start with a red LOS light or weak Wi-Fi. Search 24 short lessons by symptom or equipment. Open the guide in your browser without installing the app.</p></div>
-          <a href="/field-guide.html">Open field guide →</a>
-        </aside>
-        <HubPreview release={official ? fieldBuild : null} />
+        <details id="technician-hub" className="os-tour">
+          <summary>Technician’s Hub · Try a sample site</summary>
+          <HubPreview release={official ? fieldBuild : null} />
+        </details>
       </section>
     );
   }
@@ -576,11 +483,20 @@ export default function App({ data = original }) {
     return () => controller.abort();
   }, [official]);
   const ref = useRef(null);
+  useLayoutEffect(() => {
+    function revealHub() {
+      const hub = ref.current?.querySelector("#technician-hub");
+      if (hub && location.hash === "#technician-hub") hub.open = true;
+    }
+    revealHub();
+    window.addEventListener("hashchange", revealHub);
+    return () => window.removeEventListener("hashchange", revealHub);
+  }, [data]);
   useLayoutEffect(() => enhance(ref.current, d.light), [data]);
   useEffect(() => {
     if (
       window === parent &&
-      ["#studio", "#netash-os", "#projects","#technician-hub"].includes(location.hash)
+      ["#studio", "#netash-os", "#android-release", "#projects","#technician-hub"].includes(location.hash)
     )
       ref.current
         ?.querySelector(location.hash)

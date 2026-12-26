@@ -21,3 +21,11 @@
 .netash-profile footer.wrap{flex-wrap:wrap}
 .netash-profile footer .legal-links{display:flex;flex-wrap:wrap;gap:10px 24px;position:static;grid-column:1/-1;flex-basis:100%;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding:20px 0;font-size:14px}
 .netash-profile .legal-links a{padding:6px 0;text-decoration:underline;text-underline-offset:4px}
+
+.netash-profile #netash-os .os-links{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0}
+.netash-profile #netash-os .os-links a{font-size:14px;text-decoration:underline;text-underline-offset:4px;padding:5px 0}
+.netash-profile #netash-os .picker button{padding:9px 0}
+.netash-profile #netash-os .download details{max-width:none;margin:6px 0}
+.netash-profile .os-tour{scroll-margin-top:104px;margin-top:16px;border-block:1px solid var(--soft)}
+.netash-profile .os-tour>summary{padding:12px 4px;font-size:clamp(16px,2vw,20px);font-weight:600}
+.netash-profile .os-tour .tech-preview{margin:0 0 16px}

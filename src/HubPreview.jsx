@@ -4,8 +4,8 @@ import "./hub-preview.css";
 
 const modes = [['Hotspot', FiWifi],['PPPoE / Home',FiHome],['Hub',FiAward]];
 const screens = [
-  ["overview","Inside the Hub","Open Field Sites, Utility, Cheatcode 101 and Packet Merger from one screen. Listed technicians can chat and share their best scores."],
-  ["drawer","Find the Hub","Open the dashboard drawer and choose Technician’s Hub below Network Tools. Pin it with the star for quicker access."],
+  ["overview","Inside the Hub","Keep site records, look up wiring guides and chat with other technicians."],
+  ["drawer","Find the Hub","Choose Technician’s Hub from the app menu."],
   ["login","Sign in","Use your technician account or unlock a saved session. Offline device records remain separate."],
   ["hotspot","Hotspot installation","Record the site owner, landlord or landlady, contact details and the number of chained routers."],
   ["home","PPPoE / Home","Keep the customer account, service status and installation notes together. Leave passwords out of site records."],
@@ -18,7 +18,7 @@ function HubTour({release}) {
     <div className="tour-copy">
       <small>NETASH_OS　/　ANDROID {release ? "" : "PREVIEW"}</small>
       <h3 id="tech-title">Technician’s Hub</h3>
-      <p>Follow a field visit from sign-in to site records. Select a screen to see how it works.</p>
+      <p>Choose a screen to preview it.</p>
       <div className="tour-tabs" role="group" aria-label="Android screenshots">
         {screens.map(([key,name],i)=><button type="button" key={key} aria-pressed={step===i} onClick={()=>select(i)}><span>0{i+1}</span> {name}</button>)}
       </div>
@@ -36,13 +36,12 @@ export default function HubPreview({release}) {
   const [view,choose]=useState(0);
   const [count,change]=useState(4);
   const home=view===1;
-  return <section id="technician-hub" className="tech-preview" aria-labelledby="tech-title">
+  return <section className="tech-preview" aria-labelledby="tech-title">
     <HubTour release={release} />
     <div className="tech-intro">
       <span>FIELD SITES　/　TRY IT</span>
       <h3>Explore a sample site</h3>
-      <p>Adjust the router count at Jacaranda Court or switch to a home connection to see how the record changes.</p>
-      <p>Use Hub to preview the leaderboard. Real site photos stay on your phone.</p>
+      <p>Switch between a hotspot, a home connection and the leaderboard.</p>
     </div>
     <div className="tech-panel">
       <div className="tech-tabs">{modes.map(([name,Icon],i)=><button key={name} type="button" aria-pressed={i===view} onClick={()=>choose(i)}><Icon aria-hidden="true"/>{name}</button>)}</div>
