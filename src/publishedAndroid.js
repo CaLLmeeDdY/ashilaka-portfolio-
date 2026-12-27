@@ -1,16 +1,22 @@
+const approved = [
+  { build: 4114, version: "4.1.4", bytes: 71630202, sha256: "cf945d3f76542d670430011781faccc5b137e49c4ec7b578332b56569b5a85aa" },
+  { build: 4113, version: "4.1.3", bytes: 71466362, sha256: "c7fec6f78fb51ca307a1a5c53f746db9ec4c021e9ec73fd21bf4d4d1dbaa443b" }
+];
+
 export function publishedAndroid(feed) {
-  const item = Array.isArray(feed?.releases) && feed.releases.find(r =>
-    r?.build === 4113 && r.version === "4.1.3" &&
-    r.sha256 === "c7fec6f78fb51ca307a1a5c53f746db9ec4c021e9ec73fd21bf4d4d1dbaa443b" && r.bytes === 71466362 && r.tag === "v"+r.version &&
-    Number.isSafeInteger(r.bytes) && r.bytes > 0 && /^[a-f0-9]{64}$/.test(r.sha256)
-  );
+  if (!Array.isArray(feed?.releases)) return null;
+  const item = approved.find(pin => feed.releases.some(r =>
+    r?.build === pin.build && r.version === pin.version &&
+    r.bytes === pin.bytes && r.sha256 === pin.sha256 &&
+    r.tag === "v" + pin.version
+  ));
   if (!item) return null;
   const base = "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases";
   return {
     version: "Android 7+ · v" + item.version + " · " + (item.bytes / 1000000).toFixed(1) + " MB",
     button: "Download v" + item.version + " APK",
-    notes: base + "/tag/" + item.tag,
-    url: base + "/download/" + item.tag + "/NETASH_OS-" + item.version + "-" + item.build + ".apk",
+    notes: base + "/tag/" + "v" + item.version,
+    url: base + "/download/" + "v" + item.version + "/NETASH_OS-" + item.version + "-" + item.build + ".apk",
     sha256: item.sha256
   };
 }
