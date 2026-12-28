@@ -1,7 +1,7 @@
 name: NETASH isolated checks
 on:
   push:
-    branches: [staging/production-readiness]
+    branches: [netash-stage-isolated]
 permissions:
   contents: read
 jobs:
