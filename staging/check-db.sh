@@ -18,3 +18,13 @@ sql -d restored < staging/check.sql
 test "$(sql -d restored -c "select netash_reserve('NS-staging-123',10000)")" = f
 echo 'PASS isolated restore, ownership and duplicate protection'
 
+# Queued transaction batches on a disposable database, not hosted user concurrency.
+for batch in 100 500 1000; do
+  docker exec -i "$db" sh -c 'cat > /tmp/bench.sql' <<SQL
+set role service_role;
+select netash_reserve('NS-batch-$batch-' || gen_random_uuid()::text, 10000);
+SQL
+  docker exec "$db" pgbench -U postgres -n -c 20 -j 2 -t "$((batch/20))" -f /tmp/bench.sql postgres
+  test "$(sql -c "select count(*) from netash_private.attempts where ref like 'NS-batch-$batch-%'")" = "$batch"
+  echo "PASS $batch reservations across 20 database clients"
+done

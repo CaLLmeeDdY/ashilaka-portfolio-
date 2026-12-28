@@ -54,3 +54,27 @@ test('review batches preserve stale draft detection across page boundaries',asyn
   assert.equal(result.length,51)
   assert.equal(result[50].slug,'s150')
 })
+for (const count of [100,500,1000]) {
+  test('mock sign-in burst with '+count+' independent sessions',async t=>{
+    process.env.NETASH_STAGE_SERVICE_KEY='fixture'
+    const buckets=new Set()
+    t.mock.method(global,'fetch',async (url,opts)=>{
+      const input=JSON.parse(opts.body)
+      if(url.endsWith('/netash_limit')){
+        buckets.add(input.bucket)
+        return Response.json(true)
+      }
+      assert.ok(url.endsWith('/token?grant_type=password'))
+      return Response.json({access_token:'fixture',user:{id:input.email}})
+    })
+    await Promise.all(Array.from({length:count},async (_,i)=>{
+      const email='user'+i+'@example.invalid'
+      const res={setHeader(){},status(n){this.code=n;return this},json(v){this.data=v}}
+      await session({headers:{'content-type':'application/json'},method:'POST',
+        socket:{remoteAddress:'2001:db8::'+(i+1).toString(16)},body:{email,password:'fixture'}},res)
+      assert.equal(res.code,200)
+      assert.equal(res.data.user.id,email)
+    }))
+    assert.equal(buckets.size,count)
+  })
+}

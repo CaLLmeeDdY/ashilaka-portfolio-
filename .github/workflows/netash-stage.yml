@@ -18,5 +18,7 @@ jobs:
       - run: node --require ./staging/offline.cjs --test tests/paid-hosting.test.mjs tests/paystack-signing.test.mjs tests/readiness.test.mjs
       - run: bash staging/check-ops.sh
       - run: bash staging/check-db.sh
+      - name: Install WebP conversion tools
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends imagemagick
       - run: npm ci --ignore-scripts && bash staging/build.sh
 
