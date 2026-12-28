@@ -22,3 +22,8 @@ export function publishedAndroid(feed) {
     sha256: item.sha256
   };
 }
+
+export function latestAndroid() {
+  const item = approved[0];
+  return publishedAndroid({ releases: [{ ...item, tag: "v" + item.version }] });
+}
