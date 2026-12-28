@@ -278,6 +278,7 @@ export default function App({ data = original }) {
             {official && <Festive download />}
             <div className="field-entry" id="android-release">
               <a className="field-get" href={safe(fieldBuild.url)}>{fieldBuild.button} <span aria-hidden="true">↓</span></a>
+              {official && <a href="/speed-test.html">Android speed test guide</a>}
               {official && <a href="#speed-preview">See the new dashboard ↓</a>}
               <a href="#technician-hub" onClick={() => { const hub = ref.current?.querySelector("#technician-hub"); if (hub) hub.open = true; }}>Explore Technician’s Hub</a>
             </div>
@@ -414,6 +415,11 @@ export default function App({ data = original }) {
             Services<span>.</span>
           </h2>
           <p>{d.serviceIntro}</p>
+          {official && <div className="os-links">
+            <a href="/wifi-installation.html">Wi-Fi &amp; fibre installation</a>
+            <a href="/cctv-installation.html">CCTV installation</a>
+            <a href="/network-consultation.html">Network consultation</a>
+          </div>}
         </div>
         <div className="services">
           {services.map(([name, copy], i) => (
