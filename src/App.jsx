@@ -10,6 +10,53 @@ import StudioShowcase from "./StudioShowcase";
 
 import { original, links } from "./data";
 import { safe, photo } from "./store";
+function seasonAt(now) {
+  if (now < Date.parse("2026-12-20T00:00:00+03:00") || now >= Date.parse("2027-01-07T00:00:00+03:00")) return "";
+  return now < Date.parse("2027-01-01T00:00:00+03:00") ? "christmas" : "newyear";
+}
+
+function Festive({ download = false }) {
+  const [season, setSeason] = useState(() => seasonAt(Date.now()));
+  const [paused, setPaused] = useState(false);
+  const [closed, setClosed] = useState(() => {
+    try { return sessionStorage.getItem("netash.festive.2026") === "closed"; } catch { return false; }
+  });
+  useEffect(() => {
+    if (!season || closed) return;
+    const refresh = () => setSeason(seasonAt(Date.now()));
+    const next = season === "christmas" ? "2027-01-01" : "2027-01-07";
+    const timer = setTimeout(refresh, Math.max(1, Date.parse(next + "T00:00:00+03:00") - Date.now()));
+    document.addEventListener("visibilitychange", refresh);
+    return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", refresh); };
+  }, [season, closed]);
+  if (!season || closed) return null;
+  const wish = season === "christmas" ? "Merry Christmas & Happy New Year!" : "Happy New Year, 2027!";
+  if (download) return <p className="gift-thanks">✦ {wish} Thank you for taking NETASH_OS into the field.</p>;
+  return (
+    <aside className="wrap winter-net" aria-label="Season’s greetings">
+      <div className="winter-sky" aria-hidden="true" hidden={paused}>
+        {Array.from({length:36}, (_,i) => <i key={i} style={{left: (i*37%100)+"%", animationDelay: -(i*13%23)+"s",animationDuration: (12+i%12)+"s"}} />)}
+      </div>
+      <svg className="winter-tree" viewBox="0 0 80 90" aria-hidden="true">
+        <path fill="none" stroke="#70ead7" strokeWidth="2" strokeLinejoin="round" d="M40 19V82M40 20 24 36H56L40 20M34 37 15 54H65L46 37M29 55 7 73H73L51 55M30 82H50"/>
+        <path fill="#ffdc89" d="m40 0 3 8 9 3-9 3-3 8-3-8-9-3 9-3z"/>
+        {[[24,36],[56,36],[15,54],[65,54],[7,73],[73,73],[40,54]].map(([x,y],i)=><circle key={x} cx={x} cy={y} r="3.8" fill={["#ffdc89","#ff8889","#93fff2"][i%3]}/>)}
+      </svg>
+      <div className="winter-copy">
+        <strong>{wish}</strong>
+        <span>{season === "christmas" ? "From Edwin & NETASH, thank you for keeping Kenya connected." : "Here’s to the people who keep us connected. With thanks from Edwin & NETASH."}</span>
+      </div>
+      <div className="winter-controls">
+        <button type="button" onClick={()=>setPaused(!paused)}>{paused ? "Let it snow" : "Pause snow"}</button>
+        <button type="button" aria-label="Dismiss festive greeting and snow" onClick={()=>{
+          setClosed(true);
+          try { sessionStorage.setItem("netash.festive.2026","closed"); } catch { /* Session storage is optional. */ }
+        }}>×</button>
+      </div>
+    </aside>
+  );
+}
+
 export default function App({ data = original }) {
   const [update, setUpdate] = useState(null);
   const d = { ...original, ...data },
@@ -228,6 +275,7 @@ export default function App({ data = original }) {
             </h2>
             <p>{official ? "Find weak Wi-Fi, trace a connection fault and show your client what changed. NETASH_OS brings network diagnostics, site records and your technician directory together on Android." : d.work}</p>
             <p className="hub-copy">{official ? "Sign in with Google or email. Save readings and notes in Field Sites, list your skills in Technician’s Hub and message other technicians who opt in." : d.hub}</p>
+            {official && <Festive download />}
             <div className="field-entry" id="android-release">
               <a className="field-get" href={safe(fieldBuild.url)}>{fieldBuild.button} <span aria-hidden="true">↓</span></a>
               {official && <a href="#speed-preview">See the new dashboard ↓</a>}
@@ -546,6 +594,7 @@ export default function App({ data = original }) {
       {d.matrix && <MatrixBackground settings={d} />}
       {renderHeader()}
       <main>
+        {official && <Festive />}
         <PageLinks d={d} base="/pages" />
         {renderHero()}
         {d.order.filter(visible).map((k) => (
