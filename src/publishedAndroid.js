@@ -1,4 +1,5 @@
 const approved = [
+  { build: 4123, version: "4.1.13", bytes: 72213917, sha256: "034dd32a7bb66ea9c8c95a1825d6960425a1016e4aa6cfc444619bc28679a404" },
   { build: 4114, version: "4.1.4", bytes: 71630202, sha256: "cf945d3f76542d670430011781faccc5b137e49c4ec7b578332b56569b5a85aa" },
   { build: 4113, version: "4.1.3", bytes: 71466362, sha256: "c7fec6f78fb51ca307a1a5c53f746db9ec4c021e9ec73fd21bf4d4d1dbaa443b" }
 ];
