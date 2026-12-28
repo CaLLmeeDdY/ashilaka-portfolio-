@@ -1,7 +1,8 @@
 import "./field-release.css";
 import HubPreview from "./HubPreview";
 import { Blocks, PageLinks } from "./Blocks";
-import { publishedAndroid } from "./publishedAndroid";
+import FieldNotes from "./FieldNotes";
+import { publishedAndroid, latestAndroid } from "./publishedAndroid";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import MatrixBackground from "./MatrixBackground";
 import EquipmentLab from "./EquipmentLab";
@@ -70,7 +71,7 @@ export default function App({ data = original }) {
       "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.0.0-field.1/NETASH_OS-4.0.0-4000.apk",
       "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.0.2-field.1/NETASH_OS-4.0.2-4002.apk",
     ].includes(d.url),
-    fieldBuild = official ? update || original : d,
+    fieldBuild = official ? update || latestAndroid() : d,
     betaRequest = original.chat + "?text=" + encodeURIComponent(
       "Hi Edwin, I'd like to request beta access to NETASH_OS for iPhone. Please let me know when testing opens."
     ),
@@ -276,9 +277,11 @@ export default function App({ data = original }) {
             </h2>
             <p>{official ? "Find weak Wi-Fi, trace a connection fault and show your client what changed. NETASH_OS brings network diagnostics, site records and your technician directory together on Android." : d.work}</p>
             <p className="hub-copy">{official ? "Sign in with Google or email. Save readings and notes in Field Sites, list your skills in Technician’s Hub and message other technicians who opt in." : d.hub}</p>
+            {official && <p className="hub-copy"><strong>New in v4.1.15</strong> · Saved sessions now keep their original expiry after a refresh. Direct chats filter messages by both participants, and update checks reject conflicting release details. The built-in browser requires HTTPS, so older HTTP-only router pages may no longer open.</p>}
             {official && <Festive download />}
             <div className="field-entry" id="android-release">
               <a className="field-get" href={safe(fieldBuild.url)}>{fieldBuild.button} <span aria-hidden="true">↓</span></a>
+              {official && <a href="#field-notes">Read the field guides ↓</a>}
               {official && <a href="/speed-test.html">Android speed test guide</a>}
               {official && <a href="#speed-preview">See the new dashboard ↓</a>}
               <a href="#technician-hub" onClick={() => { const hub = ref.current?.querySelector("#technician-hub"); if (hub) hub.open = true; }}>Explore Technician’s Hub</a>
@@ -400,6 +403,7 @@ export default function App({ data = original }) {
             </details>
           </section>
         )}
+        {official && <FieldNotes />}
         <details id="technician-hub" className="os-tour">
           <summary>Technician’s Hub · Try a sample site</summary>
           <HubPreview release={official ? fieldBuild : null} />
@@ -577,7 +581,7 @@ export default function App({ data = original }) {
   useEffect(() => {
     if (
       window === parent &&
-      ["#studio", "#speed-preview", "#netash-os", "#android-release", "#projects","#technician-hub"].includes(location.hash)
+      ["#field-notes", "#studio", "#speed-preview", "#netash-os", "#android-release", "#projects","#technician-hub"].includes(location.hash)
     )
       ref.current
         ?.querySelector(location.hash)
