@@ -249,6 +249,9 @@ export default function App({ data = original }) {
           </svg>
           <img
             src={photo(d.portrait)}
+            srcSet={d.portrait === "/avatar-clean.jpg" && import.meta.env.VITE_STAGE_IMAGES === "yes"
+              ? "/portrait-480.webp 480w, /portrait-960.webp 960w" : undefined}
+            sizes="(max-width: 640px) 88vw, 480px"
             width="1024"
             height="1536"
             alt={d.first + " " + d.last}
@@ -853,3 +856,4 @@ function enhance(root, light) {
     events.abort();
   };
 }
+

@@ -11,3 +11,6 @@ create table public.studio_access(account uuid primary key);
 grant select on public.studio_access to authenticated;
 insert into auth.users values ('00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000002');
 insert into studio_access select id from auth.users limit 1;
+
+create table public.studio_submissions(slug text primary key,rev uuid,submitted timestamptz);
+create table public.studio_history(slug text,saved timestamptz,rev uuid);

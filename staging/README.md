@@ -1,0 +1,11 @@
+# NETASH isolated staging
+
+Do not merge or deploy this branch. The test-only guards deliberately reject live checkout. Never copy production data, settings, payment keys or Vercel tokens here.
+
+1. Run the three targeted Node suites with the offline preload as shown in the branch workflow. Run bash staging/check-ops.sh. Use bash staging/check-db.sh on a Docker host to check a disposable PostgreSQL fixture and restore into another database. Never run fixture.sql on Supabase.
+2. After separate approval, provision an empty staging project and isolated hosting. Review existing Studio migrations and permissions first. Apply guards.sql and jobs.sql only after the Studio business, history and submissions tables exist. Use test customers only. Verify account isolation and signup restrictions directly in Supabase as well as through Studio. The proxy cannot throttle direct provider requests.
+3. Use VITE_NETASH_STAGE_URL and VITE_NETASH_STAGE_PUBLIC for public configuration. NETASH_STAGE_SERVICE_KEY and test payment credentials belong only in isolated server settings. Do not enable real DNS changes, fulfillment or payment delivery. Check the return origin before sandbox checkout.
+4. Double taps should produce one reservation per reference. If a provider times out, reconcile that reference with the provider. Never delete the lock to retry blindly. Changed invoice revisions and fresh references require additional reconciliation before launch.
+5. Schedule netash_private.drain() only on staging. It creates test previews for verified sandbox business payments. It sends no customer mail. Feed ordered JSON lines with timeMs and status to node staging/monitor.mjs. Set STAGE_ALERT_URL only for a dedicated test webhook.
+6. Use bash staging/build.sh then bash staging/snapshot.sh on each verified static revision. Serve .stage-builds/current locally. Run bash staging/rollback.sh for the previous static snapshot. This does not revert APIs, migrations, Vercel or Android.
+7. Before launch, validate query plans and all access roles with representative synthetic data. Configure encrypted nightly backups with retention and restore drills, hosted deployment rollback, alert delivery, independent signup tests and Android checks. None is enabled by this branch.

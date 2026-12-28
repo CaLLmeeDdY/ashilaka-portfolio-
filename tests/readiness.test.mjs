@@ -43,3 +43,14 @@ test('reads back off twice and leave Retry-After intact',async t=>{
   global.fetch=async()=>new Response(null,{status:503,headers:{'retry-after':'10'}})
   await bounded('https://test.invalid',{},()=>assert.fail())
 })
+
+import {reviewPages} from '../src/pages.js'
+test('review batches preserve stale draft detection across page boundaries',async()=>{
+  const rows=Array.from({length:51},(_,i)=>({slug:'s'+(100+i)}))
+  const result=await reviewPages(async path=>{
+    assert.match(path,/limit=50/)
+    return path.endsWith('offset=50')?rows.slice(50):rows.slice(0,50)
+  },'fixture')
+  assert.equal(result.length,51)
+  assert.equal(result[50].slug,'s150')
+})

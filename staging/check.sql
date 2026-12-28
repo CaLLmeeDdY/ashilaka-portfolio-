@@ -21,4 +21,15 @@ do $$ begin
  update studio_profiles set body='{}';
  if found then raise exception 'Cross account update'; end if;
 end $$;
+
+reset role;
+do $$ begin
+ perform netash_reserve('NS-test-mail',10000);
+ if netash_receipt('NS-test-mail',999) then raise exception 'amount mismatch'; end if;
+ perform netash_receipt('NS-test-mail',10000);
+ perform netash_receipt('NS-test-mail',10000);
+ perform netash_private.drain();
+ perform netash_private.drain();
+ if (select count(*) from netash_private.mail_preview)<>1 then raise exception 'mail duplicate'; end if;
+end $$;
 rollback;

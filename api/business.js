@@ -1,4 +1,4 @@
-import {guard,reserve} from '../server/guard.js'
+import {guard,reserve,rpc} from '../server/guard.js'
 import {api} from '../src/store.js'
 import {balance,recordPayment,today} from '../src/ledger.js'
 import {randomUUID} from 'node:crypto'
@@ -42,10 +42,12 @@ export default async function handler(req,res){
    return res.status(200).json({row:await write({...b,link:{reference,amount,test,url:d.authorization_url}})})
   }
   if(d.amount!==amount||d.currency!=='KES'||d.domain!==(test?'test':'live')||d.customer?.email?.toLowerCase()!==b.email.toLowerCase())return fail('Payment mismatch. No receipt recorded.')
+  if(test && d.status==='success' && await rpc('receipt',{receipt_ref:reference,amount})!==true)return fail('Review receipt status.',409)
   if(d.status!=='success'||test)return res.status(200).json({message:test?'Sandbox · '+d.status+' · no revenue recorded':'Payment not confirmed · '+d.status})
   const next=recordPayment(b,{ref:reference,amount,date:today(),method:'Paystack'})
   delete next.link
   return res.status(200).json({row:await write(next)})
  }catch{return fail('Unable to confirm. Refresh and check the provider before retrying.',502)}
 }
+
 

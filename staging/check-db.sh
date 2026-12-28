@@ -5,7 +5,7 @@ db=$(docker run -d --rm --network none -e POSTGRES_HOST_AUTH_METHOD=trust postgr
 trap 'docker rm -f "$db" >/dev/null' EXIT
 sql(){ docker exec -i "$db" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres "$@"; }
 for i in {1..60}; do docker exec "$db" pg_isready -h 127.0.0.1 -U postgres >/dev/null && break; sleep 1; done
-for file in staging/fixture.sql studio-business.sql staging/guards.sql staging/check.sql; do sql < "$file"; done
+for file in staging/fixture.sql studio-business.sql staging/guards.sql staging/jobs.sql staging/check.sql; do sql < "$file"; done
 for i in {1..12}; do
   sql -c "set role service_role; select netash_reserve('NS-staging-123',10000)" &
   jobs_list+=("$!")
@@ -17,3 +17,4 @@ docker exec "$db" pg_dump -Fc -U postgres postgres | docker exec -i "$db" pg_res
 sql -d restored < staging/check.sql
 test "$(sql -d restored -c "select netash_reserve('NS-staging-123',10000)")" = f
 echo 'PASS isolated restore, ownership and duplicate protection'
+

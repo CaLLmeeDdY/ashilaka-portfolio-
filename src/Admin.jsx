@@ -1,3 +1,4 @@
+import {reviewPages} from './pages.js';
 import {startGoogle,finishGoogle} from './google'
 import "./entry-feedback.css";
 import LiveAddress from "./LiveAddress";
@@ -178,8 +179,11 @@ export default function Admin({ initial, ticket, magic }) {
   const Starter = templates === "clone" ? Clone : Templates;
   const [checked, approve] = useState(null),
     [pending, queue] = useState([]);
-  const refreshQueue = async (t) =>
-    queue(await api("submissions?select=slug,rev&order=submitted.desc", t));
+  const [visibleReviews, showReviews] = useState(20);
+  const refreshQueue = async (t) => {
+    queue(await reviewPages(api,t));
+    showReviews(20);
+  };
   const [founder, setFounder] = useState(false);
   const [manager, manage] = useState(false);
   const [reviewer, review] = useState(null);
@@ -1186,7 +1190,7 @@ export default function Admin({ initial, ticket, magic }) {
                   >
                     Refresh queue
                   </button>
-                  {pending.map((x) => (
+                  {pending.slice(0,visibleReviews).map((x) => (
                     <p key={x.slug}>
                       <button
                         disabled={!!busy}
@@ -1202,9 +1206,10 @@ export default function Admin({ initial, ticket, magic }) {
                           : "Ready for preview")}
                     </p>
                   ))}
+                  {pending.length>visibleReviews && <button onClick={()=>showReviews(n=>n+20)}>Show more reviews</button>}
                 </div>
               )}
-              {tab === "Search" && (
+              {tab === "Search"  && (
                 <p>
                   Changes the browser title and description after loading.
                   Social previews use the deployed HTML.
@@ -1476,3 +1481,4 @@ export default function Admin({ initial, ticket, magic }) {
     </Library.Provider>
   );
 }
+

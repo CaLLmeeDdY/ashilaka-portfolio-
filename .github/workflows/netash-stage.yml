@@ -16,5 +16,7 @@ jobs:
         with:
           node-version: 22
       - run: node --require ./staging/offline.cjs --test tests/paid-hosting.test.mjs tests/paystack-signing.test.mjs tests/readiness.test.mjs
+      - run: bash staging/check-ops.sh
       - run: bash staging/check-db.sh
-      - run: npm ci --ignore-scripts && npm run build
+      - run: npm ci --ignore-scripts && bash staging/build.sh
+
