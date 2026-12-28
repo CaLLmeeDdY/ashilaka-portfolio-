@@ -4,7 +4,7 @@ const base = 'https://netash.co.ke'
 const owner = 'Edwin Ashilaka Ouma'
 const person = { '@type':'Person', '@id':base+'/#edwin', name:owner, url:base+'/', image:base+'/avatar-clean.jpg' }
 const apk = latestAndroid()
-const entries = [
+export const entries = [
   {
     slug:'netash-studio', label:'NETASH Studio', title:'NETASH Studio | Website Builder & Client Login in Kenya',
     heading:'NETASH Studio',

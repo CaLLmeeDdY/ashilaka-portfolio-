@@ -1,40 +1,38 @@
-name: Notify Bing of NETASH pages
+name: NETASH search updates
 on:
   push:
     branches: [main]
-    paths: ['public/086169a7ea73b948c3794233ebed433e.txt']
+  schedule:
+    - cron: '23 */4 * * *'
   workflow_dispatch:
-permissions: {}
+permissions:
+  contents: read
+concurrency:
+  group: netash-public-search
+  cancel-in-progress: false
 jobs:
   notify:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 9
     steps:
-      - name: Check public verification file and submit six public URLs
-        run: |
-          python3 - <<'PY'
-          import urllib.request as http, json, time, xml.etree.ElementTree as ET
-          root = 'https://netash.co.ke/'
-          key = '086169a7ea73b948c3794233ebed433e'
-          urls = ["https://netash.co.ke/","https://netash.co.ke/speed-test.html","https://netash.co.ke/wifi-installation.html","https://netash.co.ke/cctv-installation.html","https://netash.co.ke/network-consultation.html","https://netash.co.ke/netash-studio.html"]
-          for attempt in range(18):
-              try:
-                  with http.urlopen(root + key + '.txt', timeout=6) as response:
-                      if response.read(100).decode().strip() == key:
-                          break
-              except OSError:
-                  pass
-              time.sleep(8)
-          else:
-              raise SystemExit('Verification file unavailable')
-          with http.urlopen(root + 'sitemap.xml', timeout=10) as response:
-              listed = {e.text for e in ET.fromstring(response.read()).iterfind('.//{*}loc')}
-          if not set(urls) <= listed:
-              raise SystemExit('Sitemap mismatch')
-          body = json.dumps(dict(host='netash.co.ke', key=key, urlList=urls)).encode()
-          req = http.Request('https://www.bing.com/indexnow', data=body, headers={'Content-Type':'application/json; charset=utf-8'})
-          with http.urlopen(req, timeout=20) as result:
-              print('Bing IndexNow', result.status, len(urls), 'URLs')
-              if result.status not in (200, 202):
-                  raise SystemExit('Unexpected status')
-          PY
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test published URL selection offline
+        run: node --test search.test.mjs
+      - uses: actions/cache/restore@v4
+        with:
+          path: .search-state.json
+          key: search-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: search-v1-
+      - name: Check live deployment and notify engines
+        id: notify
+        env:
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+        run: node notify-search.mjs
+      - uses: actions/cache/save@v4
+        if: always() && steps.notify.outcome != 'skipped' && hashFiles('.search-state.json') != ''
+        with:
+          path: .search-state.json
+          key: search-v1-${{ github.run_id }}-${{ github.run_attempt }}
