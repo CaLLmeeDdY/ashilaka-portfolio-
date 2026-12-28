@@ -17,6 +17,7 @@ export default function App({ data = original }) {
     // Published Studio documents can still contain a previous official link.
     official = [
       original.url,
+      "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.1.3/NETASH_OS-4.1.3-4113.apk",
       "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.1.0/NETASH_OS-4.1.0-4101.apk",
       "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.1.1/NETASH_OS-4.1.1-4111.apk",
       "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.0.0-field.1/NETASH_OS-4.0.0-4000.apk",
@@ -45,7 +46,7 @@ export default function App({ data = original }) {
         file === "workspace" && name === "Field Sites"
           ? "Field Sites · Sign-in"
           : name,
-        (official && ({diagnostics:"Measure download, upload and delay.",dashboard:"Check signal strength and connection details.",workspace:"Keep records for each installation.",recon:"See which devices respond on your network.",tools:"Trace a route or review past tests."})[file]) || detail,
+        (official && ({diagnostics:"Measure download, upload and delay.",dashboard:"Compare signal strength, gateway and local IP. Use Ping to watch for delay and packet loss.",workspace:"Save locations, Wi-Fi readings and notes for your next visit, even offline.",recon:"See which devices respond on your network.",tools:"Use Trace to follow the network path. Compare saved results before and after a repair."})[file]) || detail,
         photo(d.photos?.[i]) ||
           (file === "workspace"
             ? "/netash-showcase/workspace.jpg"
@@ -225,10 +226,11 @@ export default function App({ data = original }) {
             <h2>
               NETASH<span>_</span>OS
             </h2>
-            <p>{official ? "Slow Wi-Fi? Test speed and signal in each room, save the results and show your client what changed after the fix." : d.work}</p>
-            <p className="hub-copy">{official ? "Sign in with Google or email. List your skills in Technician’s Hub, join Tech chat or opt into direct messages." : d.hub}</p>
+            <p>{official ? "Find weak Wi-Fi, trace a connection fault and show your client what changed. NETASH_OS brings network diagnostics, site records and your technician directory together on Android." : d.work}</p>
+            <p className="hub-copy">{official ? "Sign in with Google or email. Save readings and notes in Field Sites, list your skills in Technician’s Hub and message other technicians who opt in." : d.hub}</p>
             <div className="field-entry" id="android-release">
               <a className="field-get" href={safe(fieldBuild.url)}>{fieldBuild.button} <span aria-hidden="true">↓</span></a>
+              {official && <a href="#speed-preview">See the new dashboard ↓</a>}
               <a href="#technician-hub" onClick={() => { const hub = ref.current?.querySelector("#technician-hub"); if (hub) hub.open = true; }}>Explore Technician’s Hub</a>
             </div>
           </div>
@@ -324,6 +326,30 @@ export default function App({ data = original }) {
             </details>
           </div>
         </div>
+        {official && (
+          <section id="speed-preview" aria-labelledby="speed-heading">
+            <p className="eyebrow">NETASH_OS / Android preview</p>
+            <h3 id="speed-heading">One speed test, from start to finish</h3>
+            <p>Follow a single 31.8-second test recorded on a phone. The server, ping and jitter sit above the gauges so you can see where the test ran and how steadily the connection responded.</p>
+            <div className="speed-steps">
+              {[
+                ["download", "Watch the download", "The blue line tracks incoming data. Look for drops that a single final number can hide.", "Download in progress at 69.7 Mbps with a rising blue trace"],
+                ["upload", "Check the upload", "The purple line shows outgoing traffic. A short spike can lift the peak well above the final result.", "Upload in progress at 48.9 Mbps alongside the completed download"],
+                ["result", "Read the result", "This run finished at 70.76 Mbps down and 45.10 Mbps up. Compare both lines before and after a repair.", "Completed test with both speed traces, 78 ms ping and 22 ms jitter"],
+              ].map(([key, label, copy, alt], index) => (
+                <figure key={key}>
+                  <img src={"/netash-showcase/field-" + key + ".svg"} width="380" height="408" loading="lazy" alt={alt} />
+                  <figcaption><strong><span>0{index + 1}</span>{label}</strong>{copy}</figcaption>
+                </figure>
+              ))}
+            </div>
+            <p className="speed-note">These screens show a development build. The server location was unverified, and results vary by network and route. <a href="#android-release">Get the current Android release ↑</a></p>
+            <details>
+              <summary>Speed test data and permissions</summary>
+              <p>The preview uses Speedchecker for automatic server selection. Its optional tests require background location and may use significant mobile data. Speedchecker may run background tests and collect location, IP address, device and network details. It shares measurements with its clients. You can decline and still use the other tools.</p>
+            </details>
+          </section>
+        )}
         <details id="technician-hub" className="os-tour">
           <summary>Technician’s Hub · Try a sample site</summary>
           <HubPreview release={official ? fieldBuild : null} />
@@ -496,7 +522,7 @@ export default function App({ data = original }) {
   useEffect(() => {
     if (
       window === parent &&
-      ["#studio", "#netash-os", "#android-release", "#projects","#technician-hub"].includes(location.hash)
+      ["#studio", "#speed-preview", "#netash-os", "#android-release", "#projects","#technician-hub"].includes(location.hash)
     )
       ref.current
         ?.querySelector(location.hash)
