@@ -13,7 +13,7 @@ async function read(url,options={}){
 }
 const xml = await (await read(sitemap)).text()
 const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1])
-for(const path of ['','speed-test.html','wifi-installation.html','cctv-installation.html','network-consultation.html']){
+for(const path of ['','netash-studio.html','speed-test.html','wifi-installation.html','cctv-installation.html','network-consultation.html']){
   const url=root+path
   assert(urls.includes(url),'Missing from sitemap: '+url)
   const response=await read(url)

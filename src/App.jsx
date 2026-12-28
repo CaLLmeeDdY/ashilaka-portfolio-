@@ -267,6 +267,7 @@ export default function App({ data = original }) {
           <a href="#technician-hub" onClick={() => { const hub = ref.current?.querySelector("#technician-hub"); if (hub) hub.open = true; }}>Technician Hub ↓</a>
         </div>
         <StudioShowcase chat={d.chat} />
+        {official && <p className="os-links"><a href="/netash-studio.html">NETASH Studio · Website editing and client access →</a></p>}
         <div id="netash-os" className="project">
           <div className="project-intro">
             <p className="eyebrow">Android / Field diagnostics</p>
