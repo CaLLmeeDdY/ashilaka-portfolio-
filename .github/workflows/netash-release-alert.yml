@@ -1,0 +1,33 @@
+name: NETASH Android release alerts
+on:
+  push:
+    branches: [main]
+    paths: [src/publishedAndroid.js]
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: netash-release-alert
+  cancel-in-progress: true
+jobs:
+  send:
+    if: github.ref == 'refs/heads/main' && vars.NETASH_PUSH_ENABLED == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --test release-alert.test.mjs
+      - id: auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: ${{ vars.NETASH_FCM_PROVIDER }}
+          service_account: ${{ vars.NETASH_FCM_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/firebase.messaging
+          create_credentials_file: false
+      - run: node release-alert.mjs
+        env:
+          FCM_ACCESS: ${{ steps.auth.outputs.access_token }}
+          FCM_PROJECT: ${{ vars.NETASH_FCM_PROJECT }}
