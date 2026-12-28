@@ -1,4 +1,5 @@
 {
+  "git": {"deploymentEnabled":{"staging/production-readiness":false}},
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     {
@@ -118,3 +119,4 @@
     }
   ]
 }
+

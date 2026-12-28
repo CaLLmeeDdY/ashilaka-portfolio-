@@ -1,3 +1,4 @@
+import {guard,reserve} from '../server/guard.js'
 // Owner-only sandbox diagnostics. All payment parameters come from server settings.
 import { api } from "../src/store.js";
 export default async function handler(req, res) {
@@ -6,6 +7,7 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return reply(405, "POST required.");
   const auth = req.headers.authorization;
   if (!auth?.startsWith("Bearer ")) return reply(401, "Sign in again.");
+  if (!(await guard(req,res,'payments'))) return;
   try {
     if (!(await api("access?select=account", auth.slice(7))).length)
       return reply(403, "Owner access required.");
@@ -70,6 +72,7 @@ export default async function handler(req, res) {
       AccountReference: "StudioTest",
       TransactionDesc: "Sandbox test",
     };
+    if (!(await reserve("sandbox-"+Math.floor(Date.now()/60000),100,true))) return reply(409,"Simulation pending.");
     const test = await fetch(
       "https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest",
       {
@@ -94,3 +97,4 @@ export default async function handler(req, res) {
     "Sandbox connection failed. Check the test credentials and retry.",
   );
 }
+

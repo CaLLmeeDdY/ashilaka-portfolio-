@@ -36,6 +36,7 @@ export default async function handler(req, res) {
     }
     const raw = Buffer.concat(chunks);
     if (!signed(req.headers,raw)) return res.status(401).end();
+    if (process.env.VERCEL && process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_live_")) return res.status(403).end();
     const { event, data } = JSON.parse(raw.toString());
     if (
       event === "charge.success" &&
@@ -50,3 +51,4 @@ export default async function handler(req, res) {
     return res.status(503).end();
   }
 }
+

@@ -1,3 +1,4 @@
+import {guard,reserve} from '../server/guard.js'
 import { Resolver } from "node:dns/promises";
 import { wildcard, attachWildcard } from "../src/platformDomains.js";
 import { call, verify, permit, activate } from "../src/paidHosting.js";
@@ -34,6 +35,7 @@ export default async function handler(req, res) {
   const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
   if (req.method !== "POST") return fail("POST required", 405);
   if (!token) return fail("Sign in.", 401);
+  if (!(await guard(req,res,'payments'))) return;
   const { slug, action, domain, reference } = req.body || {};
   if (typeof slug !== "string" || !/^[a-z0-9][a-z0-9-]{1,48}$/.test(slug))
     return fail("Invalid project.");
@@ -258,6 +260,7 @@ export default async function handler(req, res) {
       const user = await api("/auth/v1/user", token);
       if (!user.email || !user.email_confirmed_at)
         return fail("A verified email is required.", 403);
+      if (!(await reserve(order.ref,order.kes*100,test))) return fail("Payment pending. Check status.",409);
       const response = await call("https://api.paystack.co/charge", secret, {
         email: user.email,
         reference,
@@ -291,6 +294,7 @@ export default async function handler(req, res) {
     const user = await api("/auth/v1/user", token);
     if (!user.email || !user.email_confirmed_at)
       return fail("A verified email is required.", 403);
+    if (!(await reserve(order.ref,order.kes*100,test))) return fail("Payment pending. Check status.",409);
     const r = await call(
       "https://api.paystack.co/transaction/initialize",
       process.env.PAYSTACK_SECRET_KEY,
@@ -301,7 +305,7 @@ export default async function handler(req, res) {
         email: user.email,
         metadata: JSON.stringify({ project: slug, invoice: order.ref }),
         callback_url:
-          "https://netash.co.ke/" +
+          (process.env.NETASH_STAGE_ORIGIN || "https://staging.invalid") + "/" +
           (owner ? "admin" : "client") +
           "?payment=return&site=" +
           slug,
@@ -322,3 +326,4 @@ export default async function handler(req, res) {
     );
   }
 }
+

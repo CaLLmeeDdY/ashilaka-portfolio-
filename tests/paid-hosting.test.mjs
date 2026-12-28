@@ -23,10 +23,19 @@ function response() {
 const reply = (v, status = 200) => new Response(JSON.stringify(v), { status });
 test("included address • owner practice, locked KES amount and client return", async () => {
   const prev = global.fetch;
+  process.env.NETASH_STAGE_SERVICE_KEY = 'fixture';
+  let reserved=false, calls=0;
   let owner = false,
     orders = [];
   process.env.PAYSTACK_SECRET_KEY = "sk_test_fixture";
   global.fetch = async (url, opts) => {
+    if (url.endsWith('/netash_limit')) return reply(true);
+    if (url.endsWith('/netash_reserve')) {
+      assert.equal(JSON.parse(opts.body).minor,10000);
+      if (reserved) return reply(false);
+      reserved=true;
+      return reply(true);
+    }
     if (url.includes("studio_access")) return reply(owner ? [{}] : []);
     if (url.includes("studio_drafts")) return reply([{ slug: "example" }]);
     if (url.includes("studio_live")) return reply([]);
@@ -38,11 +47,12 @@ test("included address • owner practice, locked KES amount and client return",
     if (url.endsWith("/auth/v1/user"))
       return reply({ email: "test@example.org", email_confirmed_at: "yes" });
     if (url.includes("transaction/initialize")) {
+      calls++;
       const data = JSON.parse(opts.body);
       assert.equal(data.amount, 10000);
       assert.equal(
         data.callback_url,
-        "https://netash.co.ke/client?payment=return&site=example",
+        "https://staging.invalid/client?payment=return&site=example",
       );
       return reply({
         status: true,
@@ -59,7 +69,8 @@ test("included address • owner practice, locked KES amount and client return",
     await handler(
       {
         method: "POST",
-        headers: { authorization: "Bearer mock" },
+        socket:{remoteAddress:'127.0.0.1'},
+        headers: { authorization: "Bearer mock", 'content-type':'application/json' },
         body: { slug: "example", action, reference, kes: 5 },
       },
       r,
@@ -76,7 +87,9 @@ test("included address • owner practice, locked KES amount and client return",
     assert.equal((await run("practice")).code, 409);
     assert.equal(orders[0].kes, 100);
     owner = false;
-    assert.equal((await run("checkout")).code, 200);
+    const pair=await Promise.all([run("checkout"),run("checkout")]);
+    assert.deepEqual(pair.map(r=>r.code).sort(),[200,409]);
+    assert.equal(calls,1);
     assert.equal((await run("activate")).code, 403);
   } finally {
     global.fetch = prev;
@@ -161,3 +174,4 @@ test("signed event requires fresh provider match and approved scope, no duplicat
     global.fetch = prev;
   }
 });
+

@@ -1,0 +1,20 @@
+name: NETASH isolated checks
+on:
+  push:
+    branches: [staging/production-readiness]
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --require ./staging/offline.cjs --test tests/paid-hosting.test.mjs tests/paystack-signing.test.mjs tests/readiness.test.mjs
+      - run: bash staging/check-db.sh
+      - run: npm ci --ignore-scripts && npm run build

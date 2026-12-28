@@ -1,3 +1,4 @@
+import {host} from '../src/store.js'
 const repo = 'CaLLmeeDdY/ashilaka-portfolio-'
 const source = 'https://api.github.com/repos/' + repo + '/releases?per_page=30'
 
@@ -32,7 +33,7 @@ export default async function handler(req,res) {
     const authorization = req.headers?.authorization || ''
     if (!/^Bearer [A-Za-z0-9._-]+$/.test(authorization)) return res.status(401).end()
     try {
-      const report = await fetch('https://gjfitxqclpsvjqplukbh.supabase.co/functions/v1/netash-owner-reports', {
+      const report = await fetch(host+'/functions/v1/netash-owner-reports', {
         method:'POST', headers:{authorization}, signal:AbortSignal.timeout(15000), redirect:'error'
       })
       if (!report.ok) return res.status([401,403].includes(report.status)?report.status:503).end()
@@ -61,3 +62,4 @@ export default async function handler(req,res) {
     return res.status(503).json({message:'Release list temporarily unavailable'})
   }
 }
+
