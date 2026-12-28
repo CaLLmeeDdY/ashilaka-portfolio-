@@ -12,8 +12,8 @@ const contact = {
 };
 
 const fieldBuild = {
-  url: "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.1.3/NETASH_OS-4.1.3-4113.apk",
-  sha256: "c7fec6f78fb51ca307a1a5c53f746db9ec4c021e9ec73fd21bf4d4d1dbaa443b",
+  url: "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.1.4/NETASH_OS-4.1.4-4114.apk",
+  sha256: "cf945d3f76542d670430011781faccc5b137e49c4ec7b578332b56569b5a85aa",
 };
 const testFlight = "";
 const captures = [
@@ -132,10 +132,10 @@ export const original = {
     hub: "In v4, sign in to sync private site records between phones. You can also join the Technician Hub by listing your name and specialty.",
     serviceIntro:
       "From fibre installation and network support to websites for professionals and small businesses.",
-    version: "Android 7+ · v4.1.3 · 71.5 MB",
-    button: "Download v4.1.3 APK",
+    version: "Android 7+ · v4.1.4 · 71.6 MB",
+    button: "Download v4.1.4 APK",
     notes:
-      "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/tag/v4.1.3",
+      "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/tag/v4.1.4",
     experience: [
       [
         "ISP infrastructure",
