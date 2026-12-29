@@ -11,6 +11,50 @@ import StudioShowcase from "./StudioShowcase";
 
 import { original, links } from "./data";
 import { safe, photo } from "./store";
+const pages = [
+  ["Read both speeds", "A client can stream a video and still struggle to send one. Check the upload alongside the download.", "/netash-showcase/field-result.svg","Speed test result with download and upload graphs"],
+  ["Watch the download", "Follow the blue trace. If it dips, repeat the test beside the router before moving any equipment.", "/netash-showcase/field-download.svg","Download gauge and live trace"],
+  ["Check the upload", "The purple line shows outgoing traffic. Compare it with the final reading before diagnosing a slow camera feed.", "/netash-showcase/field-upload.svg","Upload gauge and outgoing traffic trace"],
+  ["Check the Wi-Fi", "Check the signal and gateway where the client actually uses the connection.", "/netash-showcase/netash-showcase/dashboard.webp","Wi-Fi connection overview"],
+  ["Save a reading", "Record the signal and the work you did. On your next visit you’ll have a starting point.", "/field-reading.svg","Example signal reading and site notes"],
+  ["Return to a site", "Open a saved location and get directions without digging through old messages.", "/field-map.svg","Example map with saved sites"],
+  ["Ask the team", "Share a symptom with another technician in the Hub. Keep client addresses and passwords private.", "/field-notes/hub.webp","Technician Hub tools and direct messages"],
+  ["Check the cable", "Review the wiring guide before you crimp the next connector.", "/field-notes/fibre.webp","Field reference for network technicians"],
+  ["Sign in once", "Use Google or email to access the tools and your field records on Android.", "/field-notes/google.webp","Google sign-in on Android"]
+];
+function FieldAlbum(){
+  const [index, setIndex]=useState(0);
+  const [reverse, setReverse]=useState(false);
+  const dialog=useRef(null), start=useRef(null);
+  const [title,tip,image,alt]=pages[index];
+  const step=n=>{setReverse(n<0);setIndex(i=>(i+n+pages.length)%pages.length)};
+  const controls=<div className="folio-controls">
+    <button type="button" aria-label="Previous page" onClick={()=>step(-1)}>←</button>
+    <span aria-live="polite">{String(index+1).padStart(2,"0")} / 0{pages.length} · {title}</span>
+    <button type="button" aria-label="Next page" onClick={()=>step(1)}>→</button>
+  </div>;
+  return <section id="speed-preview" aria-label="NETASH_OS photo album" tabIndex={0}
+    onKeyDown={e=>{if(["ArrowRight","ArrowLeft"].includes(e.key)){e.preventDefault();step(e.key==="ArrowRight"?1:-1)}}}
+    onTouchStart={e=>{start.current=e.touches.length===1?e.touches[0]:null}}
+    onTouchCancel={()=>{start.current=null}}
+    onTouchEnd={e=>{const p=start.current;start.current=null;if(!p)return;const dx=e.changedTouches[0].clientX-p.clientX,dy=e.changedTouches[0].clientY-p.clientY;if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.4)step(dx<0?1:-1)}}>
+    <div className="folio-kicker">NETASH_OS <span>Field album</span></div>
+    <div className="folio-stage">
+      <button className="folio-page" type="button" onClick={()=>dialog.current.showModal()} aria-label={"Enlarge "+title}>
+        <img key={index} className={reverse?"backward":""} loading="lazy" draggable="false" src={image} alt={alt}/>
+        <span aria-hidden="true">⤢</span>
+      </button>
+    </div>
+    {controls}
+    <p className="folio-tip">{tip}</p>
+    <small>Swipe to browse · Tap to enlarge<br/>Earlier builds and sample site data</small>
+    <dialog aria-label="Enlarged app screen" ref={dialog} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
+      <button className="folio-close" type="button" onClick={()=>dialog.current.close()}>Close ×</button>
+      <img src={image} loading="lazy" alt={alt}/>{controls}
+    </dialog>
+  </section>;
+}
+
 function seasonAt(now) {
   if (now < Date.parse("2026-12-20T00:00:00+03:00") || now >= Date.parse("2027-01-07T00:00:00+03:00")) return "";
   return now < Date.parse("2027-01-01T00:00:00+03:00") ? "christmas" : "newyear";
@@ -275,18 +319,19 @@ export default function App({ data = original }) {
             <h2>
               NETASH<span>_</span>OS
             </h2>
-            <p>{official ? "Find weak Wi-Fi, trace a connection fault and show your client what changed. NETASH_OS brings network diagnostics, site records and your technician directory together on Android." : d.work}</p>
-            <p className="hub-copy">{official ? "Sign in with Google or email. Save readings and notes in Field Sites, list your skills in Technician’s Hub and message other technicians who opt in." : d.hub}</p>
-            {official && <p className="hub-copy"><strong>New in v4.1.15</strong> · Saved sessions now keep their original expiry after a refresh. Direct chats filter messages by both participants, and update checks reject conflicting release details. The built-in browser requires HTTPS, so older HTTP-only router pages may no longer open.</p>}
+            <p>{official ? "A client says the Wi-Fi is slow. Start where they sit. Measure download and upload, check the signal, then repeat beside the router." : d.work}</p>
+            <p className="hub-copy">{official ? "Save the readings in Field Sites, trace a fault or ask another technician in the Hub. One Google or email sign-in gives you access on Android." : d.hub}</p>
+            {official && <p className="hub-copy"><strong>Field tip</strong> · A dual-band phone can only connect to the bands a router broadcasts. Check the active band before comparing speeds.</p>}
             {official && <Festive download />}
             <div className="field-entry" id="android-release">
               <a className="field-get" href={safe(fieldBuild.url)}>{fieldBuild.button} <span aria-hidden="true">↓</span></a>
               {official && <a href="#field-notes">Read the field guides ↓</a>}
-              {official && <a href="/speed-test.html">Android speed test guide</a>}
-              {official && <a href="#speed-preview">See the new dashboard ↓</a>}
+
+              {official && <a href="#speed-preview">Browse the album →</a>}
               <a href="#technician-hub" onClick={() => { const hub = ref.current?.querySelector("#technician-hub"); if (hub) hub.open = true; }}>Explore Technician’s Hub</a>
             </div>
           </div>
+          {official ? <FieldAlbum/> : <>
           <div className="screens">
             <div className="gallery-bar">
               <button className="prev-shot" aria-label="Previous screenshot">
@@ -357,13 +402,17 @@ export default function App({ data = original }) {
               </button>
             ))}
           </div>
+          </>}
           <div className="download">
             <p className="version" aria-live="polite">{fieldBuild.version}</p>
             <div className="os-links">
               <a href={betaRequest}>Request iPhone beta ↗</a>
-              <a href="/field-guide.html">Field guide ↗</a>
+              <a href="/field-guide.html">Field guide ↗</a>{official && <a href="/speed-test.html">Speed test guide ↗</a>}
               <a href="/netash-notices.html">Privacy &amp; terms</a>
             </div>
+            {official && <details><summary>Speed test data and permissions</summary>
+              <p>Tests can use hundreds of MB. Speedchecker requires background location and may run background tests. It shares measurements, IP, location and device information with its clients. On builds offering Nearby, M-Lab publishes your public IP and measurements for research. Review the provider prompt before agreeing. Other tools work without a speed test.</p>
+            </details>}
             <details>
               <summary>Installation &amp; updates</summary>
               <p>Back up your records first. Check the APK’s SHA-256 before installing.</p>
@@ -379,30 +428,6 @@ export default function App({ data = original }) {
             </details>
           </div>
         </div>
-        {official && (
-          <section id="speed-preview" aria-labelledby="speed-heading">
-            <p className="eyebrow">NETASH_OS / Android preview</p>
-            <h3 id="speed-heading">One speed test, from start to finish</h3>
-            <p>Follow a single 31.8-second test recorded on a phone. The server, ping and jitter sit above the gauges so you can see where the test ran and how steadily the connection responded.</p>
-            <div className="speed-steps">
-              {[
-                ["download", "Watch the download", "The blue line tracks incoming data. Look for drops that a single final number can hide.", "Download in progress at 69.7 Mbps with a rising blue trace"],
-                ["upload", "Check the upload", "The purple line shows outgoing traffic. A short spike can lift the peak well above the final result.", "Upload in progress at 48.9 Mbps alongside the completed download"],
-                ["result", "Read the result", "This run finished at 70.76 Mbps down and 45.10 Mbps up. Compare both lines before and after a repair.", "Completed test with both speed traces, 78 ms ping and 22 ms jitter"],
-              ].map(([key, label, copy, alt], index) => (
-                <figure key={key}>
-                  <img src={"/netash-showcase/field-" + key + ".svg"} width="380" height="408" loading="lazy" alt={alt} />
-                  <figcaption><strong><span>0{index + 1}</span>{label}</strong>{copy}</figcaption>
-                </figure>
-              ))}
-            </div>
-            <p className="speed-note">These screens show a development build. The server location was unverified, and results vary by network and route. <a href="#android-release">Get the current Android release ↑</a></p>
-            <details>
-              <summary>Speed test data and permissions</summary>
-              <p>The preview uses Speedchecker for automatic server selection. Its optional tests require background location and may use significant mobile data. Speedchecker may run background tests and collect location, IP address, device and network details. It shares measurements with its clients. You can decline and still use the other tools.</p>
-            </details>
-          </section>
-        )}
         {official && <FieldNotes />}
         <details id="technician-hub" className="os-tour">
           <summary>Technician’s Hub · Try a sample site</summary>
@@ -735,7 +760,7 @@ function enhance(root, light) {
   };
   tick();
   const clock = setInterval(tick, 15000);
-  if (get(".project")) {
+  if (get(".project .screens")) {
     const choices = all(".picker button"),
       images = all(".capture"),
       dialog = get(".screens dialog");
