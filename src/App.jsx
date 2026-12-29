@@ -12,15 +12,15 @@ import StudioShowcase from "./StudioShowcase";
 import { original, links } from "./data";
 import { safe, photo } from "./store";
 const pages = [
-  ["Read both speeds", "A client can stream a video and still struggle to send one. Check the upload alongside the download.", "/netash-showcase/field-result.svg","Speed test result with download and upload graphs"],
-  ["Watch the download", "Follow the blue trace. If it dips, repeat the test beside the router before moving any equipment.", "/netash-showcase/field-download.svg","Download gauge and live trace"],
-  ["Check the upload", "The purple line shows outgoing traffic. Compare it with the final reading before diagnosing a slow camera feed.", "/netash-showcase/field-upload.svg","Upload gauge and outgoing traffic trace"],
-  ["Check the Wi-Fi", "Check the signal and gateway where the client actually uses the connection.", "/netash-showcase/netash-showcase/dashboard.webp","Wi-Fi connection overview"],
-  ["Save a reading", "Record the signal and the work you did. On your next visit you’ll have a starting point.", "/field-reading.svg","Example signal reading and site notes"],
-  ["Return to a site", "Open a saved location and get directions without digging through old messages.", "/field-map.svg","Example map with saved sites"],
-  ["Ask the team", "Share a symptom with another technician in the Hub. Keep client addresses and passwords private.", "/field-notes/hub.webp","Technician Hub tools and direct messages"],
-  ["Check the cable", "Review the wiring guide before you crimp the next connector.", "/field-notes/fibre.webp","Field reference for network technicians"],
-  ["Sign in once", "Use Google or email to access the tools and your field records on Android.", "/field-notes/google.webp","Google sign-in on Android"]
+  ["Speed test results", "Watching a video uses your download speed. Sending one uses your upload speed.", "/netash-showcase/field-result.svg","Speed test result with download and upload graphs"],
+  ["Download speed", "The turquoise line shows how fast data comes in. If it dips, try again beside the router.", "/netash-showcase/field-download.svg","Download gauge and live trace"],
+  ["Upload speed", "The purple line shows how fast you can send files or stream footage from a camera.", "/netash-showcase/field-upload.svg","Upload gauge and outgoing traffic trace"],
+  ["Connection overview", "Find your provider at the top and your router’s address under Default Gateway.", "/netash-showcase/netash-showcase/dashboard.webp","Wi-Fi connection overview"],
+  ["Field notes", "Save the signal reading and what you fixed so you can compare results on your next visit.", "/field-reading.svg","Example signal reading and site notes"],
+  ["Saved sites", "Choose a site on the map to get directions back to a client.", "/field-map.svg","Example map with saved sites"],
+  ["Technician’s Hub", "Ask another technician for a second opinion. Leave out client addresses and passwords.", "/field-notes/hub.webp","Technician Hub tools and direct messages"],
+  ["Cable guide", "Check the wiring order before you crimp a connector.", "/field-notes/fibre.webp","Field reference for network technicians"],
+  ["Sign in", "Use Google or your email to open your tools and saved field records.", "/field-notes/google.webp","Google sign-in on Android"]
 ];
 function FieldAlbum(){
   const [index, setIndex]=useState(0);
@@ -30,7 +30,9 @@ function FieldAlbum(){
   const step=n=>{setReverse(n<0);setIndex(i=>(i+n+pages.length)%pages.length)};
   const controls=<div className="folio-controls">
     <button type="button" aria-label="Previous page" onClick={()=>step(-1)}>←</button>
-    <span aria-live="polite">{String(index+1).padStart(2,"0")} / 0{pages.length} · {title}</span>
+    <div className="folio-progress" aria-hidden="true">
+      {pages.map(([name],i)=><i key={name} className={i===index?"current":""}/>)}
+    </div>
     <button type="button" aria-label="Next page" onClick={()=>step(1)}>→</button>
   </div>;
   return <section id="speed-preview" aria-label="NETASH_OS photo album" tabIndex={0}
@@ -38,18 +40,23 @@ function FieldAlbum(){
     onTouchStart={e=>{start.current=e.touches.length===1?e.touches[0]:null}}
     onTouchCancel={()=>{start.current=null}}
     onTouchEnd={e=>{const p=start.current;start.current=null;if(!p)return;const dx=e.changedTouches[0].clientX-p.clientX,dy=e.changedTouches[0].clientY-p.clientY;if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.4)step(dx<0?1:-1)}}>
-    <div className="folio-kicker">NETASH_OS <span>Field album</span></div>
+    <div className="folio-heading" aria-live="polite" aria-atomic="true">
+      <h3>{title}</h3><span>{index+1} of {pages.length}</span>
+    </div>
     <div className="folio-stage">
       <button className="folio-page" type="button" onClick={()=>dialog.current.showModal()} aria-label={"Enlarge "+title}>
         <img key={index} className={reverse?"backward":""} loading="lazy" draggable="false" src={image} alt={alt}/>
-        <span aria-hidden="true">⤢</span>
+        <span aria-hidden="true">Enlarge ↗</span>
       </button>
     </div>
-    {controls}
     <p className="folio-tip">{tip}</p>
-    <small>Swipe to browse · Tap to enlarge<br/>Earlier builds and sample site data</small>
+    {controls}
+    <small>Earlier app screens with sample data</small>
     <dialog aria-label="Enlarged app screen" ref={dialog} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
-      <button className="folio-close" type="button" onClick={()=>dialog.current.close()}>Close ×</button>
+      <div className="folio-heading">
+        <span aria-live="polite">{title} · {index+1} of {pages.length}</span>
+        <button className="folio-close" type="button" onClick={()=>dialog.current.close()}>Close ×</button>
+      </div>
       <img src={image} loading="lazy" alt={alt}/>{controls}
     </dialog>
   </section>;
