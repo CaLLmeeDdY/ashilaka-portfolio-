@@ -33,9 +33,6 @@ export default function FieldNotes() {
     <h3 id="fn-title">Three guides for your next callout</h3>
     <div className="fn-grid">{stories.map(s =>
       <article key={s.id}>
-        <a href={'/field-notes/'+s.id+'.webp'} target="_blank" rel="noreferrer" aria-label={'Enlarge screenshot for '+s.title+' in a new tab'}>
-          <img loading="lazy" width="640" height="520" src={'/field-notes/'+s.id+'.webp'} alt={s.alt}/>
-        </a>
         <h4>{s.title}</h4>
         <p>{s.intro}</p>
         <details>
@@ -44,7 +41,6 @@ export default function FieldNotes() {
         </details>
       </article>
     )}</div>
-    <p className="fn-caption">Screenshots from an earlier Android build. Tap an image to enlarge it.</p>
     <a href="#android-release">Back to the Android download ↑</a>
   </section>;
 }
