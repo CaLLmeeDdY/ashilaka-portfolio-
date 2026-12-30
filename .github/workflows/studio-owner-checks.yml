@@ -1,0 +1,36 @@
+name: Studio isolated security checks
+on:
+  push:
+    branches: ['qa/studio-owner-only-20261230']
+permissions:
+  contents: read
+jobs:
+  security:
+    if: github.ref == 'refs/heads/qa/studio-owner-only-20261230'
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [postgres17, supabase]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: qa/studio
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - name: Synthetic client isolation and publication tests
+        shell: bash
+        run: |
+          set -eo pipefail
+          if [ "${{ matrix.engine }}" = postgres17 ]; then
+            node run.mjs --embedded | tee results.txt
+          else
+            bash start.sh | tee results.txt
+          fi
+          grep -E '^PASS (original|[0-9]+ additional)' results.txt >> "$GITHUB_STEP_SUMMARY"

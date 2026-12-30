@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "qa/studio-owner-only-20261230": false } },
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     {
@@ -118,3 +119,4 @@
     }
   ]
 }
+
