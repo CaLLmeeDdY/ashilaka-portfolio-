@@ -1,5 +1,25 @@
 import { choices } from "./androidChoice.js";
 const approved = [
+  {
+  "version": "4.1.21",
+  "build": 4131,
+  "bytes": 35083998,
+  "sha256": "c617859003dde8d5d62abe326c89520a6c1e62971504a15458c9bdfd66e1af5a",
+  "variants": {
+    "arm64-v8a": {
+      "bytes": 28968527,
+      "sha256": "afa18774e9d021dc912cc61a888c3225e25b834406a4bf781bab010f4b59009f"
+    },
+    "armeabi-v7a": {
+      "bytes": 26492861,
+      "sha256": "e0a19cad5ad1150a1f56f811efd4f2cd3db4e25c40e2ee3efcfe76a2a27798f6"
+    },
+    "x86_64": {
+      "bytes": 30482960,
+      "sha256": "5d59b878e671b7b72a61d0ffb3a731df336182eccc6ea3e01f18684479200adc"
+    }
+  }
+},
   { build: 4125, version: "4.1.15", bytes: 72295973, sha256: "12eb9c6a820e898248d64ab46aaa5a6538b29ca53581e04811b0f1616e51ba59" },
   { build: 4124, version: "4.1.14", bytes: 72279565, sha256: "b8a38c4dc8e0e906ddf5726e5d4e96e5584f0b53989e94e67dd98576ccf0ff96" },
   { build: 4123, version: "4.1.13", bytes: 72213917, sha256: "034dd32a7bb66ea9c8c95a1825d6960425a1016e4aa6cfc444619bc28679a404" },
