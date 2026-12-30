@@ -1,8 +1,10 @@
+import SamsungPilot from "./SamsungPilot.jsx"
 import {useEffect,useState} from "react"
 import "./app-reports.css"
-import SamsungPilot from "./SamsungPilot.jsx"
+import AppLayout from "./AppLayout.jsx"
 
 export default function AppReports({token,close}){
+ const [showLegacy,toggleLegacy]=useState(false)
  const [tick,reload]=useState(0),[data,set]=useState(null)
  const [search,query]=useState(""),[filter,choose]=useState("All")
  useEffect(()=>{
@@ -28,7 +30,8 @@ export default function AppReports({token,close}){
  return <div className="board"><section className="os-report">
  <header><div><small>SUPER ADMIN　 /　 ANDROID</small><h1>NETASH_OS</h1></div>
  <div><button onClick={()=>reload(tick+1)} disabled={!data}>Refresh</button> <button onClick={close}>Back to projects</button></div></header>
- <SamsungPilot token={token}/>
+ <AppLayout token={token}/>
+ <details onToggle={e=>toggleLegacy(e.currentTarget.open)}><summary>Older test build 4136</summary>{showLegacy&&<SamsungPilot token={token}/>}</details>
  {!data?<p role="status">Checking releases and reports…</p>:<>
  <p>{latest?"Latest release · v"+latest.version+" · Build "+b:"Release feed unavailable"}　 /　Checked {data.at}</p>
  <div className="os-counts">{[
