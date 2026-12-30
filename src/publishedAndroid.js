@@ -1,3 +1,4 @@
+import { choices } from "./androidChoice.js";
 const approved = [
   { build: 4125, version: "4.1.15", bytes: 72295973, sha256: "12eb9c6a820e898248d64ab46aaa5a6538b29ca53581e04811b0f1616e51ba59" },
   { build: 4124, version: "4.1.14", bytes: 72279565, sha256: "b8a38c4dc8e0e906ddf5726e5d4e96e5584f0b53989e94e67dd98576ccf0ff96" },
@@ -27,4 +28,14 @@ export function publishedAndroid(feed) {
 export function latestAndroid() {
   const item = approved[0];
   return publishedAndroid({ releases: [{ ...item, tag: "v" + item.version }] });
+}
+
+export function portfolioChoices(feed) {
+  const pin = approved[0];
+  const row = Array.isArray(feed?.releases) ? feed.releases.find(r => r?.build === pin.build) : null;
+  return choices(pin, row, latestAndroid());
+}
+
+export function isPinnedAndroid(url) {
+  return approved.some(pin => publishedAndroid({releases:[{...pin,tag:"v"+pin.version}]}).url === url);
 }

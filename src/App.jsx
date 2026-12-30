@@ -2,7 +2,8 @@ import "./field-release.css";
 import HubPreview from "./HubPreview";
 import { Blocks, PageLinks } from "./Blocks";
 import FieldNotes from "./FieldNotes";
-import { publishedAndroid, latestAndroid } from "./publishedAndroid";
+import { portfolioChoices, isPinnedAndroid } from "./publishedAndroid";
+import { androidAbi, smallest } from "./androidChoice.js";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import MatrixBackground from "./MatrixBackground";
 import EquipmentLab from "./EquipmentLab";
@@ -101,7 +102,8 @@ function Festive({ download = false }) {
 }
 
 export default function App({ data = original }) {
-  const [update, setUpdate] = useState(null);
+  const [downloads, setDownloads] = useState(() => portfolioChoices(null));
+  const [abi, setAbi] = useState(null);
   const d = { ...original, ...data },
     contact = d,
     // Published Studio documents can still contain a previous official link.
@@ -112,8 +114,8 @@ export default function App({ data = original }) {
       "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.1.1/NETASH_OS-4.1.1-4111.apk",
       "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.0.0-field.1/NETASH_OS-4.0.0-4000.apk",
       "https://github.com/CaLLmeeDdY/ashilaka-portfolio-/releases/download/v4.0.2-field.1/NETASH_OS-4.0.2-4002.apk",
-    ].includes(d.url),
-    fieldBuild = official ? update || latestAndroid() : d,
+    ].includes(d.url) || isPinnedAndroid(d.url),
+    fieldBuild = official ? smallest(downloads,abi) : d,
     betaRequest = original.chat + "?text=" + encodeURIComponent(
       "Hi Edwin, I'd like to request beta access to NETASH_OS for iPhone. Please let me know when testing opens."
     ),
@@ -319,8 +321,11 @@ export default function App({ data = original }) {
             </h2>
             <p>{official ? "“The Wi-Fi is fine here, but it keeps dropping in the back room.” That’s where I start a speed test." : d.work}</p>
             <p className="hub-copy">{official ? "I built NETASH_OS to check the signal, test both download and upload, and save the numbers for the next visit. Sign in with Google or email to get started." : d.hub}</p>
-            {official && <p className="hub-copy"><strong>Field tip</strong> · A dual-band phone can only connect to the bands a router broadcasts. Check the active band before comparing speeds.</p>}
-            {official && <Festive download />}
+            {official && (
+              <p className="version" aria-live="polite" style={{fontSize:14,lineHeight:1.6,overflowWrap:"anywhere"}}>
+                {fieldBuild.version}{fieldBuild.abi === "universal" ? " · Universal APK" : ""}
+              </p>
+            )}
             <div className="field-entry" id="android-release">
               <a className="field-get" href={safe(fieldBuild.url)}>{fieldBuild.button} <span aria-hidden="true">↓</span></a>
               {official && <a href="#field-notes">Read the field guides ↓</a>}
@@ -402,7 +407,39 @@ export default function App({ data = original }) {
           </div>
           </>}
           <div className="download">
-            <p className="version" aria-live="polite">{fieldBuild.version}</p>
+            {!official && <p className="version" aria-live="polite">{fieldBuild.version}</p>}
+            {official && (
+              <details>
+                <summary>Will it work on my phone?</summary>
+                <p>NETASH_OS requires Android 7.0 or later. The universal APK covers ARM64, 32-bit ARM and x86-64. Device settings and available storage can still affect installation.</p>
+                {downloads.length > 1 && <p>When your browser reports a matching device, this page suggests a smaller APK. If the match is unclear, it offers Universal. You can also choose a file below.</p>}
+                <p>Wi-Fi readings depend on your phone, router and permissions. A phone that supports 5 GHz will still use 2.4 GHz on a 2.4 GHz-only router.</p>
+              </details>
+            )}
+            {official && (
+              <details>
+                <summary>Seeing “App not installed”?</summary>
+                <p>Keep your installed copy and back up your field records. If you already have a newer version, keep it. Check free space and make sure the download finished.</p>
+                <p>If the problem continues, send me the phone model, Android version and exact error. Leave out passwords and client details.</p>
+                <div className="os-links">
+                  <a href={"mailto:" + contact.email + "?subject=" + encodeURIComponent("NETASH_OS installation help · " + fieldBuild.version) + "&body=" + encodeURIComponent("Phone model: \nAndroid version: \nInstalled app version (if any): \nError message: ")}>Get installation help ↗</a>
+                </div>
+              </details>
+            )}
+            {official && downloads.length > 1 && (
+              <details>
+                <summary>Other Android downloads</summary>
+                <p>Unsure which file to use? Choose Universal.</p>
+                {downloads.map(file => (
+                  <div key={file.abi} style={{marginBlock:14}}>
+                    <a style={{textDecoration:"underline"}} href={file.url}>
+                      {file.label} · {(file.bytes / 1e6).toFixed(1)} MB ↓
+                    </a>
+                    <code>SHA-256 {file.sha256}</code>
+                  </div>
+                ))}
+              </details>
+            )}
             <div className="os-links">
               <a href={betaRequest}>Request iPhone beta ↗</a>
               <a href="/field-guide.html">Field guide ↗</a>{official && <a href="/speed-test.html">Speed test guide ↗</a>}
@@ -413,7 +450,7 @@ export default function App({ data = original }) {
             </details>}
             <details>
               <summary>Installation &amp; updates</summary>
-              <p>Back up your records first. Check the APK’s SHA-256 before installing.</p>
+              <p>Back up your records first. Compare the downloaded file’s SHA-256 checksum with the value below. If they differ, discard the file.</p>
               <code>{fieldBuild.sha256}</code>
               <p>Open the APK on Android. If you allow installs from your browser, turn that permission off afterward.</p>
               <p>For updates, tap the bell in NETASH_OS and choose Check now. Allow notifications for alerts.</p>
@@ -581,11 +618,17 @@ export default function App({ data = original }) {
   useEffect(() => {
     if (!official) return;
     const controller = new AbortController();
-    fetch("/api/android-updates", {signal: controller.signal, credentials: "omit"})
+    fetch("/api/android-updates?portfolio=1", {signal: controller.signal, credentials: "omit"})
       .then(response => response.ok ? response.json() : null)
       .then(feed => {
-        const found = publishedAndroid(feed);
-        if (found && !controller.signal.aborted) setUpdate(found);
+        const list = portfolioChoices(feed);
+        if (controller.signal.aborted || list.length < 2) return;
+        return androidAbi(navigator).then(device => {
+          if (!controller.signal.aborted) {
+            setAbi(device);
+            setDownloads(list);
+          }
+        });
       })
       .catch(() => { /* Keep the last bundled release available. */ });
     return () => controller.abort();
