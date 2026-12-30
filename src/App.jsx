@@ -12,46 +12,37 @@ import StudioShowcase from "./StudioShowcase";
 import { original, links } from "./data";
 import { safe, photo } from "./store";
 const pages = [
-  ["Speed test results", "Watching a video uses your download speed. Sending one uses your upload speed.", "/netash-showcase/field-result.svg","Speed test result with download and upload graphs"],
-  ["Download speed", "The turquoise line shows how fast data comes in. If it dips, try again beside the router.", "/netash-showcase/field-download.svg","Download gauge and live trace"],
-  ["Upload speed", "The purple line shows how fast you can send files or stream footage from a camera.", "/netash-showcase/field-upload.svg","Upload gauge and outgoing traffic trace"],
-  ["Connection overview", "Find your provider at the top and your router’s address under Default Gateway.", "/netash-showcase/netash-showcase/dashboard.webp","Wi-Fi connection overview"],
-  ["Field notes", "Save the signal reading and what you fixed so you can compare results on your next visit.", "/field-reading.svg","Example signal reading and site notes"],
-  ["Saved sites", "Choose a site on the map to get directions back to a client.", "/field-map.svg","Example map with saved sites"],
-  ["Technician’s Hub", "Ask another technician for a second opinion. Leave out client addresses and passwords.", "/field-notes/hub.webp","Technician Hub tools and direct messages"],
-  ["Cable guide", "Check the wiring order before you crimp a connector.", "/field-notes/fibre.webp","Field reference for network technicians"],
-  ["Sign in", "Use Google or your email to open your tools and saved field records.", "/field-notes/google.webp","Google sign-in on Android"]
+  ["Wi-Fi", "Start beside the router, then check the room where the signal drops. Compare the two readings in dBm.", "/netash-showcase/netash-showcase/dashboard.webp", "Wi-Fi signal and gateway on the NETASH dashboard"],
+  ["Technician Hub", "When you need a second opinion, find a technician by expertise and send a message.", "/field-notes/hub.webp", "Technician Hub tools and messages"],
+  ["Cable guide", "Before you crimp the second end, check which wiring order you used on the first.", "/field-notes/fibre.webp", "Network cabling reference"]
 ];
 function FieldAlbum(){
-  const [index, setIndex]=useState(0);
-  const [reverse, setReverse]=useState(false);
-  const dialog=useRef(null), start=useRef(null);
-  const [title,tip,image,alt]=pages[index];
-  const step=n=>{setReverse(n<0);setIndex(i=>(i+n+pages.length)%pages.length)};
-  const controls=<div className="folio-controls">
-    <button type="button" aria-label="Previous page" onClick={()=>step(-1)}>←</button>
-    <div className="folio-progress" aria-hidden="true">
-      {pages.map(([name],i)=><i key={name} className={i===index?"current":""}/>)}
-    </div>
-    <button type="button" aria-label="Next page" onClick={()=>step(1)}>→</button>
+  const [index, setIndex] = useState(0);
+  const dialog = useRef(null), start = useRef(null);
+  const [title,tip,image,alt] = pages[index];
+  const step = n => setIndex(i => (i+n+pages.length)%pages.length);
+  const controls = <div role="group" aria-label="Choose an app screen" style={{display:"flex",flexWrap:"wrap",justifyContent:"center",gap:"0 14px"}}>
+    {pages.map(([name],i) => <button type="button" key={name} aria-pressed={i===index}
+      onClick={()=>setIndex(i)} style={{background:"transparent",color:"inherit",border:0,
+      borderBottom:i===index?"2px solid currentColor":"2px solid transparent",
+      padding:"10px 0",minHeight:44,cursor:"pointer",fontSize:"0.88rem",fontWeight:i===index?700:400}}>
+      {name}
+    </button>)}
   </div>;
-  return <section id="speed-preview" aria-label="NETASH_OS photo album" tabIndex={0}
+  return <section id="speed-preview" aria-label="Inside NETASH_OS" tabIndex={0}
     onKeyDown={e=>{if(["ArrowRight","ArrowLeft"].includes(e.key)){e.preventDefault();step(e.key==="ArrowRight"?1:-1)}}}
     onTouchStart={e=>{start.current=e.touches.length===1?e.touches[0]:null}}
     onTouchCancel={()=>{start.current=null}}
     onTouchEnd={e=>{const p=start.current;start.current=null;if(!p)return;const dx=e.changedTouches[0].clientX-p.clientX,dy=e.changedTouches[0].clientY-p.clientY;if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.4)step(dx<0?1:-1)}}>
-    <div className="folio-heading" aria-live="polite" aria-atomic="true">
-      <h3>{title}</h3><span>{index+1} of {pages.length}</span>
-    </div>
+    {controls}
     <div className="folio-stage">
       <button className="folio-page" type="button" onClick={()=>dialog.current.showModal()} aria-label={"Enlarge "+title}>
-        <img key={index} className={reverse?"backward":""} loading="lazy" draggable="false" src={image} alt={alt}/>
+        <img key={index} style={{animation:'none',transform:'none'}} loading="lazy" draggable="false" src={image} alt={alt}/>
         <span aria-hidden="true">Enlarge ↗</span>
       </button>
     </div>
-    <p className="folio-tip">{tip}</p>
-    {controls}
-    <small>Earlier app screens with sample data</small>
+    <p className="folio-tip" aria-live="polite">{tip}</p>
+    <small>Screens from earlier Android versions</small>
     <dialog aria-label="Enlarged app screen" ref={dialog} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
       <div className="folio-heading">
         <span aria-live="polite">{title} · {index+1} of {pages.length}</span>
@@ -326,15 +317,15 @@ export default function App({ data = original }) {
             <h2>
               NETASH<span>_</span>OS
             </h2>
-            <p>{official ? "A client says the Wi-Fi is slow. Start where they sit. Measure download and upload, check the signal, then repeat beside the router." : d.work}</p>
-            <p className="hub-copy">{official ? "Save the readings in Field Sites, trace a fault or ask another technician in the Hub. One Google or email sign-in gives you access on Android." : d.hub}</p>
+            <p>{official ? "“The Wi-Fi is fine here, but it keeps dropping in the back room.” That’s where I start a speed test." : d.work}</p>
+            <p className="hub-copy">{official ? "I built NETASH_OS to check the signal, test both download and upload, and save the numbers for the next visit. Sign in with Google or email to get started." : d.hub}</p>
             {official && <p className="hub-copy"><strong>Field tip</strong> · A dual-band phone can only connect to the bands a router broadcasts. Check the active band before comparing speeds.</p>}
             {official && <Festive download />}
             <div className="field-entry" id="android-release">
               <a className="field-get" href={safe(fieldBuild.url)}>{fieldBuild.button} <span aria-hidden="true">↓</span></a>
               {official && <a href="#field-notes">Read the field guides ↓</a>}
 
-              {official && <a href="#speed-preview">Browse the album →</a>}
+              {official && <a href="#speed-preview">See inside the app →</a>}
               <a href="#technician-hub" onClick={() => { const hub = ref.current?.querySelector("#technician-hub"); if (hub) hub.open = true; }}>Explore Technician’s Hub</a>
             </div>
           </div>
@@ -888,3 +879,4 @@ function enhance(root, light) {
     events.abort();
   };
 }
+
