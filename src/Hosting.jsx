@@ -259,6 +259,7 @@ export default function Hosting({
   dirty,
   commit,
   review,
+  publisher,
   approved,
   publication,
   billing,
@@ -526,7 +527,7 @@ export default function Hosting({
           </li>
           <li>
             {manager
-              ? "Choose Review & publish. Check the preview and approve the latest version, then confirm publication."
+              ? "Only the designated owner can review the public copy and approve publication."
               : "Submit for review. Edwin approves and publishes your changes."}
           </li>
           <li>
@@ -554,7 +555,7 @@ export default function Hosting({
             : !saved
               ? "Save this draft to start."
               : manager
-                ? "Review the latest draft and confirm publication."
+                ? "The owner must review and approve the latest version."
                 : "Send the draft to Edwin for approval. You can request a domain below."}
         </p>
         {candidate && <p role="status">{ready ? "Subdomain connected over HTTPS." : info?.live ? "Using the short link until HTTPS is confirmed for " + candidate.slice(8) + "." : "Planned subdomain · " + candidate.slice(8)}</p>}
@@ -578,9 +579,9 @@ export default function Hosting({
             real site, turn it off in Profile and verify contact details.
           </p>
         )}
-        <button className="go" onClick={review}>
+        <button className="go" disabled={manager && !publisher} onClick={review}>
           {manager
-            ? approved
+            ? !publisher ? "Owner approval required" : approved
               ? "Publish ↗"
               : "Review & publish"
             : "Submit for review"}

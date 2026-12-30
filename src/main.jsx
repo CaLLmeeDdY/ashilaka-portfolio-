@@ -23,7 +23,12 @@ export function PublicSite({ data: d, slug, previewPage }) {
   const base = slug === "netash" || custom ? "/pages" : pathFor(slug);
   if (slug === "netash" && !page) return <App data={d} />;
   if (!page && d.signature) return <Signature d={d} base={base}/>;
-  if (!page && d.design === "Visual" && d.visual) return <Visual d={d} />;
+  if (!page && d.design === "Visual" && d.visual) return (
+    <>
+      {d.demo && <div className="demo-note" style={{padding:"10px 16px",background:"#10232c",color:"#e6fff7",textAlign:"center"}}>Demo · Preview only · Forms and orders are disabled</div>}
+      <Visual d={d} />
+    </>
+  );
   if (!page && d.design === "Fibre") return <Fibre {...{ d, slug, base }} />;
   const lead = d.blocks?.find((b) => !b.hidden && !b.page && b.items.length);
   const visible = page

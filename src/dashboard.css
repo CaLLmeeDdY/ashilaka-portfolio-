@@ -586,3 +586,12 @@ body:has(.desk-drawer[open]) {overflow:hidden}
 .st.shell .desk-page .biz .quick button,.st.shell .desk-page .personal button {min-height:42px;border-radius:11px}
 .st.shell .desk-page .personal h2,.st.shell .desk-page .biz h1 {font:650 clamp(26px,3vw,38px)/1.16 system-ui;letter-spacing:-.045em;margin:0 0 12px}
 @media(max-width:680px){.st.shell .desk-nav .look{font-size:16px}}
+
+.desk-space .owner-status {
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;
+  margin:1rem 0;padding:1.1rem 1.25rem;border:1px solid var(--line);border-radius:18px;
+  background:var(--panel);color:var(--fg);
+}
+.desk-space .owner-status strong {color:var(--te);font-size:1rem}
+.desk-space .owner-status p {margin:.35rem 0 0;color:var(--muted);max-width:62ch;line-height:1.55}
+.desk-space .owner-status button {display:flex;align-items:center;gap:.55rem;padding:.75rem 1rem;border-radius:12px;border:1px solid var(--line);background:var(--wash);color:var(--te)}

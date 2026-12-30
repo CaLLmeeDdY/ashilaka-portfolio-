@@ -51,11 +51,11 @@ export function publicCopy(site) {
     "map",
     "github",
     "address",
-    "hours",
+    "hours", "url", "button", "notes", "sha256", "testFlight",
   ])
     delete d[k];
   d.social = [];
-  d.extra = d.extra.map(([title, copy, , image]) => [title, copy, "", image]);
+  d.extra = (d.extra || []).map(([title, copy, , image]) => [title, copy, "", image]);
   d.blocks = d.blocks.filter((b) => b.type !== "Links");
   for (const b of d.blocks)
     for (const row of b.items) {
