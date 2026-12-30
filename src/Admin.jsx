@@ -629,7 +629,7 @@ export default function Admin({ initial, ticket, magic }) {
             </button>
           )}
         </div>
-        {proof?.document.demo && <div className="st tip">Public demo · Check the visible text and photos before publishing.</div>}
+        {proof?.document.demo && <div className="st tip">Check visible details in text and photos. Imported pages can still reference external images and styles.</div>}
         <PublicSite data={proof?.expanded ?? d} slug={slug} previewPage={page} />
       </div>
     );
@@ -1014,7 +1014,7 @@ export default function Admin({ initial, ticket, magic }) {
             {manager ? "NETASH Studio" : "Client portal"}{" "}
             <small className="owner-tag">
               {manager
-                ? "Edwin Ashilaka · Super admin"
+                ? founder ? "Edwin Ashilaka · Publishing owner" : "Administrator · Draft editing"
                 : "Client · Draft editor"}
             </small>
           </strong>

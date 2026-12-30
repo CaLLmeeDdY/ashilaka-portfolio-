@@ -3,13 +3,13 @@ import {readFile} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
 import assert from 'node:assert/strict';
 
-export async function run({owner,a,base,key}) {
+export async function run({owner,a,b,base,key}) {
   const browser=await chromium.launch({channel:'chrome',headless:true});
   const origin='http://127.0.0.1:4173',dist=resolve('../../dist');
   const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp'};
   let step='start';
   try {
-    for(const [user,role,width] of [[a,'client',390],[owner,'admin',1366]]){
+    for(const [user,role,width] of [[a,'client',390],[b,'secondary',1280],[owner,'admin',1366]]){
       const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
       const page=await context.newPage();
       await context.addInitScript(token=>{if(window===top)sessionStorage.setItem('netash.studio.session.v1',token)},user.access_token);
@@ -36,7 +36,7 @@ export async function run({owner,a,base,key}) {
       });
       page.setDefaultTimeout(12000);
       step=role+' dashboard';
-      await page.goto(origin+'/'+role,{waitUntil:'domcontentloaded'});
+      await page.goto(origin+'/'+(role==='secondary'?'admin':role),{waitUntil:'domcontentloaded'});
       const visible=async text=>page.getByText(text,{exact:true}).first().waitFor({state:'visible'});
       if(role==='client'){
         await visible('My websites');
@@ -44,6 +44,14 @@ export async function run({owner,a,base,key}) {
         assert.equal(await page.getByText('Administrators',{exact:true}).count(),0);
         assert.equal(await page.getByText('api-bravo',{exact:true}).count(),0);
         console.log('PASS browser client mobile dashboard excludes owner controls');
+      }else if(role==='secondary'){
+        await visible('Editing access only');
+        assert.equal(await page.getByRole('button',{name:/Open submission|Approve & publish|Administrators/}).count(),0);
+        const card=page.locator('article').filter({hasText:'internal'});
+        await card.getByRole('button',{name:/Edit site/}).click();
+        await visible('Administrator · Draft editing');
+        assert.equal(await page.getByRole('button',{name:'Owner approval required'}).last().isDisabled(),true);
+        console.log('PASS browser other super administrator can edit but cannot approve');
       }else{
         await visible('You approve publication');
         step='review queue';
@@ -53,6 +61,7 @@ export async function run({owner,a,base,key}) {
         step='review server projection';
         await page.getByRole('button',{name:'Review & publish',exact:true}).last().click();
         await visible('Finish review');
+        await visible('Demo · Preview only · Forms and orders are disabled');
         step='edited heading in sandbox';
         await page.frameLocator('iframe[sandbox]').first().getByText('Edited heading',{exact:true}).waitFor();
         await page.getByRole('button',{name:'Finish review'}).click();
