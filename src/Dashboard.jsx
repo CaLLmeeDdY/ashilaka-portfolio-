@@ -113,6 +113,13 @@ export default function Dashboard({
     ]),
   ];
   const queue = pending.map((x) => x.slug);
+  const reviewState = (slug) => {
+    const submitted = pending.find(x=>x.slug===slug);
+    if (!submitted) return "";
+    const draft = names.find(x=>x.slug===slug);
+    if (!draft) return "Check revision";
+    return unsaved===slug || draft.rev!==submitted.rev ? "Resubmission needed" : "Ready for review";
+  };
   const title = (slug) => {
     const info = names.find((x) => x.slug === slug);
     return slug === "netash"
@@ -138,7 +145,7 @@ export default function Dashboard({
     async function read() {
       try {
         const metadata = await api(
-          "drafts?select=slug,project:body->>projectName,title:body->>first",
+          "drafts?select=slug,rev,project:body->>projectName,title:body->>first",
           token,
         );
         if (active) set(metadata);
@@ -202,7 +209,7 @@ export default function Dashboard({
     </>}
     <div className="desk-account">
       <small>Account</small>
-      <button aria-current={founder && panel==="admins"?<Administrators token={token} close={()=>navigate("projects")}/>:panel==="profile"?"page":undefined} disabled={identity===undefined&&!failure}
+      <button aria-current={panel==="profile"?"page":undefined} disabled={identity===undefined&&!failure}
         onClick={()=>failure?loadProfile():navigate("profile")}>
         <Avatar profile={profile}/><span>{failure?"Retry profile":"My profile"}</span>
       </button>
@@ -232,7 +239,7 @@ export default function Dashboard({
             <strong>{manager ? "Studio overview" : "My websites"}</strong>
             <p>
               {manager
-                ? "Create websites, manage client access and review submissions."
+                ? "Create websites and check the progress of each draft."
                 : "Open a project to edit your draft or review the version Edwin shared."}
             </p>
             {manager ? (
@@ -262,6 +269,16 @@ export default function Dashboard({
             )}
           </div>
         </section>
+        {manager && <section className="owner-status" aria-label="Publication permissions">
+          <div>
+            <strong>{founder ? "You approve publication" : "Editing access only"}</strong>
+            <p>{founder ? "Review the public copy before approving. A client who edits a submission must send it again."
+              : "You can edit drafts. Only the designated owner can approve and publish a website."}</p>
+          </div>
+          {founder && !!queue.length && <button disabled={busy} onClick={()=>navigate("projects","For review")}>
+            <FiInbox/> Review queue ({queue.length})
+          </button>}
+        </section>}
         <div className="desk-stats">
           {views.map(([id,label,Icon,n])=>
             <button key={id} aria-pressed={filter===id} onClick={()=>{
@@ -304,7 +321,7 @@ export default function Dashboard({
                   <strong>{String(label).slice(0, 2).toUpperCase()}</strong>
                   <small>
                     {queue.includes(s)
-                      ? "For review"
+                      ? reviewState(s)
                       : liveNow
                         ? "● Live"
                         : "Private"}
@@ -335,11 +352,11 @@ export default function Dashboard({
                         <button
                           className="go"
                           disabled={busy}
-                          onClick={() => enter(s, "edit")}
+                          onClick={() => enter(s, founder && queue.includes(s) ? "review" : "edit")}
                         >
-                          {queue.includes(s) ? "Review draft" : "Edit site"} ↗
+                          {founder && queue.includes(s) ? "Open submission" : "Edit site"} ↗
                         </button>
-                        {manager && s !== "netash" && (
+                        {founder && s !== "netash" && (
                           <button
                             disabled={busy}
                             onClick={() => enter(s, "Clients")}
@@ -378,7 +395,7 @@ export default function Dashboard({
         {!shown.length && <p>No matching projects. <button onClick={()=>navigate("projects")}>Show all</button></p>}
         {!manager && (
           <p>
-            Only administrators can publish. Use Submit for review when your draft is
+            Only Edwin can publish. Use Submit for review when your draft is
             ready.
           </p>
         )}
@@ -410,7 +427,7 @@ function Administrators({token,close}) {
   return <section className="board" style={{maxWidth:760,overflowWrap:"anywhere"}}>
     <button onClick={close}>← Projects</button>
     <h1>Administrators</h1>
-    <p>Only you can change this list. Administrators can edit and publish every site, manage clients and view business data.</p>
+    <p>Only you can change this list. Administrators can edit all drafts and view business data. They cannot approve or publish sites.</p>
     <p>First invite the person from a client project under Clients. Once they sign in, enter their verified email here.</p>
     <form style={{display:"grid",gap:12,marginBlock:24}} onSubmit={e=>{
       e.preventDefault();

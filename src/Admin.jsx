@@ -166,7 +166,7 @@ export default function Admin({ initial, ticket, magic }) {
       api('/auth/v1/settings').then(x=>setGoogleReady(x?.external?.google===true)).catch(()=>{});
   },[]);
   const [googleCode] = useState(()=> initial || magic || ticket ? null : new URLSearchParams(location.search).get('code'));
-  const [resume] = useState(() => initial || ticket || magic ? null : previousSession());
+  const [resume] = useState(() => initial || magic ? null : previousSession());
   const [restoring, restoringNow] = useState(Boolean(resume || magic || googleCode));
   const [home, board] = useState(true),
     [reviews, shared] = useState([]),
@@ -176,6 +176,7 @@ export default function Admin({ initial, ticket, magic }) {
   const [look, lookControl] = useLook(clientPage ? "client" : "owner");
   const [templates, browse] = useState(false);
   const Starter = templates === "clone" ? Clone : Templates;
+  const [proof, setProof] = useState(null);
   const [checked, approve] = useState(null),
     [pending, queue] = useState([]);
   const refreshQueue = async (t) =>
@@ -203,6 +204,7 @@ export default function Admin({ initial, ticket, magic }) {
     [version, rev] = useState(null);
   const [caps, setCaps] = useState(false);
   const [reveal, showPassword] = useState(false);
+  const confirmed = !!(founder && checked && checked.draft === d && checked.slug === slug && checked.rev === version && !dirty);
   const [selectedNode, setNode] = useState(null);
   const visual = d?.design === "Visual" && d.visual;
   const [focus, focusOn] = useState("home");
@@ -254,6 +256,8 @@ export default function Admin({ initial, ticket, magic }) {
     }
   }
   function resetTrail() {
+    setProof(null);
+    approve(null);
     setNode(null);
     undoStack([]);
     redoStack([]);
@@ -396,7 +400,11 @@ export default function Admin({ initial, ticket, magic }) {
       throw Error(
         "No project assigned to this email. Ask Edwin for an invitation.",
       );
-    setFounder(membership?.is_super === true);
+    const publisher = membership?.is_super === true &&
+      (await api("/rest/v1/rpc/studio_can_publish", t, {}).catch(() => false)) === true;
+    setFounder(publisher);
+    setProof(null);
+    approve(null);
     const params = new URLSearchParams(location.search);
     const returning = params.get("payment")==="return" && params.get("site");
     window.history.replaceState(null, "", isOwner ? "/admin" : "/client");
@@ -475,12 +483,13 @@ export default function Admin({ initial, ticket, magic }) {
     window.addEventListener("keydown", dismiss);
     return () => window.removeEventListener("keydown", dismiss);
   }, [preview]);
-  if (ticket || reviewer)
+  if ((ticket && token) || reviewer)
     return (
       <Review
+        token={token}
         ticket={ticket}
         {...reviewer}
-        back={reviewer ? () => review(null) : null}
+        back={reviewer ? () => review(null) : () => location.replace("/client")}
       />
     );
   function exit() {
@@ -500,6 +509,7 @@ export default function Admin({ initial, ticket, magic }) {
     }
     task(async () => {
       if (
+        action === "review" ||
         !loaded ||
         slug !== id ||
         (!dirty &&
@@ -518,7 +528,7 @@ export default function Admin({ initial, ticket, magic }) {
       if (action === "clone") browse("clone");
       if (["Hosting", "Clients"].includes(action)) select(action);
       else select("Profile");
-      say("");
+      say(action === "review" ? "Open Review & publish to inspect the exact public copy." : "");
       board(false);
     });
   }
@@ -543,7 +553,7 @@ export default function Admin({ initial, ticket, magic }) {
           <LoginArt client={clientPage}/>
           <form className="access-form" aria-busy={!!busy} onSubmit={sign} aria-labelledby="access-title">
             <h1 id="access-title">Welcome back<span>.</span></h1>
-            <p>{clientPage ? "Sign in to edit and review your website." : "Sign in to manage clients and publish sites."}</p>
+            <p>{clientPage ? "Sign in to edit and review your website." : "Sign in to manage Studio projects."}</p>
             {googleReady && <button type="button" className="google-start" disabled={!!busy} onClick={()=>task(startGoogle)}>Continue with Google</button>}
             <label htmlFor="studio-email">Email address</label>
             <div className="access-field">
@@ -606,20 +616,21 @@ export default function Admin({ initial, ticket, magic }) {
         <div className="st ribbon">
           <button onClick={() => show(false)}>← Edit draft</button> Preview ·{" "}
           {slug}{" "}
-          {manager && (
+          {founder && proof && proof.draft === d && proof.slug === slug && proof.rev === version && !dirty && (
             <button
               className="go"
               onClick={() => {
-                approve(d);
+                approve(proof);
                 show(false);
-                say("Preview approved. Publish when ready.");
+                say("Review complete. Confirm publication to approve this exact version.");
               }}
             >
-              Approve preview
+              Finish review
             </button>
           )}
         </div>
-        <PublicSite data={d} slug={slug} previewPage={page} />
+        {proof?.document.demo && <div className="st tip">Public demo · Check the visible text and photos before publishing.</div>}
+        <PublicSite data={proof?.expanded ?? d} slug={slug} previewPage={page} />
       </div>
     );
   async function save(automatic = false) {
@@ -655,20 +666,28 @@ export default function Admin({ initial, ticket, magic }) {
     openPanel("Hosting");
     say("Submitted to Edwin for review. The public site is unchanged.");
   }
-  function publish() {
-    if (!manager) return;
-    if (checked !== d) {
+  async function publish() {
+    if (!founder) throw Error("Only the designated owner can publish.");
+    if (!confirmed) {
+      const expected = dirty || !version ? await save() : version;
+      const preview = await api("/rest/v1/rpc/studio_publication_preview", token, {site:slug, expected});
+      if (preview?.state === "resubmit") throw Error("Ask the client to submit the latest draft before you review it.");
+      if (preview?.state !== "ready" || !preview.document) throw Error("This version changed. Reload the project.");
+      const expanded = await expand(preview.document, slug, token);
+      if (latest.current !== d) throw Error("The draft changed. Review it again.");
+      approve(null);
+      setProof({draft:d, slug, rev:expected, document:preview.document, expanded});
       setPage("");
       show(true);
       window.scrollTo(0, 0);
       return;
     }
-    const payload = publicCopy(d);
+    const payload = checked.document;
     const error = validateSite(payload);
     if (error) throw Error(error);
     if (
-      !d.first.trim() ||
-      (!d.demo && !d.email.match(/^[^@\s]+@[^@\s]+\.[^@\s]+$/))
+      !payload.first?.trim() ||
+      (!payload.demo && !payload.email?.match(/^[^@\s]+@[^@\s]+\.[^@\s]+$/))
     )
       throw Error("Enter a name and a valid contact email.");
     if (
@@ -678,14 +697,14 @@ export default function Admin({ initial, ticket, magic }) {
         payload.testFlight,
         payload.notes,
         payload.url,
-        ...payload.social.map((x) => x[1]),
-        ...payload.extra.map((x) => x[2]),
+        ...(payload.social || []).map((x) => x[1]),
+        ...(payload.extra || []).map((x) => x[2]),
       ].some((x) => x && !safe(x))
     )
       throw Error("Use full HTTPS links.");
     if (
       slug === "netash" &&
-      (!safe(d.url) || !/^([a-f0-9]{64})$/i.test(d.sha256))
+      (!safe(payload.url) || !/^([a-f0-9]{64})$/i.test(payload.sha256))
     )
       throw Error("Check APK link and SHA-256.");
     if (
@@ -703,17 +722,18 @@ export default function Admin({ initial, ticket, magic }) {
     )
       return;
     return (async () => {
-      const expected = dirty || !version ? await save() : version;
+      const expected = checked.rev;
       if (
         !(await api("/rest/v1/rpc/studio_release", token, {
           site: slug,
           expected,
-          document: compact(payload, slug),
+          document: payload,
         }))
       ) {
         approve(null);
         throw Error("Draft changed. Reload the project and preview again.");
       }
+      setProof(null);
       queue(pending.filter((x) => x.slug !== slug));
       approve(null);
       setPublicSlug(slug);
@@ -960,7 +980,7 @@ export default function Admin({ initial, ticket, magic }) {
   const panelItems = [
                   ...Object.keys(groups),
                   "Media",
-                  ...(manager && slug !== "netash" ? ["Clients"] : []),
+                  ...(founder && slug !== "netash" ? ["Clients"] : []),
                   "Hosting", "M-Pesa",
                   ...(manager ? ["History"] : []),
                 ]
@@ -1211,7 +1231,7 @@ export default function Admin({ initial, ticket, magic }) {
                 </p>
               )}
               <fieldset disabled={busy === true}>
-                {tab === "Clients" && manager && slug !== "netash" && (
+                {tab === "Clients" && founder && slug !== "netash" && (
                   <Clients
                     key={slug}
                     slug={slug}
@@ -1225,7 +1245,7 @@ export default function Admin({ initial, ticket, magic }) {
                     dirty={dirty}
                     commit={()=>task(save)}
                     review={()=>task(manager?publish:submit)}
-                    approved={checked===d} publication={history[0]?.rev}
+                    publisher={founder} approved={confirmed} publication={history[0]?.rev}
                     {...{ slug, token, d, manager, edit }}
                     saved={!!version}
                   />
@@ -1389,7 +1409,7 @@ export default function Admin({ initial, ticket, magic }) {
                       </button>
                     </div>
                   ))}
-                  {history.length > 0 && (
+                  {founder && history.length > 0 && (
                     <button
                       disabled={!!busy}
                       onClick={() => {
@@ -1443,6 +1463,7 @@ export default function Admin({ initial, ticket, magic }) {
           <button
             disabled={!!busy}
             onClick={() => {
+              setProof(null);
               setPage(
                 d.blocks?.find((b) => "block-" + b.id === focus)?.page || "",
               );
@@ -1462,12 +1483,12 @@ export default function Admin({ initial, ticket, magic }) {
           </button>
           <button
             className="go"
-            disabled={!!busy}
+            disabled={!!busy || (manager && !founder)}
             onClick={() => task(manager ? publish : submit)}
           >
             {manager
-              ? checked === d
-                ? "Publish ↗"
+              ? !founder ? "Owner approval required" : confirmed
+                ? "Approve & publish ↗"
                 : "Review & publish"
               : "Submit for review"}
           </button>

@@ -24,6 +24,12 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts --no-fund --no-audit
+      - name: Build the dashboard for isolated browser checks
+        if: matrix.engine == 'supabase'
+        working-directory: .
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
       - name: Synthetic client isolation and publication tests
         shell: bash
         run: |
@@ -33,4 +39,4 @@ jobs:
           else
             bash start.sh | tee results.txt
           fi
-          grep -E '^PASS (original|HTTP total|[0-9]+ additional)' results.txt >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^PASS (original|templates|browser|HTTP total|[0-9]+ additional)' results.txt >> "$GITHUB_STEP_SUMMARY"

@@ -186,8 +186,7 @@ export function Clients({ slug, token, saved, d }) {
         <p role="status">{busy ? "Working…" : note}</p>
         {link && (
           <div className="tip">
-            Anyone with this link can view this project and comment for seven
-            days. Share privately.
+            Only the assigned client can use this link after signing in. The link expires in seven days.
             <input
               aria-label="Private review link"
               readOnly

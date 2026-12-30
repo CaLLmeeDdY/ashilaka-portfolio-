@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {homedir} from 'node:os';
 import {setTimeout as wait} from 'node:timers/promises';
 
-export async function verifyApi(db, project) {
+export async function verifyApi(db, project, visual, expectedDoc) {
   const base = 'http://127.0.0.1:54321';
   const port = execFileSync('docker',['port','supabase_kong_'+project,'8000/tcp'],{encoding:'utf8'}).trim();
   if(port !== '127.0.0.1:54321') throw Error('Expected isolated API on loopback');
@@ -78,6 +78,25 @@ export async function verifyApi(db, project) {
   check(published.ok&&published.data[0]?.body?.first==='Reviewed'&&!('projectName' in published.data[0].body),'visitor sees approved content without private name',published.status);
   const replay=await release(owner);
   check(replay.ok&&replay.data===false,'approval cannot be replayed',replay.status);
+  const allowed=await rpc(owner,'can_publish',{});
+  check(allowed.data===true,'only configured owner has publishing controls',allowed.status);
+  const limited=await rpc(a,'can_publish',{});
+  check(limited.data===false,'editor cannot see owner controls',limited.status);
+  const saved=await call(a,rest+'studio_drafts?slug=eq.api-alpha',{body:visual},'PATCH');
+  const visualArgs={site:'api-alpha',expected:saved.data[0].rev};
+  const unsubmitted=await rpc(owner,'publication_preview',visualArgs);
+  check(unsubmitted.data.state==='resubmit','changed Visual requires submission');
+  await rpc(a,'submit',visualArgs);
+  const preview=await rpc(owner,'publication_preview',visualArgs);
+  check(preview.data.state==='ready'&&JSON.stringify(preview.data.document)===JSON.stringify(expectedDoc),'owner sees projected Visual demo');
+  const forbidden=await rpc(a,'publication_preview',visualArgs);
+  check(forbidden.status===403,'client cannot access owner review RPC');
+  const altered=await rpc(owner,'release',{...visualArgs,document:{...expectedDoc,first:'substitute'}});
+  check(!altered.ok,'substitution rejected');
+  const browserTest=await import('./browser-checks.mjs');
+  await browserTest.run({owner,a,base,key});
+  const result=await call(null,publicPath);
+  check(JSON.stringify(result.data[0].body)===JSON.stringify(expectedDoc),'browser published exact reviewed Visual demo');
   const object='/storage/v1/object/studio-photos/api-alpha/'+randomUUID()+'.webp';
   const photo=Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA','base64');
   const uploaded=await call(a,object,photo);

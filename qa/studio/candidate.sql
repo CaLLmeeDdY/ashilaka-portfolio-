@@ -85,17 +85,89 @@ end $$;
 create or replace trigger editor_revision before update on public.studio_drafts
  for each row execute function netash_private.editor_revision();
 
--- Restrict this first rollout to standard, non-demo documents. No unsafe fallback.
+-- Keep only attributes consumed by the sandboxed renderer.
+create or replace function netash_private.visual_attrs(attrs jsonb)
+returns jsonb language sql immutable set search_path='' as $$
+ select coalesce(jsonb_object_agg(key,value),'{}'::jsonb)
+ from jsonb_each(attrs)
+ where jsonb_typeof(value)='string' and
+ (key=any(string_to_array('id class style title lang dir alt width height colspan rowspan role open hidden viewBox preserveAspectRatio d fill stroke stroke-width stroke-linejoin stroke-linecap fill-rule clip-rule points transform x y x1 x2 y1 y2 cx cy r rx ry opacity offset stop-color stop-opacity',' '))
+  or key ~ '^(aria-[a-z-]+|data-v-[a-f0-9]+|data-(theme|aos|state|color-scheme|elementor-id|elementor-type))$')
+$$;
+
+create or replace function netash_private.visual_copy(v jsonb) returns jsonb
+language plpgsql immutable set search_path='' as $$
+declare
+ n jsonb; a jsonb; e jsonb; edits jsonb; children jsonb; child jsonb; tag text;
+ idx int=0; pos int; target int; cnt int; nodes jsonb[]='{}'; styles jsonb='[]'; sheet jsonb;
+ levels int[]; images int=0; photo text; k text;
+begin
+ if jsonb_typeof(v->'nodes') is distinct from 'array' or jsonb_typeof(v->'styles') is distinct from 'array'
+ or jsonb_typeof(v->'root') is distinct from 'object' then raise exception 'Missing Visual structure'; end if;
+ cnt=jsonb_array_length(v->'nodes');
+ if cnt not between 1 and 12001 or (v#>>'{nodes,0,tag}') is distinct from 'body' then raise exception 'Invalid Visual root'; end if;
+ levels=array_fill(0,array[cnt]); levels[1]=1;
+ for sheet in select jsonb_array_elements(v->'styles') loop
+  if jsonb_typeof(sheet->'media') is distinct from 'string' then raise exception 'Invalid style media'; end if;
+  if jsonb_typeof(sheet->'css')='string' then
+   styles=styles||jsonb_build_array(jsonb_build_object('media',sheet->'media','css',sheet->'css'));
+  elsif jsonb_typeof(sheet->'href')='string' and sheet->>'href' ~ '^https://[a-zA-Z0-9.-]+(/|$)' then
+   styles=styles||jsonb_build_array(jsonb_build_object('media',sheet->'media','href',sheet->'href'));
+  else raise exception 'Invalid style'; end if;
+ end loop;
+ for n in select jsonb_array_elements(v->'nodes') loop
+  tag=n->>'tag';
+  if levels[idx+1] not between 1 and 91 or tag is null or (idx>0 and tag='body') or
+    not(tag=any(string_to_array('body main header nav footer aside section article address div span h1 h2 h3 h4 h5 h6 p ol ul li dl dt dd b strong em i s small sub sup mark a button img figure figcaption picture blockquote cite q pre code kbd samp time abbr del ins u hr br wbr table caption colgroup col thead tbody tfoot tr td th details summary center label bdi bdo svg g path circle rect line polyline polygon ellipse text tspan defs linearGradient radialGradient stop clipPath mask',' ')))
+    or jsonb_typeof(n->'a') is distinct from 'object' or jsonb_typeof(n->'children') is distinct from 'array'
+    then raise exception 'Invalid Visual node'; end if;
+  a=netash_private.visual_attrs(n->'a');
+  e=coalesce(n->'edit','{}'); edits='{}'; children='[]'; pos=0;
+  foreach k in array array['color','background-color'] loop
+   if e->>k ~ '^#[a-fA-F0-9]{6}$' then edits=edits||jsonb_build_object(k,e->>k);end if;
+  end loop;
+  photo=coalesce(nullif(e->>'photo',''),case when tag='img' then n#>>'{a,src}' end);
+  if coalesce(photo,'')<>'' then
+   if photo !~* '^(https://[a-z0-9.-]+(/|$)|/api/media[?]photo=[a-z0-9-]+/[a-f0-9-]+[.]webp$|data:image/(png|jpe?g|gif|webp|avif);base64,[a-z0-9+/=]+$)' then raise exception 'Invalid Visual photo'; end if;
+   if tag='img' then a=a||jsonb_build_object('src',photo); images=images+1;
+   else edits=edits||jsonb_build_object('photo',photo); end if;
+  elsif tag='img' then a=a||'{"src":""}'::jsonb;end if;
+  for child in select jsonb_array_elements(n->'children') loop
+   if jsonb_typeof(child)='string' then
+    if (e->'text')->(pos::text) is not null then
+     child=(e->'text')->(pos::text);
+     if jsonb_typeof(child)<>'string' then raise exception 'Invalid Visual text';end if;
+    end if;
+   elsif jsonb_typeof(child)='number' and child::text ~ '^[0-9]+$' then
+    target=child::text::int;
+    if target<=idx or target>=cnt or levels[target+1]<>0 then raise exception 'Invalid Visual tree'; end if;
+    levels[target+1]=levels[idx+1]+1;
+   else raise exception 'Invalid Visual child';end if;
+   children=children||jsonb_build_array(child); pos=pos+1;
+  end loop;
+  nodes=array_append(nodes,jsonb_build_object('tag',tag,'a',a,'children',children)||
+    case when edits='{}' then '{}'::jsonb else jsonb_build_object('edit',edits) end);
+  idx=idx+1;
+ end loop;
+ return jsonb_build_object('nodes',nodes,'root',netash_private.visual_attrs(v->'root'),'styles',styles,'images',images);
+end $$;
+revoke all on function netash_private.visual_attrs(jsonb), netash_private.visual_copy(jsonb) from public,anon,authenticated;
+
 create or replace function netash_private.public_projection(src jsonb) returns jsonb
 language plpgsql immutable strict set search_path='' as $$
-declare d jsonb; b jsonb; k text; blocks jsonb='[]'; item jsonb;
+declare d jsonb; b jsonb; k text; blocks jsonb='[]'; item jsonb; demo boolean; cleaned jsonb; rec jsonb;
 begin
- if src->>'design'='Visual' or coalesce(src->'demo','false'::jsonb)<>'false'::jsonb then
-  raise exception 'Visual and demo publishing require separate review';
- end if;
+ if src?'demo' and jsonb_typeof(src->'demo')<>'boolean' then raise exception 'Invalid demo flag';end if;
+ demo=coalesce((src->>'demo')::boolean,false);
  select coalesce(jsonb_object_agg(key,value),'{}') into d from jsonb_each(src)
- where key=any(string_to_array('first last role location intro portrait title about more accent background font light matrix rain speed density hello invite email chat github social order serviceIntro services experience extra work hub version button url notes sha256 testFlight captures equipment seo description hidden photos demo design payment merchant recipient reference phone map address hours layout art scene',' '));
- if coalesce(d->>'payment','') in ('','Off') then
+ where key=any(string_to_array('first last role location intro portrait title about more accent background font light matrix rain speed density hello invite email chat github social order serviceIntro services experience extra work hub version button url notes sha256 testFlight captures equipment seo description hidden photos demo design payment merchant recipient reference phone map address hours layout art scene kind artwork motion signature radius gap',' '));
+ if demo then
+  d=d-array['chat','phone','email','map','github','address','hours','url','button','notes','sha256','testFlight'];
+  select coalesce(jsonb_agg(jsonb_build_array(x->0,x->1,'',x->3) order by ord),'[]') into cleaned
+   from jsonb_array_elements(d->'extra') with ordinality as t(x,ord);
+  d=d||jsonb_build_object('social','[]'::jsonb,'extra',cleaned);
+ end if;
+ if demo or coalesce(d->>'payment','') in ('','Off') then
   d=(d-array['merchant','recipient','reference'])||'{"payment":"Off"}'::jsonb;
  end if;
  for k in select jsonb_array_elements_text(d->'hidden') loop
@@ -105,7 +177,19 @@ begin
  end loop;
  for b in select jsonb_array_elements(src->'blocks') loop
   if coalesce(b->'hidden','false'::jsonb)<>'false'::jsonb or coalesce(jsonb_array_length(b->'items'),0)=0 then continue; end if;
-  if b-array['id','type','title','heading','intro','subtitle','text','items','hidden','layout','image','copy','name','page','description'] <> '{}'::jsonb then
+  if demo and b->>'type'='Links' then continue;end if;
+  if coalesce(b->>'type','') not in ('Gallery','Shop','Feature','Rooms','Menu','Testimonials','FAQ','Video','Links') then raise exception 'Unsupported block';end if;
+  cleaned='[]';
+  for rec in select jsonb_array_elements(b->'items') loop
+   if jsonb_typeof(rec)<>'array' or exists(select from jsonb_array_elements(rec) x where jsonb_typeof(x)<>'string') then raise exception 'Invalid block row';end if;
+   if demo and b->>'type' in ('Shop','Rooms','Feature') then
+    if b->>'type'='Shop' then rec=jsonb_build_array(rec->0,rec->1,rec->2,rec->3,rec->4,'');
+    else rec=jsonb_build_array(rec->0,rec->1,rec->2,rec->3,''); end if;
+   end if;
+   cleaned=cleaned||jsonb_build_array(rec);
+  end loop;
+  b=jsonb_set(b,'{items}',cleaned);
+  if b-array['columns','id','type','title','heading','intro','subtitle','text','items','hidden','layout','image','copy','name','page','description'] <> '{}'::jsonb then
    raise exception 'Unreviewed block field';
   end if;
   blocks=blocks||jsonb_build_array(b);
@@ -119,6 +203,9 @@ begin
    raise exception 'Unreviewed nested object';
   end if;
  end loop;
+ if d->>'design'='Visual' then
+  d=d||jsonb_build_object('visual',netash_private.visual_copy(src->'visual'));
+ end if;
  return d;
 end $$;
 revoke all on function netash_private.public_projection(jsonb) from public,anon,authenticated;
@@ -203,5 +290,27 @@ language sql stable security definer set search_path='' as $$
   where c.account=auth.uid() and c.slug=s and c.can_edit and u.email_confirmed_at is not null
   and u.is_anonymous is false and u.deleted_at is null and (u.banned_until is null or u.banned_until<now()))
 $$;
-commit;
 
+-- This returns permission for the caller only. No account identifiers are exposed.
+create or replace function public.studio_can_publish() returns boolean
+ language sql stable security invoker set search_path='' as $$select netash_private.is_publisher()$$;
+
+create or replace function netash_private.publication_preview(site text, expected uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare draft jsonb; submitted uuid;
+begin
+ if not netash_private.is_publisher() then raise insufficient_privilege using message='Owner required'; end if;
+ select body into draft from public.studio_drafts where slug=site and rev=expected;
+ if not found then return jsonb_build_object('state','changed'); end if;
+ select rev into submitted from public.studio_submissions where slug=site;
+ if (submitted is not null or exists(select from netash_private.review_required where slug=site))
+ and submitted is distinct from expected then return jsonb_build_object('state','resubmit'); end if;
+ return jsonb_build_object('state','ready','document',netash_private.public_projection(draft));
+end $$;
+create or replace function public.studio_publication_preview(site text,expected uuid)
+returns jsonb language sql stable security invoker set search_path='' as $$
+ select netash_private.publication_preview(site,expected)
+$$;
+revoke all on function public.studio_can_publish(),public.studio_publication_preview(text,uuid),netash_private.publication_preview(text,uuid) from public,anon,authenticated;
+grant execute on function public.studio_can_publish(),public.studio_publication_preview(text,uuid),netash_private.publication_preview(text,uuid) to authenticated;
+commit;
