@@ -12,3 +12,5 @@ Run from qa/studio with Node 22 or newer:
 On an isolated Linux runner with Docker, bash start.sh additionally runs the ephemeral Supabase suite. Local credentials and startup logs must never be uploaded.
 
 The sole publisher is a synthetic, verified, active super administrator identified by a separate singleton record. Unconfigured, secondary, suspended or demoted accounts cannot approve. Publishing a client draft requires the current submitted revision and matching public content. The owner release call constitutes approval. No live account is provisioned. Production needs independent identity verification, UI parity, hosted integration checks and separate approval. Visual and demo releases remain blocked in this test candidate.
+
+The Supabase job also creates disposable local password sessions and tests real REST and Storage requests over loopback. It cannot validate hosted providers or the production owner identity.

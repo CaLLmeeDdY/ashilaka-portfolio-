@@ -33,4 +33,4 @@ jobs:
           else
             bash start.sh | tee results.txt
           fi
-          grep -E '^PASS (original|[0-9]+ additional)' results.txt >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^PASS (original|HTTP total|[0-9]+ additional)' results.txt >> "$GITHUB_STEP_SUMMARY"

@@ -165,6 +165,7 @@ await yes(`(select count(*)=1 and bool_and(actor='${id(1)}' and revision='${r}')
 await yes("(select body='{}'::jsonb from studio_drafts where slug='bravo')",'B draft unchanged');
 if(passed!==74)throw Error('Incomplete test matrix');
 console.log('PASS',passed,'additional assertions', (await sql('select version() as v'))[0].v);
+if(!embedded) await (await import("./api-checks.mjs")).verifyApi(db,project);
 
 } catch(e){console.error(e.message,e.where,e.position,e.detail);process.exitCode=1}
 finally{if(embedded)await db.close();else await db.end()}
