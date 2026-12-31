@@ -1,0 +1,26 @@
+#netash-os .android-intro{align-self:center;min-width:0;grid-row:1/4}
+#netash-os .android-intro>p:not(.eyebrow){max-width:43ch;line-height:1.65;margin:14px 0;color:var(--muted);text-wrap:pretty}
+#netash-os .android-intro .field-entry{display:flex;align-items:flex-start;flex-direction:column;gap:10px;margin:24px 0 18px}
+#netash-os .android-intro small{font-size:14px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+#netash-os .android-intro .field-get{display:inline-flex;align-items:center;justify-content:space-between;gap:24px;background:#91edd5;color:#082720;padding:14px 20px;border-radius:12px;font-size:16px;font-weight:650;text-decoration:none}
+#netash-os .android-links{display:flex;flex-wrap:wrap;gap:0 18px}
+#netash-os .android-links :is(a,button),#netash-os .android-sheet>a:not(.field-get){font-size:14px;font-weight:500;min-height:44px;color:var(--accent);text-decoration:underline;text-underline-offset:4px;text-align:left}
+#netash-os .android-intro :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#netash-os .android-intro dialog{color:var(--text);background:var(--panel);width:min(94vw,540px);margin:auto;padding:0;border:1px solid var(--soft);border-radius:20px;max-height:88dvh;overscroll-behavior:contain;overflow:auto}
+#netash-os .android-intro dialog::backdrop{background:#02090fbb}
+html:has(.android-intro dialog[open]){overflow:hidden}
+#netash-os .android-sheet{padding:0 clamp(16px,4vw,28px) 24px;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+#netash-os .android-top{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--panel);padding:13px 0}
+#netash-os .android-top h3{font-size:20px;margin:0;line-height:1.25}
+#netash-os .android-top button{min-height:44px;white-space:nowrap;color:var(--accent)}
+#netash-os .android-sheet h4{margin:22px 0 6px;font-size:16px}
+#netash-os .android-sheet p{color:var(--muted);font-size:15px;margin:0 0 8px;line-height:1.55}
+#netash-os .android-sheet select{display:block;width:100%;padding:12px;color:var(--text);background:var(--soft);font-size:16px;border:1px solid var(--muted);border-radius:9px;margin:6px 0 12px}
+#netash-os .android-sheet .field-get{margin-bottom:14px}
+#netash-os .android-sheet code{display:block;white-space:normal;overflow-wrap:anywhere;font-size:13px}
+.portfolio #technician-hub.os-tour>summary:after{content:"⌄"}
+.portfolio #technician-hub.os-tour[open]>summary:after{content:"⌃"}
+@media(max-width:700px){#netash-os .android-intro .field-get{width:100%}#netash-os .android-intro{align-self:stretch}}
+#netash-os .android-intro dialog[open]{display:block;height:auto}
+.portfolio #field-notes summary:after{content:"⌄";margin-left:auto}
+.portfolio #field-notes details[open]>summary:after{content:"⌃"}

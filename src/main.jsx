@@ -227,33 +227,15 @@ if (custom) {
 } else if (path === "/admin" || path === "/client") {
   const params = new URLSearchParams(location.hash.slice(1));
   const ticket = params.get("review");
-  const invite = params.get("type") === "invite";
-  const magic =
-    params.get("type") === "magiclink" ? params.get("access_token") : null;
-  const recovery =
-    invite ||
-    params.get("type") === "recovery" ||
-    params.has("error") ||
-    params.has("error_code");
-  const token =
-    (invite || params.get("type") === "recovery") && params.get("access_token");
-  if (ticket || recovery || params.has("access_token"))
-    window.history.replaceState(
-      null,
-      "",
-      invite || ticket || magic ? "/client" : path,
-    );
+  // Invitations and old recovery links must never establish a Studio session.
+  if (location.hash) history.replaceState(null, "", path + location.search);
   const m = document.createElement("meta");
   m.name = "robots";
   m.content = "noindex";
   document.head.append(m);
   root.render(
     <Suspense fallback="Opening Studio…">
-      <Admin
-        ticket={ticket}
-        magic={magic}
-        initial={recovery ? { token, invite, error: !token } : null}
-      />
+      <Admin ticket={ticket} />
     </Suspense>,
   );
 } else if (!route && path && !/^\/pages\/[a-z0-9-]+$/.test(path)) {

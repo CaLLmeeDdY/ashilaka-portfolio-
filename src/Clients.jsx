@@ -111,7 +111,7 @@ export function Clients({ slug, token, saved, d }) {
         </p>
         <h3>Add new client</h3>
         <p>
-          Clients set a password from their invitation, then sign in at{" "}
+          Invite the Google account your client uses. They can sign in at{" "}
           <a href="/client" target="_blank" rel="noreferrer">
             netash.co.ke/client
           </a>

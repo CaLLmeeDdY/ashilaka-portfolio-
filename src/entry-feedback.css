@@ -4,16 +4,7 @@
 }
 .studio-login .portal-switch:hover {text-decoration:underline}
 .studio-login .access-form :is(button,a):focus-visible {outline:2px solid var(--te);outline-offset:3px}
-.studio-login #studio-email {padding-right:44px}
-.mail-ok {position:absolute;right:16px;color:var(--te);opacity:0;pointer-events:none}
-#studio-email:valid + .mail-ok {opacity:1}
-@media(prefers-reduced-motion:no-preference){
- .studio-login .mail-ok,.studio-login .access-form button {transition:opacity .18s,transform .15s}
- .studio-login .access-form button:enabled:active {transform:scale(.97)}
- .studio-login .go:enabled:hover svg {transform:translateX(3px)}
-}
-
-.st.entry .access-form button.google-start{display:block;width:100%;margin:12px 0 16px;padding:10px;min-height:44px;background:#fff;color:#18202a;border-radius:12px;font-weight:600}
+.st.entry .access-form button.google-start{display:block;width:100%;margin:22px 0 12px;padding:13px;min-height:50px;background:#fff;color:#18202a;border-radius:12px;font-weight:600}
 .st.entry .access-form button.google-start:hover{background:#e5edff}
 .studio-terms{font-size:13px;line-height:1.55;color:#bcc7da;margin-top:6px}
 .studio-terms summary{cursor:pointer;text-align:center;padding:9px}
@@ -21,3 +12,12 @@
 .st.entry .studio-terms p{margin:10px 0;text-align:left;color:inherit;font-size:inherit}
 .st.entry.studio-login{overflow-y:auto;align-items:safe center}
 .welcome h1{overflow-wrap:anywhere}
+
+.st.entry .access-form [role=status]:empty{display:none}
+.st.entry .access-form button.google-start:focus-visible{outline-offset:4px}
+.st.entry.studio-login .scene-picker{display:none}
+.st.entry.studio-login .entry-box{min-height:0}
+.st.entry.studio-login .access-form{align-self:center}
+.desk .os-report .os-settings{border-block:1px solid #819bac40;margin:16px 0;padding:10px 0}
+.desk .os-report summary:after,.studio-login .studio-terms summary:after{content:"⌄";margin-left:auto}
+.desk .os-report details[open]>summary:after,.studio-login .studio-terms[open] summary:after{content:"⌃"}

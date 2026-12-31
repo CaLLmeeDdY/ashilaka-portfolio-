@@ -2,7 +2,7 @@ import {startGoogle,finishGoogle} from './google'
 import "./entry-feedback.css";
 import LiveAddress from "./LiveAddress";
 import { siteName } from "./siteAddress.js";
-import { FiExternalLink, FiEye, FiEyeOff, FiArrowRight, FiMail, FiLock, FiUser, FiLayers } from "react-icons/fi";
+import { FiExternalLink, FiArrowRight, FiUser, FiLayers } from "react-icons/fi";
 import PanelMenu, { PanelRail } from "./PanelMenu";
 import { Inspector } from "./Visual";
 import {LoginArt} from "./Identity";
@@ -17,7 +17,7 @@ import { Library, Media, PhotoTools } from "./Media";
 import { publicCopy } from "./publication";
 import { Canvas, Layout, Additions, Business } from "./Builder";
 import { makeBlock, validateSite } from "./Blocks";
-import Recovery from "./Recovery";
+
 import React, { useState, useEffect, useRef } from "react";
 import { api, client, pathFor, photo, safe } from "./store";
 import { original } from "./data";
@@ -147,7 +147,7 @@ function Picture({ value, onChange }) {
   );
 }
 // Keep only the short-lived access token in this tab. Roles always come from the server.
-const sessionKey = "netash.studio.session.v1";
+const sessionKey = "netash.studio.google.v2";
 function remember(token) {
   try {
     if (token) sessionStorage.setItem(sessionKey, token);
@@ -159,15 +159,18 @@ function previousSession() {
   catch { return null; }
 }
 
-export default function Admin({ initial, ticket, magic }) {
-  const [googleReady,setGoogleReady] = useState(false);
+export default function Admin({ ticket: reviewTicket }) {
+  const [ticket,setTicket] = useState(reviewTicket);
+  const [googleReady,setGoogleReady] = useState(null);
+  const [googleCode] = useState(()=>new URLSearchParams(location.search).get('code'));
+  const [resume] = useState(() => googleCode ? null : previousSession());
+  const [restoring, restoringNow] = useState(Boolean(resume || googleCode));
   useEffect(()=>{
-    if(!initial && !ticket && !magic && !previousSession())
-      api('/auth/v1/settings').then(x=>setGoogleReady(x?.external?.google===true)).catch(()=>{});
+    let active = true;
+    api('/auth/v1/settings').then(x=>{if(active)setGoogleReady(x?.external?.google===true)})
+      .catch(()=>{if(active)setGoogleReady(false)});
+    return ()=>{active=false};
   },[]);
-  const [googleCode] = useState(()=> initial || magic || ticket ? null : new URLSearchParams(location.search).get('code'));
-  const [resume] = useState(() => initial || magic ? null : previousSession());
-  const [restoring, restoringNow] = useState(Boolean(resume || magic || googleCode));
   const [home, board] = useState(true),
     [reviews, shared] = useState([]),
     [email, account] = useState(""),
@@ -188,7 +191,6 @@ export default function Admin({ initial, ticket, magic }) {
   const [auto, autosave] = useState(true);
   const [publicSlug, setPublicSlug] = useState("");
   const [page, setPage] = useState("");
-  const [recovery, recover] = useState(initial);
 
   const [token, login] = useState(""),
     [msg, say] = useState(""),
@@ -202,8 +204,6 @@ export default function Admin({ initial, ticket, magic }) {
   const [dirty, mark] = useState(false),
     [creating, create] = useState(false),
     [version, rev] = useState(null);
-  const [caps, setCaps] = useState(false);
-  const [reveal, showPassword] = useState(false);
   const confirmed = !!(founder && checked && checked.draft === d && checked.slug === slug && checked.rev === version && !dirty);
   const [selectedNode, setNode] = useState(null);
   const visual = d?.design === "Visual" && d.visual;
@@ -369,21 +369,6 @@ export default function Admin({ initial, ticket, magic }) {
     create(false);
     say(draft.length ? "Draft loaded" : "Ready to edit");
   }
-  async function sign(e) {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    showPassword(false);
-    await task(async () => {
-      const credentials = Object.fromEntries(form);
-      credentials.email = credentials.email.trim().toLowerCase();
-      const { access_token: t, user } = await api(
-        "/auth/v1/token?grant_type=password",
-        null,
-        credentials,
-      );
-      await enter(t, user);
-    });
-  }
   async function enter(t, user) {
     const [membership] = await api("access?select=account,is_super", t);
     const isOwner = !!membership;
@@ -425,23 +410,26 @@ export default function Admin({ initial, ticket, magic }) {
     }
   }
   useEffect(() => {
-    if (initial || magic) remember(null);
+    try { sessionStorage.removeItem("netash.studio.session.v1"); } catch { /* Optional storage */ }
     if(googleCode){
       remember(null);
       task(async()=>{
         const result=await finishGoogle(googleCode);
+        if(result.reviewTicket)setTicket(result.reviewTicket);
         await enter(result.access_token,result.user);
       }).finally(()=>restoringNow(false));
       return;
     }
-    const saved = magic || resume;
-    if (!saved) return;
+    if (!resume) return;
     task(async () => {
-      const user = await api("/auth/v1/user", saved);
-      if (!user?.id) throw Error("Please sign in again.");
-      await enter(saved, user);
+      try {
+        const user = await api("/auth/v1/user", resume);
+        if (!user?.id || !user.email_confirmed_at || !user.identities?.some(i=>i.provider==="google"))
+          throw Error("Please sign in with Google again.");
+        await enter(resume, user);
+      } catch (err) { remember(null); throw err; }
     }).finally(() => restoringNow(false));
-  }, [magic, resume, initial]);
+  }, [googleCode, resume]);
   useEffect(() => {
     if (
       !token ||
@@ -532,18 +520,6 @@ export default function Admin({ initial, ticket, magic }) {
       board(false);
     });
   }
-  if (recovery)
-    return (
-      <Recovery
-        client={clientPage}
-        initial={recovery}
-        email={recovery.email || ""}
-        back={() => {
-          recover(null);
-          say("");
-        }}
-      />
-    );
   if (restoring)
     return <main className="st gate entry" role="status">Opening Studio…</main>;
   if (!token)
@@ -551,41 +527,14 @@ export default function Admin({ initial, ticket, magic }) {
       <main className={"st gate entry studio-login " + (clientPage ? "client-entry" : "")}>
         <div className="entry-box">
           <LoginArt client={clientPage}/>
-          <form className="access-form" aria-busy={!!busy} onSubmit={sign} aria-labelledby="access-title">
-            <h1 id="access-title">Welcome back<span>.</span></h1>
-            <p>{clientPage ? "Sign in to edit and review your website." : "Sign in to manage Studio projects."}</p>
-            {googleReady && <button type="button" className="google-start" disabled={!!busy} onClick={()=>task(startGoogle)}>Continue with Google</button>}
-            <label htmlFor="studio-email">Email address</label>
-            <div className="access-field">
-              <FiMail aria-hidden="true"/>
-              <input id="studio-email" type="email" required autoComplete="username" name="email"
-                autoCapitalize="none" spellCheck={false} placeholder="you@example.com" />
-              <span className="mail-ok" aria-hidden="true">✓</span>
-            </div>
-            <div className="access-row">
-              <label htmlFor="studio-password">Password</label>
-              <button type="button" disabled={!!busy}
-                onClick={(e) => {showPassword(false); recover({email:e.currentTarget.form.elements.email.value})}}>
-                Forgot password?
-              </button>
-            </div>
-            <div className="access-field">
-              <FiLock aria-hidden="true"/>
-              <input id="studio-password" type={reveal ? "text" : "password"} autoComplete="current-password"
-                required name="password" placeholder="Enter your password"
-                onKeyUp={e=>setCaps(e.getModifierState("CapsLock"))}
-                onBlur={()=>setCaps(false)}/>
-              <button type="button" className="access-eye" aria-controls="studio-password"
-                aria-label={reveal ? "Hide password" : "Show password"}
-                title={reveal ? "Hide password" : "Show password"}
-                onMouseDown={e=>e.preventDefault()} onClick={()=>showPassword(v=>!v)}>
-                {reveal ? <FiEyeOff aria-hidden="true"/> : <FiEye aria-hidden="true"/>}
-              </button>
-            </div>
-            {caps && <small role="status">Caps Lock is on</small>}
-            <button type="submit" disabled={!!busy} className="go">
-              {busy ? "Signing in…" : <>{clientPage ? "Sign in as client" : "Sign in as admin"} <FiArrowRight aria-hidden="true"/></>}
-            </button>
+          <section className="access-form" aria-busy={!!busy} aria-labelledby="access-title">
+            <h1 id="access-title">{clientPage ? "Your website" : "Netash Studio"}</h1>
+            <p>{clientPage ? "Use the Google account I invited to your project." : "Sign in with your Studio administrator account."}</p>
+            {googleReady===null ? <p role="status">Checking sign-in…</p> : googleReady ?
+              <button type="button" className="google-start" disabled={!!busy}
+                onClick={()=>task(()=>startGoogle(ticket))}>Continue with Google</button> :
+              <div role="alert"><p>Google sign-in is unavailable right now.</p>
+                <button className="google-start" onClick={()=>location.reload()}>Try again</button></div>}
             <p role="status">{msg}</p>
             <a className="portal-switch" href={clientPage ? "/admin" : "/client"}>
               {clientPage ? "Admin sign-in" : "Client sign-in"} <FiArrowRight aria-hidden="true"/>
@@ -596,8 +545,7 @@ export default function Admin({ initial, ticket, magic }) {
               <p>Upload content you have permission to use. Review the latest draft before submitting it for publication. Published content can be viewed publicly.</p>
               <p>Check prices and renewal dates before ordering hosting or a domain. Contact your NETASH administrator about access, billing or suspected misuse.</p>
             </details>
-            {clientPage && <aside>First visit? Open your invitation email to set a password.</aside>}
-          </form>
+          </section>
         </div>
       </main>
     );

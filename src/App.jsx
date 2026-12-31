@@ -1,3 +1,4 @@
+import AndroidDownload from "./AndroidDownload";
 import "./field-release.css";
 import HubPreview from "./HubPreview";
 import { Blocks, PageLinks } from "./Blocks";
@@ -314,26 +315,19 @@ export default function App({ data = original }) {
         <StudioShowcase chat={d.chat} />
         {official && <p className="os-links"><a href="/netash-studio.html">NETASH Studio · Website editing and client access →</a></p>}
         <div id="netash-os" className="project">
-          <div className="project-intro">
-            <p className="eyebrow">Android / Field diagnostics</p>
-            <h2>
-              NETASH<span>_</span>OS
-            </h2>
-            <p>{official ? "“The Wi-Fi is fine here, but it keeps dropping in the back room.” That’s where I start a speed test." : d.work}</p>
-            <p className="hub-copy">{official ? "I built NETASH_OS to check the signal, test both download and upload, and save the numbers for the next visit. Sign in with Google or email to get started." : d.hub}</p>
-            {official && (
-              <p className="version" aria-live="polite" style={{fontSize:14,lineHeight:1.6,overflowWrap:"anywhere"}}>
-                {fieldBuild.version}{fieldBuild.abi === "universal" ? " · Universal APK" : ""}
-              </p>
-            )}
-            <div className="field-entry" id="android-release">
-              <a className="field-get" href={safe(fieldBuild.url)}>{fieldBuild.button} <span aria-hidden="true">↓</span></a>
-              {official && <a href="#field-notes">Read the field guides ↓</a>}
-
-              {official && <a href="#speed-preview">See inside the app →</a>}
-              <a href="#technician-hub" onClick={() => { const hub = ref.current?.querySelector("#technician-hub"); if (hub) hub.open = true; }}>Explore Technician’s Hub</a>
+          {official ? <AndroidDownload build={fieldBuild} files={downloads} email={contact.email} beta={betaRequest}
+            github={safe(contact.github + "/NETASH-UTILITY")} /> : (
+            <div className="project-intro">
+              <p className="eyebrow">Android / Field diagnostics</p>
+              <h2>NETASH<span>_</span>OS</h2>
+              <p>{d.work}</p>
+              <p className="hub-copy">{d.hub}</p>
+              <div className="field-entry" id="android-release">
+                <a className="field-get" href={safe(fieldBuild.url)}>{fieldBuild.button} <span aria-hidden="true">↓</span></a>
+                <a href="#technician-hub" onClick={() => { const hub = ref.current?.querySelector("#technician-hub"); if (hub) hub.open = true; }}>Explore Technician’s Hub</a>
+              </div>
             </div>
-          </div>
+          )}
           {official ? <FieldAlbum/> : <>
           <div className="screens">
             <div className="gallery-bar">
@@ -406,48 +400,13 @@ export default function App({ data = original }) {
             ))}
           </div>
           </>}
-          <div className="download">
-            {!official && <p className="version" aria-live="polite">{fieldBuild.version}</p>}
-            {official && (
-              <details>
-                <summary>Will it work on my phone?</summary>
-                <p>NETASH_OS requires Android 7.0 or later. The universal APK covers ARM64, 32-bit ARM and x86-64. Device settings and available storage can still affect installation.</p>
-                {downloads.length > 1 && <p>When your browser reports a matching device, this page suggests a smaller APK. If the match is unclear, it offers Universal. You can also choose a file below.</p>}
-                <p>Wi-Fi readings depend on your phone, router and permissions. A phone that supports 5 GHz will still use 2.4 GHz on a 2.4 GHz-only router.</p>
-              </details>
-            )}
-            {official && (
-              <details>
-                <summary>Seeing “App not installed”?</summary>
-                <p>Keep your installed copy and back up your field records. If you already have a newer version, keep it. Check free space and make sure the download finished.</p>
-                <p>If the problem continues, send me the phone model, Android version and exact error. Leave out passwords and client details.</p>
-                <div className="os-links">
-                  <a href={"mailto:" + contact.email + "?subject=" + encodeURIComponent("NETASH_OS installation help · " + fieldBuild.version) + "&body=" + encodeURIComponent("Phone model: \nAndroid version: \nInstalled app version (if any): \nError message: ")}>Get installation help ↗</a>
-                </div>
-              </details>
-            )}
-            {official && downloads.length > 1 && (
-              <details>
-                <summary>Other Android downloads</summary>
-                <p>Unsure which file to use? Choose Universal.</p>
-                {downloads.map(file => (
-                  <div key={file.abi} style={{marginBlock:14}}>
-                    <a style={{textDecoration:"underline"}} href={file.url}>
-                      {file.label} · {(file.bytes / 1e6).toFixed(1)} MB ↓
-                    </a>
-                    <code>SHA-256 {file.sha256}</code>
-                  </div>
-                ))}
-              </details>
-            )}
+          {!official && <div className="download">
+            <p className="version" aria-live="polite">{fieldBuild.version}</p>
             <div className="os-links">
               <a href={betaRequest}>Request iPhone beta ↗</a>
-              <a href="/field-guide.html">Field guide ↗</a>{official && <a href="/speed-test.html">Speed test guide ↗</a>}
+              <a href="/field-guide.html">Field guide ↗</a>
               <a href="/netash-notices.html">Privacy &amp; terms</a>
             </div>
-            {official && <details><summary>Speed test data and permissions</summary>
-              <p>Tests can use hundreds of MB. Speedchecker requires background location and may run background tests. It shares measurements, IP, location and device information with its clients. On builds offering Nearby, M-Lab publishes your public IP and measurements for research. Review the provider prompt before agreeing. Other tools work without a speed test.</p>
-            </details>}
             <details>
               <summary>Installation &amp; updates</summary>
               <p>Back up your records first. Compare the downloaded file’s SHA-256 checksum with the value below. If they differ, discard the file.</p>
@@ -461,11 +420,11 @@ export default function App({ data = original }) {
                 <a href={safe(contact.github + "/NETASH-UTILITY")}>Web utility ↗</a>
               </div>
             </details>
-          </div>
+          </div>}
         </div>
         {official && <FieldNotes />}
         <details id="technician-hub" className="os-tour">
-          <summary>Technician’s Hub · Try a sample site</summary>
+          <summary>Try the Technician’s Hub demo</summary>
           <HubPreview release={official ? fieldBuild : null} />
         </details>
       </section>
@@ -922,4 +881,3 @@ function enhance(root, light) {
     events.abort();
   };
 }
-

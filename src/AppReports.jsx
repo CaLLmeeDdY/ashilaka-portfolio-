@@ -1,10 +1,9 @@
-import SamsungPilot from "./SamsungPilot.jsx"
 import {useEffect,useState} from "react"
 import "./app-reports.css"
 import AppLayout from "./AppLayout.jsx"
 
 export default function AppReports({token,close}){
- const [showLegacy,toggleLegacy]=useState(false)
+ const [configure,show]=useState(false)
  const [tick,reload]=useState(0),[data,set]=useState(null)
  const [search,query]=useState(""),[filter,choose]=useState("All")
  useEffect(()=>{
@@ -30,8 +29,10 @@ export default function AppReports({token,close}){
  return <div className="board"><section className="os-report">
  <header><div><small>SUPER ADMIN　 /　 ANDROID</small><h1>NETASH_OS</h1></div>
  <div><button onClick={()=>reload(tick+1)} disabled={!data}>Refresh</button> <button onClick={close}>Back to projects</button></div></header>
- <AppLayout token={token}/>
- <details onToggle={e=>toggleLegacy(e.currentTarget.open)}><summary>Older test build 4136</summary>{showLegacy&&<SamsungPilot token={token}/>}</details>
+ <details className="os-settings" onToggle={e=>e.currentTarget.open && show(true)}>
+  <summary>App settings · Test build 4138</summary>
+  {configure&&<AppLayout token={token}/>}
+ </details>
  {!data?<p role="status">Checking releases and reports…</p>:<>
  <p>{latest?"Latest release · v"+latest.version+" · Build "+b:"Release feed unavailable"}　 /　Checked {data.at}</p>
  <div className="os-counts">{[
@@ -42,7 +43,7 @@ export default function AppReports({token,close}){
  ["Alert posted",count(posted),"Android confirmed an active alert"],
  ["Tapped",count(tapped),"Opened from the alert"]
  ].map(([label,n,info])=><article key={label}><span>{label}</span><strong>{n}</strong><p>{info}</p></article>)}</div>
- <p>Downloads can include repeat downloads and verification checks. Reporting starts with v4.1.2 after sign-in and consent. It cannot reconstruct earlier installs or notifications. A posted alert does not prove someone read it.</p>
+ <p>Downloads include repeat requests. Version and alert counts cover only people who share reports.</p>
  <details><summary>Downloads by release</summary>{data.releases.map(x=><p key={x.build}>v{x.version} · {x.date} · {x.downloads??"Unavailable"} downloads</p>)}</details>
  <h2>Technician accounts</h2>
  {!data.rows?<p role="alert">Private reports unavailable. Refresh or sign in again.</p>:<>
