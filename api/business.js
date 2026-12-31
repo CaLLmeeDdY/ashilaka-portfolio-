@@ -1,3 +1,4 @@
+import {guard,reserve,rpc} from '../server/guard.js'
 import {api} from '../src/store.js'
 import {balance,recordPayment,today} from '../src/ledger.js'
 import {randomUUID} from 'node:crypto'
@@ -6,6 +7,7 @@ export default async function handler(req,res){
  const fail=(message,code=400)=>res.status(code).json({message})
  const token=req.headers.authorization?.match(/^Bearer (.+)$/)?.[1]
  if(req.method!=='POST'||!token)return fail('Owner login required.',401)
+  if (!(await guard(req,res,'payments'))) return;
  const {action,id,rev}=req.body||{}
  try{
   if(!(await api('access?select=account',token)).length)return fail('Owner only.',403)
@@ -27,6 +29,7 @@ export default async function handler(req,res){
   if(start&&b.link)return fail('Already issued.')
   if(!reference?.startsWith('NET-'+id+'-')||!/^NET-[a-f0-9-]{73}$/.test(reference))return fail('Check payment reference.')
   if(!start&&(b.link.test!==test||b.link.amount!==amount))return fail('Payment environment or amount changed. Reconcile manually.')
+  if(start && !(await reserve(reference,amount,test)))return fail('Check payment status.',409)
   const response=await fetch('https://api.paystack.co/transaction/'+(start?'initialize':'verify/'+reference),{
    method:start?'POST':'GET',redirect:'error',signal:AbortSignal.timeout(10000),
    headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
@@ -39,9 +42,12 @@ export default async function handler(req,res){
    return res.status(200).json({row:await write({...b,link:{reference,amount,test,url:d.authorization_url}})})
   }
   if(d.amount!==amount||d.currency!=='KES'||d.domain!==(test?'test':'live')||d.customer?.email?.toLowerCase()!==b.email.toLowerCase())return fail('Payment mismatch. No receipt recorded.')
+  if(test && d.status==='success' && await rpc('receipt',{receipt_ref:reference,amount})!==true)return fail('Review receipt status.',409)
   if(d.status!=='success'||test)return res.status(200).json({message:test?'Sandbox · '+d.status+' · no revenue recorded':'Payment not confirmed · '+d.status})
   const next=recordPayment(b,{ref:reference,amount,date:today(),method:'Paystack'})
   delete next.link
   return res.status(200).json({row:await write(next)})
  }catch{return fail('Unable to confirm. Refresh and check the provider before retrying.',502)}
 }
+
+

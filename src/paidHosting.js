@@ -1,9 +1,10 @@
+import {bounded} from './bounded.js';
 import { createHmac, createHash, randomUUID } from "node:crypto";
 import { api } from "./store.js";
 import { connect } from "./hostingServer.js";
 import { validHost } from "./hostnames.js";
 export async function call(url, key, body) {
-  const r = await fetch(url, {
+  const r = await bounded(url, {
     method: body ? "POST" : "GET",
     redirect: "error",
     headers: {
@@ -117,3 +118,4 @@ export async function activate(invoice) {
     await step("unlock");
   }
 }
+

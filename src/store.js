@@ -1,5 +1,12 @@
-export const host = "https://qdkeqkzwsegqyoogeenp.supabase.co";
-export const apikey = "sb_publishable_iyqew8nnSUIOez0sEY78pw_BnEpN671";
+import {bounded} from './bounded.js';
+const config = import.meta.env ?? process.env;
+const target = config.VITE_NETASH_STAGE_URL || "";
+if (target && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(target) ||
+  ['qdkeqkzwsegqyoogeenp','gjfitxqclpsvjqplukbh'].includes(target.slice(8,28))))
+  throw Error('Use a separate staging project.');
+export const host = target || "https://staging.invalid";
+export const apikey = config.VITE_NETASH_STAGE_PUBLIC || "";
+if (apikey && !apikey.startsWith('sb_publishable_')) throw Error('Publishable keys only.');
 export const safe = (s) => (/^https:\/\/[^/\s]/i.test(s || "") ? s : "");
 export const photo = (s) =>
   safe(s) ||
@@ -7,8 +14,9 @@ export const photo = (s) =>
     ? s
     : "");
 export async function api(path, token, body, method = body ? "POST" : "GET") {
-  const r = await fetch(
-    host + (path.startsWith("/") ? path : "/rest/v1/studio_" + path),
+  const r = await bounded(
+    typeof window !== "undefined" && path==="/auth/v1/token?grant_type=password"
+      ? "/api/session" : host + (path.startsWith("/") ? path : "/rest/v1/studio_" + path),
     {
       method,
       signal: AbortSignal.timeout(16000),
@@ -113,3 +121,4 @@ export function client(kind) {
     description: "",
   };
 }
+
