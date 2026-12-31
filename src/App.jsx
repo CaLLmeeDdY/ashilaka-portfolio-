@@ -1,3 +1,4 @@
+import Quote from "./Quote";
 import "./field-release.css";
 import HubPreview from "./HubPreview";
 import { Blocks, PageLinks } from "./Blocks";
@@ -260,8 +261,8 @@ export default function App({ data = original }) {
           </div>
           {visible("projects") && (
             <div className="netash-products">
-              <a href="#studio"><small>Website builder</small>NETASH Studio <Arrow up /></a>
-              <a href="#netash-os"><small>Android toolkit</small>NETASH_OS <Arrow up /></a>
+              <a href="#studio"><small>Build a website</small>NETASH Studio <Arrow up /></a>
+              <a href="#android-release"><small>Get the app</small>NETASH_OS <Arrow up /></a>
             </div>
           )}
         </div>
@@ -312,7 +313,7 @@ export default function App({ data = original }) {
           <a href="#technician-hub" onClick={() => { const hub = ref.current?.querySelector("#technician-hub"); if (hub) hub.open = true; }}>Technician Hub ↓</a>
         </div>
         <StudioShowcase chat={d.chat} />
-        {official && <p className="os-links"><a href="/netash-studio.html">NETASH Studio · Website editing and client access →</a></p>}
+        {official && <p className="os-links"><a href="/netash-studio.html">Explore Studio and sign in →</a></p>}
         <div id="netash-os" className="project">
           <div className="project-intro">
             <p className="eyebrow">Android / Field diagnostics</p>
@@ -573,7 +574,7 @@ export default function App({ data = original }) {
           <span>.</span>
         </h2>
         <p>{d.invite}</p>
-        {quote && (
+        {quote && official ? <Quote chat={d.chat} email={contact.email} /> : quote && (
           <div className="quote-links">
             <h3>What do you need a quote for?</h3>
             <div>
@@ -604,8 +605,8 @@ export default function App({ data = original }) {
           </div>
         )}
         <div className="actions">
-          <a className="primary" href={safe(d.chat)}>
-            WhatsApp <Arrow up />
+          <a className={quote && official ? "plain" : "primary"} href={safe(d.chat)}>
+            {quote && official ? "General enquiries on WhatsApp" : "WhatsApp"} <Arrow up />
           </a>
           <a className="plain" href={"mailto:" + contact.email}>
             {contact.email} <Arrow up />
