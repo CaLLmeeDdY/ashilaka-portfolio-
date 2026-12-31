@@ -33,7 +33,7 @@ export default function PilotLayout({token}){
    return ()=>{stopped=true}
  },[token])
  return <section className="ns-pilot" aria-label="Pilot settings">
-  <div className="ns-bar"><p>Changes apply to the 4142 pilot. Notices are public.</p>
+  <div className="ns-bar"><p>Saved changes apply to everyone using build 4142. Notices are public.</p>
    <button type="button" disabled={busy} onClick={()=>act('read')}>Reload settings</button></div>
   {error&&<p role="alert">{error}</p>}
   {!base&&!error&&<p>Loading settings…</p>}

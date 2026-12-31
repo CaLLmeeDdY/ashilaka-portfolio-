@@ -32,7 +32,7 @@ export default function AppReports({token,close}){
  <header><div><small>SUPER ADMIN　 /　 ANDROID</small><h1>NETASH_OS</h1></div>
  <div><button onClick={()=>reload(tick+1)} disabled={!data}>Refresh</button> <button onClick={close}>Back to projects</button></div></header>
  <details className="os-settings" onToggle={e=>e.currentTarget.open && openPilot(true)}>
-  <summary>App settings · Private pilot 4142</summary>
+  <summary>App settings · Build 4142</summary>
   {pilot&&<PilotLayout token={token}/>}
  </details>
  <details className="os-settings" onToggle={e=>e.currentTarget.open && show(true)}>
