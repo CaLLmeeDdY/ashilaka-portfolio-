@@ -1,6 +1,26 @@
 import { choices } from "./androidChoice.js";
 const approved = [
   {
+  "version": "4.1.32",
+  "build": 4142,
+  "bytes": 35357844,
+  "sha256": "1f1cf0f4818f2f230f1f4a2daa35b088c386185f806f7a4dfae806860d03615f",
+  "variants": {
+    "arm64-v8a": {
+      "bytes": 29204661,
+      "sha256": "9eb62d6e49baebe781ca93d43722175e273fb7aad838a4c9a5dc5f6c1ce2e716"
+    },
+    "armeabi-v7a": {
+      "bytes": 26761763,
+      "sha256": "58474fb23c35039b8729b1f5da141951f236b5cb0527696c57436603b6c199fd"
+    },
+    "x86_64": {
+      "bytes": 30719094,
+      "sha256": "f8eefa055390741c6660809638e3c261e94ad1cbe72679197b2bfbff706dbaa2"
+    }
+  }
+},
+  {
   "version": "4.1.21",
   "build": 4131,
   "bytes": 35083998,
