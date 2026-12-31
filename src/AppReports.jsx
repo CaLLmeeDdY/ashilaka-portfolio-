@@ -1,8 +1,10 @@
 import {useEffect,useState} from "react"
 import "./app-reports.css"
+import PilotLayout from "./PilotLayout.jsx"
 import AppLayout from "./AppLayout.jsx"
 
 export default function AppReports({token,close}){
+ const [pilot,openPilot]=useState(false)
  const [configure,show]=useState(false)
  const [tick,reload]=useState(0),[data,set]=useState(null)
  const [search,query]=useState(""),[filter,choose]=useState("All")
@@ -29,6 +31,10 @@ export default function AppReports({token,close}){
  return <div className="board"><section className="os-report">
  <header><div><small>SUPER ADMIN　 /　 ANDROID</small><h1>NETASH_OS</h1></div>
  <div><button onClick={()=>reload(tick+1)} disabled={!data}>Refresh</button> <button onClick={close}>Back to projects</button></div></header>
+ <details className="os-settings" onToggle={e=>e.currentTarget.open && openPilot(true)}>
+  <summary>App settings · Private pilot 4142</summary>
+  {pilot&&<PilotLayout token={token}/>}
+ </details>
  <details className="os-settings" onToggle={e=>e.currentTarget.open && show(true)}>
   <summary>App settings · Test build 4138</summary>
   {configure&&<AppLayout token={token}/>}
