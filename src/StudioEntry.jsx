@@ -1,10 +1,9 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {FiArrowLeft,FiArrowRight,FiMail,FiSmartphone,FiMoon,FiSun,FiShield,FiX,FiPause,FiPlay,FiCode,FiUser,FiChevronLeft,FiChevronRight} from 'react-icons/fi'
+import {FiArrowLeft,FiArrowRight,FiRepeat,FiMail,FiSmartphone,FiMoon,FiSun,FiShield,FiX,FiPause,FiPlay,FiCode,FiUser,FiChevronLeft,FiChevronRight} from 'react-icons/fi'
 import {SiApple} from 'react-icons/si'
 import {FcGoogle} from 'react-icons/fc'
 import NetashMark from './NetashMark'
 import MatrixRain from './MatrixRain'
-import './netash-theme.css'
 import Silk from './Silk'
 import './studio-entry.css'
 
@@ -17,6 +16,7 @@ const notes=[
 export default function StudioEntry({client,providers,busy,message,oauth,send,verify,demo=false,change}){
  const [dark,theme]=useState(()=>{try{return localStorage.getItem('ns-entry')!=='light'}catch{return true}})
  const [step,show]=useState(''),[slide,turn]=useState(0),[target,type]=useState(''),[code,write]=useState(''),[sent,mark]=useState(false),[wait,tick]=useState(0),[error,warn]=useState(''),[pending,setPending]=useState(false)
+ const [swapped,swap]=useState(false)
  const [paused,pause]=useState(false)
  const terms=useRef(),input=useRef(),art=useRef()
  busy=busy||pending
@@ -49,7 +49,7 @@ export default function StudioEntry({client,providers,busy,message,oauth,send,ve
    }catch(err){warn(err.message)}finally{setPending(false)}
  }
  function move(e){
-   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+   if(paused||matchMedia('(prefers-reduced-motion: reduce)').matches)return
    const b=art.current.getBoundingClientRect()
    art.current.style.setProperty('--dx',((e.clientX-b.left)/b.width-.5)*38+'px')
    art.current.style.setProperty('--dy',((e.clientY-b.top)/b.height-.5)*38+'px')
@@ -66,17 +66,11 @@ export default function StudioEntry({client,providers,busy,message,oauth,send,ve
      <Icon aria-hidden="true"/><span>{id==='google'||id==='apple'?'Continue with ':''}{name}</span>
      {providers&&!available&&<small>Unavailable</small>}</button>
  }
- return <main className={'se-root'+(dark?' night':'')}>
-  <aside style={{'--play':paused?'paused':'running'}} ref={art} onPointerMove={move} onPointerLeave={()=>{art.current.style.removeProperty('--dx');art.current.style.removeProperty('--dy')}}>
-   <MatrixRain/>
-   <div className="se-brand"><NetashMark/>NETASH <span>Studio</span></div>
-   <div className="se-art"> <Silk shape={slide}/></div>
-   <div className="se-caption" aria-live="polite"><h2>{notes[slide][0]}</h2><p>{notes[slide][1]}</p></div>
-   <div className="se-slides"><span>0{slide+1}</span><i style={{'--progress':(slide+1)*100/3+'%'}}/>03
-   <button aria-label={paused?'Play animation':'Pause animation'} onClick={()=>pause(!paused)}>{paused?<FiPlay/>:<FiPause/>}</button><button aria-label="Previous slide" onClick={()=>turn((slide+2)%3)}><FiChevronLeft/></button><button aria-label="Next slide" onClick={()=>turn((slide+1)%3)}><FiChevronRight/></button></div>
-  </aside>
+ return <main className={'se-root'+(dark?' night':'')} data-art={swapped?'left':'right'}>
   <section className="se-side" aria-labelledby="se-title">
-   <header>{demo&&<small>DESIGN PREVIEW</small>}<button aria-label={dark?'Light theme':'Dark theme'} onClick={()=>{theme(!dark);try{localStorage.setItem('ns-entry',dark?'light':'dark')}catch{}}}>{dark?<FiSun/>:<FiMoon/>}</button></header>
+   <header><div className="se-brand"><NetashMark/>NETASH <span>Studio</span></div>
+    <button className="se-swap" type="button" title="Swap sides" aria-label="Swap sides" aria-pressed={swapped} onClick={()=>swap(v=>!v)}><FiRepeat/></button>
+    <button aria-label={dark?'Light theme':'Dark theme'} onClick={()=>{theme(!dark);try{localStorage.setItem('ns-entry',dark?'light':'dark')}catch{}}}>{dark?<FiSun/>:<FiMoon/>}</button></header>
    <div className="se-box" aria-busy={busy}>
     {step?<button className="se-back" disabled={busy} onClick={reset}><FiArrowLeft/> Sign-in options</button>:<nav aria-label="Studio workspace" data-role={client?"client":"admin"}>{role(false)}{role(true)}</nav>}
     <h1 id="se-title">{sent?(phone?'Enter your code':'Check your inbox'):step?(phone?'Phone sign-in':'Email sign-in'):'Sign in to Studio'}</h1>
@@ -96,6 +90,14 @@ export default function StudioEntry({client,providers,busy,message,oauth,send,ve
    </div>
    <footer><span><FiShield/> Passwordless sign-in</span><button onClick={()=>terms.current.showModal()}>Terms of use</button></footer>
   </section>
+  <aside style={{'--play':paused?'paused':'running'}} ref={art} onPointerMove={move} onPointerLeave={()=>{art.current.style.removeProperty('--dx');art.current.style.removeProperty('--dy')}}>
+   <MatrixRain/>
+   {demo&&<small className="se-preview">DESIGN PREVIEW</small>}
+   <div className="se-art"> <Silk shape={slide}/></div>
+   <div className="se-caption" aria-live="polite"><h2>{notes[slide][0]}</h2><p>{notes[slide][1]}</p></div>
+   <div className="se-slides"><span>0{slide+1}</span><i style={{'--progress':(slide+1)*100/3+'%'}}/>03
+   <button aria-label={paused?'Play animation':'Pause animation'} onClick={()=>pause(!paused)}>{paused?<FiPlay/>:<FiPause/>}</button><button aria-label="Previous slide" onClick={()=>turn((slide+2)%3)}><FiChevronLeft/></button><button aria-label="Next slide" onClick={()=>turn((slide+1)%3)}><FiChevronRight/></button></div>
+  </aside>
   <dialog ref={terms} aria-label="Terms of use"><button aria-label="Close terms" onClick={()=>terms.current.close()}><FiX/></button><h2>Terms of use</h2><p>Use your own account and work only on assigned projects. Keep codes and client information private.</p><p>Upload content you have permission to use. Review your draft before submitting it. Published pages are public.</p><p>Check pricing and renewals before ordering hosting or a domain. Contact the Studio administrator for help with access, billing or suspected misuse.</p></dialog>
  </main>
 }

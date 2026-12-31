@@ -22,9 +22,9 @@ function draw(canvas,shape){
      const light=Math.max(0,(-nx*.35-ny*.8+nz*.45))
      const glint=Math.pow(Math.max(0,-nx*.22-ny*.56+nz*.8),19)
      const rim=(1-Math.abs(nz))**2
-     const hue=233+39*sin(a+2*t)+15*cos(2*t)
-     const l=16+light*42+glint*23+rim*29+7*z+6*sin(9*a+3*t)+4*sin(30*a+2*t)
-     return [550+(p[0]+rad*nx)*k,550+(p[1]+rad*ny)*k,z,'hsl('+hue+',93%,'+Math.min(95,Math.max(7,l))+'%)']
+     const hue=184+9*sin(a+2*t)+5*cos(2*t)
+     const l=14+light*39+glint*28+rim*26+6*z+6*sin(9*a+3*t)+4*sin(30*a+2*t)
+     return [550+(p[0]+rad*nx)*k,550+(p[1]+rad*ny)*k,z,'hsl('+hue+',85%,'+Math.min(95,Math.max(7,l))+'%)']
    })
  }
  let prev=ring(0),faces=[]

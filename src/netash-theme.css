@@ -1,5 +1,5 @@
-/* The public portfolio and Studio share these surfaces. Client websites don't inherit them. */
-:where(.portfolio.netash-profile,.se-root,.st.shell.Nebula,.st.shell.Daylight){
+/* Studio dashboard themes. Keep the portfolio on its published palette. */
+:where(.st.shell.Nebula,.st.shell.Daylight){
  --ns-mint:#71f4db;
  --ns-light:radial-gradient(ellipse at 96% 0%,#a0f5e4aa,transparent 46%),radial-gradient(ellipse at 4% 100%,#9bbcff9c,transparent 47%),radial-gradient(ellipse at 98% 96%,#d6b7ff9c,transparent 49%),linear-gradient(128deg,#e9efff,#f9faff 49%,#e8e8ff);
  --ns-dark:radial-gradient(ellipse at 96% 0%,#087a8059,transparent 48%),radial-gradient(ellipse at 4% 100%,#315ccd54,transparent 50%),radial-gradient(ellipse at 98% 96%,#773ad257,transparent 50%),linear-gradient(128deg,#141937,#0b1226 48%,#151430);
@@ -12,18 +12,10 @@
  --ns-card:#101b34;
  --ns-line:#384666;
 }
-:is(.portfolio.netash-profile.light,.se-root:not(.night),.st.shell.Daylight){
+:is(.st.shell.Daylight){
  --ns-surface:var(--ns-light);--ns-ink:#101c34;--ns-muted:#435471;
  --ns-accent:#075e69;--ns-card:#f9fbff;--ns-line:#bbcbe1;
 }
-.portfolio.netash-profile:is(.dark,.light){
- background-image:var(--ns-surface);background-size:100% 100svh;background-repeat:no-repeat;
- --text:var(--ns-ink);--muted:var(--ns-muted);--panel:var(--ns-card);
- --accent:var(--custom,var(--ns-accent));
-}
-.portfolio.netash-profile.dark{--header:#0b1226ea;--soft:#162341;--mist:#182b51}
-.portfolio.netash-profile.light{--header:#f5f8ffeb;--soft:#e7eeff;--mist:#d9f2f7;--accent:var(--ns-accent)}
-.portfolio.netash-profile .logo svg{color:var(--ns-accent)}
 .st.shell:is(.Nebula,.Daylight){
  --floor:#0b1226;--panel:var(--ns-card);--tile:#182541;--fg:var(--ns-ink);
  --muted:var(--ns-muted);--line:var(--ns-line);--te:var(--ns-accent);
