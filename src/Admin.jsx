@@ -1,11 +1,11 @@
-import {startGoogle,finishGoogle} from './google'
+import {startOAuth,finishOAuth,sendCode,verifyCode,eligible,available} from './studioAuth'
 import "./entry-feedback.css";
 import LiveAddress from "./LiveAddress";
 import { siteName } from "./siteAddress.js";
-import { FiExternalLink, FiArrowRight, FiUser, FiLayers } from "react-icons/fi";
+import { FiExternalLink, FiUser, FiLayers } from "react-icons/fi";
 import PanelMenu, { PanelRail } from "./PanelMenu";
 import { Inspector } from "./Visual";
-import {LoginArt} from "./Identity";
+import StudioEntry from "./StudioEntry";
 import Dashboard, { useLook } from "./Dashboard";
 import Clone from "./Clone";
 import Hosting from "./Hosting";
@@ -161,14 +161,14 @@ function previousSession() {
 
 export default function Admin({ ticket: reviewTicket }) {
   const [ticket,setTicket] = useState(reviewTicket);
-  const [googleReady,setGoogleReady] = useState(null);
-  const [googleCode] = useState(()=>new URLSearchParams(location.search).get('code'));
-  const [resume] = useState(() => googleCode ? null : previousSession());
-  const [restoring, restoringNow] = useState(Boolean(resume || googleCode));
+  const [providers,setProviders] = useState(null);
+  const [authCode] = useState(()=>new URLSearchParams(location.search).get('code'));
+  const [resume] = useState(() => authCode ? null : previousSession());
+  const [restoring, restoringNow] = useState(Boolean(resume || authCode));
   useEffect(()=>{
     let active = true;
-    api('/auth/v1/settings').then(x=>{if(active)setGoogleReady(x?.external?.google===true)})
-      .catch(()=>{if(active)setGoogleReady(false)});
+    api('/auth/v1/settings').then(x=>{if(active)setProviders(available(x))})
+      .catch(()=>{if(active)setProviders({})});
     return ()=>{active=false};
   },[]);
   const [home, board] = useState(true),
@@ -411,10 +411,10 @@ export default function Admin({ ticket: reviewTicket }) {
   }
   useEffect(() => {
     try { sessionStorage.removeItem("netash.studio.session.v1"); } catch { /* Optional storage */ }
-    if(googleCode){
+    if(authCode){
       remember(null);
       task(async()=>{
-        const result=await finishGoogle(googleCode);
+        const result=await finishOAuth(authCode);
         if(result.reviewTicket)setTicket(result.reviewTicket);
         await enter(result.access_token,result.user);
       }).finally(()=>restoringNow(false));
@@ -424,12 +424,12 @@ export default function Admin({ ticket: reviewTicket }) {
     task(async () => {
       try {
         const user = await api("/auth/v1/user", resume);
-        if (!user?.id || !user.email_confirmed_at || !user.identities?.some(i=>i.provider==="google"))
-          throw Error("Please sign in with Google again.");
+        if (!eligible(user))
+          throw Error("Please sign in again.");
         await enter(resume, user);
       } catch (err) { remember(null); throw err; }
     }).finally(() => restoringNow(false));
-  }, [googleCode, resume]);
+  }, [authCode, resume]);
   useEffect(() => {
     if (
       !token ||
@@ -520,35 +520,15 @@ export default function Admin({ ticket: reviewTicket }) {
       board(false);
     });
   }
-  if (restoring)
-    return <main className="st gate entry" role="status">Opening Studio…</main>;
-  if (!token)
-    return (
-      <main className={"st gate entry studio-login " + (clientPage ? "client-entry" : "")}>
-        <div className="entry-box">
-          <LoginArt client={clientPage}/>
-          <section className="access-form" aria-busy={!!busy} aria-labelledby="access-title">
-            <h1 id="access-title">{clientPage ? "Your website" : "Netash Studio"}</h1>
-            <p>{clientPage ? "Use the Google account I invited to your project." : "Sign in with your Studio administrator account."}</p>
-            {googleReady===null ? <p role="status">Checking sign-in…</p> : googleReady ?
-              <button type="button" className="google-start" disabled={!!busy}
-                onClick={()=>task(()=>startGoogle(ticket))}>Continue with Google</button> :
-              <div role="alert"><p>Google sign-in is unavailable right now.</p>
-                <button className="google-start" onClick={()=>location.reload()}>Try again</button></div>}
-            <p role="status">{msg}</p>
-            <a className="portal-switch" href={clientPage ? "/admin" : "/client"}>
-              {clientPage ? "Admin sign-in" : "Client sign-in"} <FiArrowRight aria-hidden="true"/>
-            </a>
-            <details className="studio-terms">
-              <summary>Terms and Conditions</summary>
-              <p>Use your own account and work only on projects assigned to you. Keep sign-in codes and private client information confidential.</p>
-              <p>Upload content you have permission to use. Review the latest draft before submitting it for publication. Published content can be viewed publicly.</p>
-              <p>Check prices and renewal dates before ordering hosting or a domain. Contact your NETASH administrator about access, billing or suspected misuse.</p>
-            </details>
-          </section>
-        </div>
-      </main>
-    );
+  if (restoring || !token)
+    return <StudioEntry client={clientPage} providers={providers} busy={busy || restoring}
+      message={restoring ? 'Opening Studio…' : msg}
+      oauth={provider=>task(()=>startOAuth(provider,ticket))}
+      send={(method,address)=>sendCode(method,address,ticket)}
+      verify={async(method,address,code)=>{
+        const result=await verifyCode(method,address,code)
+        await task(()=>enter(result.access_token,result.user))
+      }}/>;
   if (preview)
     return (
       <div
