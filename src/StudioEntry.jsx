@@ -2,6 +2,9 @@ import React,{useEffect,useRef,useState} from 'react'
 import {FiArrowLeft,FiArrowRight,FiMail,FiSmartphone,FiMoon,FiSun,FiShield,FiX,FiPause,FiPlay,FiCode,FiUser,FiChevronLeft,FiChevronRight} from 'react-icons/fi'
 import {SiApple} from 'react-icons/si'
 import {FcGoogle} from 'react-icons/fc'
+import NetashMark from './NetashMark'
+import MatrixRain from './MatrixRain'
+import './netash-theme.css'
 import Silk from './Silk'
 import './studio-entry.css'
 
@@ -12,12 +15,12 @@ const notes=[
  ['Publish with confidence.','The owner approves each update before it goes live.']
 ]
 export default function StudioEntry({client,providers,busy,message,oauth,send,verify,demo=false,change}){
- const [dark,theme]=useState(()=>{try{return localStorage.getItem('ns-entry')==='dark'}catch{return false}})
+ const [dark,theme]=useState(()=>{try{return localStorage.getItem('ns-entry')!=='light'}catch{return true}})
  const [step,show]=useState(''),[slide,turn]=useState(0),[target,type]=useState(''),[code,write]=useState(''),[sent,mark]=useState(false),[wait,tick]=useState(0),[error,warn]=useState(''),[pending,setPending]=useState(false)
  const [paused,pause]=useState(false)
  const terms=useRef(),input=useRef(),art=useRef()
  busy=busy||pending
- const phone=step==='phone',label=methods[step]?.[0]
+ const phone=step==='phone'
  useEffect(()=>{if(wait>0){const id=setTimeout(()=>tick(wait-1),1000);return ()=>clearTimeout(id)}},[wait])
  useEffect(()=>{if(step)input.current?.focus()},[step,sent])
  function reset(){show('');type('');write('');mark(false);warn('')}
@@ -53,7 +56,9 @@ export default function StudioEntry({client,providers,busy,message,oauth,send,ve
  }
  function role(c){
    const Icon=c?FiUser:FiCode
-   return <a href={c?'/client':'/admin'} aria-current={client===c?'page':undefined} onClick={e=>{if(demo){e.preventDefault();reset();change(c)}}}><Icon/>{c?'Client':'Admin'}</a>
+   return <a href={c?'/client':'/admin'} aria-current={client===c?'page':undefined} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+     e.preventDefault()
+     if(!busy && c!==client){reset();change(c)}}}><Icon/>{c?'Client':'Admin'}</a>
  }
  function button(id){
    const [name,Icon]=methods[id],available=providers?.[id]
@@ -62,9 +67,10 @@ export default function StudioEntry({client,providers,busy,message,oauth,send,ve
      {providers&&!available&&<small>Unavailable</small>}</button>
  }
  return <main className={'se-root'+(dark?' night':'')}>
-  <aside ref={art} onPointerMove={move} onPointerLeave={()=>{art.current.style.removeProperty('--dx');art.current.style.removeProperty('--dy')}}>
-   <div className="se-brand"><svg width="36" height="34" viewBox="0 0 36 34" fill="currentColor" aria-hidden="true"><path d="M1 29V5h7l19 24h-8L8 15v14zM11 5h8l9 12V5h7v24h-6z"/></svg>Netash <span>Studio</span></div>
-   <div className="se-art" style={{'--play':paused?'paused':'running'}}> <Silk shape={slide}/></div>
+  <aside style={{'--play':paused?'paused':'running'}} ref={art} onPointerMove={move} onPointerLeave={()=>{art.current.style.removeProperty('--dx');art.current.style.removeProperty('--dy')}}>
+   <MatrixRain/>
+   <div className="se-brand"><NetashMark/>NETASH <span>Studio</span></div>
+   <div className="se-art"> <Silk shape={slide}/></div>
    <div className="se-caption" aria-live="polite"><h2>{notes[slide][0]}</h2><p>{notes[slide][1]}</p></div>
    <div className="se-slides"><span>0{slide+1}</span><i style={{'--progress':(slide+1)*100/3+'%'}}/>03
    <button aria-label={paused?'Play animation':'Pause animation'} onClick={()=>pause(!paused)}>{paused?<FiPlay/>:<FiPause/>}</button><button aria-label="Previous slide" onClick={()=>turn((slide+2)%3)}><FiChevronLeft/></button><button aria-label="Next slide" onClick={()=>turn((slide+1)%3)}><FiChevronRight/></button></div>
@@ -72,9 +78,9 @@ export default function StudioEntry({client,providers,busy,message,oauth,send,ve
   <section className="se-side" aria-labelledby="se-title">
    <header>{demo&&<small>DESIGN PREVIEW</small>}<button aria-label={dark?'Light theme':'Dark theme'} onClick={()=>{theme(!dark);try{localStorage.setItem('ns-entry',dark?'light':'dark')}catch{}}}>{dark?<FiSun/>:<FiMoon/>}</button></header>
    <div className="se-box" aria-busy={busy}>
-    {step?<button className="se-back" disabled={busy} onClick={reset}><FiArrowLeft/> Sign-in options</button>:<nav aria-label="Studio workspace">{role(true)}{role(false)}</nav>}
+    {step?<button className="se-back" disabled={busy} onClick={reset}><FiArrowLeft/> Sign-in options</button>:<nav aria-label="Studio workspace" data-role={client?"client":"admin"}>{role(false)}{role(true)}</nav>}
     <h1 id="se-title">{sent?(phone?'Enter your code':'Check your inbox'):step?(phone?'Phone sign-in':'Email sign-in'):'Sign in to Studio'}</h1>
-    <p>{sent?(demo?'Preview only. No code was sent.':'Check '+target+(phone?' for a text message.':' for a code or a sign-in link. Open links in this browser tab.')):step?(phone?'Use the number linked to your account.':'Use the email linked to your account.'):client?'Use the account invited to your project.':'Use your administrator account to continue.'}</p>
+    <p key={client?"client":"admin"} className="se-role-note" aria-live="polite">{sent?(demo?'Preview only. No code was sent.':'Check '+target+(phone?' for a text message.':' for a code or a sign-in link. Open links in this browser tab.')):step?(phone?'Use the number linked to your account.':'Use the email linked to your account.'):client?'Use the account invited to your project.':'Use your administrator account to continue.'}</p>
     {step?<form onSubmit={submit}>
       <label htmlFor="se-input">{sent?'One-time code':phone?'Phone number':'Email address'}</label>
       <input key={String(sent)} id="se-input" ref={input} required readOnly={busy} type={sent?'text':phone?'tel':'email'} inputMode={sent?'numeric':phone?'tel':'email'} pattern={sent?'[0-9]{6,10}':undefined} maxLength={sent?10:phone?24:254} autoComplete={sent?'one-time-code':phone?'tel':'email'} placeholder={sent?'Enter code':phone?'+254 712 345 678':'you@example.com'} value={sent?code:target} onChange={e=>(sent?write:type)(e.target.value)}/>

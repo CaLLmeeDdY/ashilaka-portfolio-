@@ -1,3 +1,5 @@
+import NetashMark from './NetashMark'
+import './netash-theme.css'
 import AndroidDownload from "./AndroidDownload";
 import "./field-release.css";
 import HubPreview from "./HubPreview";
@@ -168,12 +170,7 @@ export default function App({ data = original }) {
   function Logo() {
     return (
       <a className="logo" href="#home" aria-label="NETASH home">
-        <svg viewBox="0 0 38 36" width="34" height="32" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M0 31 9 5h6l8 15 5-15h8l-9 26h-6l-8-15-5 15Z"
-          />
-        </svg>
+        <NetashMark/>
         NETASH
       </a>
     );

@@ -175,7 +175,20 @@ export default function Admin({ ticket: reviewTicket }) {
     [reviews, shared] = useState([]),
     [email, account] = useState(""),
     [loaded, active] = useState(false);
-  const clientPage = location.pathname.replace(/\/$/, "") === "/client";
+  const [clientPage,setClientPage] = useState(()=>location.pathname.replace(/\/$/, "") === "/client");
+  useEffect(()=>{
+    function sync(){setClientPage(location.pathname.replace(/\/$/, "")==="/client")}
+    window.addEventListener("popstate",sync)
+    return ()=>window.removeEventListener("popstate",sync)
+  },[])
+  function changeEntry(client){
+    const url=new URL(location.href)
+    url.pathname=client?"/client":"/admin"
+    history.pushState(null,"",url)
+    document.title=client?"NETASH Client Portal":"NETASH Studio"
+    setClientPage(client)
+    say("")
+  }
   const [look, lookControl] = useLook(clientPage ? "client" : "owner");
   const [templates, browse] = useState(false);
   const Starter = templates === "clone" ? Clone : Templates;
@@ -521,7 +534,7 @@ export default function Admin({ ticket: reviewTicket }) {
     });
   }
   if (restoring || !token)
-    return <StudioEntry client={clientPage} providers={providers} busy={busy || restoring}
+    return <StudioEntry change={changeEntry} client={clientPage} providers={providers} busy={busy || restoring}
       message={restoring ? 'Opening Studio…' : msg}
       oauth={provider=>task(()=>startOAuth(provider,ticket))}
       send={(method,address)=>sendCode(method,address,ticket)}

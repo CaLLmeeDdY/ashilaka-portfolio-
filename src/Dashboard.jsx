@@ -1,5 +1,7 @@
+import LauncherIcon from './LauncherIcon'
 import AppReports from "./AppReports";
-import {FiSmartphone} from "react-icons/fi";
+import NetashMark from './NetashMark'
+import './netash-theme.css'
 import LiveAddress from "./LiveAddress";
 import {Identity,Sky,Avatar} from "./Identity"
 import BusinessDesk from "./BusinessDesk"
@@ -43,11 +45,13 @@ export function Pattern({ seed = 0 }) {
 }
 export function useLook(scope) {
   const key = "netash-desk-" + scope;
-  const fallback = scope === "client" ? "Plum" : "Ocean";
+  const fallback = "Nebula";
   const read = () => {
     try {
       const v = localStorage.getItem(key);
-      return ["Plum", "Daylight", "Ocean"].includes(v) ? v : fallback;
+      const preferred = localStorage.getItem('ns-entry')
+      if (preferred && (!v || v==='Daylight' || v==='Nebula')) return preferred==='light'?'Daylight':'Nebula'
+      return ["Plum" , "Daylight", "Ocean", "Nebula"].includes(v) ? v : fallback;
     } catch {
       return fallback;
     }
@@ -65,9 +69,11 @@ export function useLook(scope) {
         choose(e.target.value);
         try {
           localStorage.setItem(key, e.target.value);
+          localStorage.setItem('ns-entry', e.target.value==='Daylight'?'light':'dark');
         } catch {}
       }}
     >
+      <option>Nebula</option>
       <option>Ocean</option>
       <option>Plum</option>
       <option>Daylight</option>
@@ -189,7 +195,7 @@ export default function Dashboard({
   }
   useEffect(() => { window.scrollTo({top:0,behavior:"instant"}); }, [panel]);
   const brand = <strong className="desk-brand">
-    <svg aria-hidden="true" viewBox="0 0 32 32" width="28" height="28" fill="currentColor"><path d="M2 28V4h6l16 17V4h6v24h-6L8 11v17zM12 4h8v8z"/></svg>
+    <NetashMark/>
     NETASH <span>STUDIO</span>
   </strong>;
   const menu = <nav aria-label="Workspace navigation" className="desk-nav">
@@ -202,7 +208,7 @@ export default function Dashboard({
     {manager && <>
       <small>Manage</small>
       {founder && <button aria-current={panel==="admins"?"page":undefined} onClick={()=>navigate("admins")}><FiList/>Administrators</button>}
-      {founder && <button aria-current={panel==="app-reports"?"page":undefined} onClick={()=>navigate("app-reports")}><FiSmartphone/>NETASH_OS</button>}
+      {founder && <button aria-current={panel==="app-reports"?"page":undefined} onClick={()=>navigate("app-reports")}><LauncherIcon/>NETASH_OS</button>}
       <button aria-current={panel==="business"?"page":undefined} onClick={()=>navigate("business")}><FiBriefcase/>Business</button>
       <button disabled={busy} onClick={()=>{drawer.current.close(); enter("netash","templates")}}><FiLayers/>Templates</button>
       <button disabled={busy} onClick={()=>{drawer.current.close(); enter("netash","clone")}}><FiCopy/>Clone Mode</button>

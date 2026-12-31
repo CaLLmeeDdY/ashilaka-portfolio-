@@ -71,3 +71,60 @@
 }
 @media(prefers-reduced-motion:reduce){.se-root *{animation:none;transition:none}}
 .ns-silk{animation-play-state:var(--play,running)}@media(max-width:800px){.ns-silk{animation:none;transform:rotate(-9deg)}}
+
+/* Studio entry */
+.se-root,.se-root.night{
+ --ink:var(--ns-ink);--sub:var(--ns-muted);--brand:var(--ns-accent);
+ --bg:#f3f7ff;--well:#b8c9ef66;--border:#9db4d3a6;--panel:#ffffffc9;
+ background:var(--ns-surface)
+}
+.se-root.night{--bg:#0b1226;--well:#080e2499;--border:#a0bff33d;--panel:#24315699}
+.se-root aside{background:radial-gradient(ellipse at 52% 48%,#26389b7d,transparent 58%),linear-gradient(155deg,#071829,#0a1029 55%,#121333)}
+.se-root aside:before{opacity:.46}
+.se-brand{z-index:1;font-weight:800;font-size:20px;letter-spacing:.065em;gap:9px}
+.se-brand svg{color:var(--ns-mint);margin:0}
+.se-brand span{font-size:20px;letter-spacing:-.04em;font-weight:400}
+.se-rain{position:absolute;inset:0;z-index:-1;pointer-events:none;user-select:none;overflow:hidden;mask-image:linear-gradient(transparent 2%,#000 21%,#000 66%,transparent 87%)}
+.se-rain i{position:absolute;top:0;height:100%;width:12px;animation:se-fall 10s linear infinite;animation-play-state:var(--play)}
+.se-rain b{position:absolute;bottom:0;white-space:pre;text-align:center;font:12px/1.22 ui-monospace,monospace;color:#57edd0;mask-image:linear-gradient(transparent,#000 94%)}
+.se-rain i:nth-child(3n) b{color:#76bfff}
+.se-rain i:nth-child(5n) b{color:#ba9aff}
+.se-rain b:after{content:'01';display:block;writing-mode:vertical-rl;text-orientation:upright;color:#d5fff8;text-shadow:0 0 7px #22f5cb}
+@keyframes se-fall{from{transform:translateY(-100%)}to{transform:translateY(70%)}}
+.se-root nav{position:relative;isolation:isolate;box-shadow:inset 0 0 0 1px var(--border);padding:5px;border-radius:15px}
+.se-root nav:before{content:'';position:absolute;top:5px;left:5px;width:calc(50% - 5px);height:calc(100% - 10px);background:var(--ns-deep);border-radius:11px;box-shadow:0 3px 10px #16216a25;transition:transform .44s cubic-bezier(.2,.85,.18,1.09);z-index:-1}
+.se-root nav[data-role=client]:before{transform:translateX(100%)}
+.se-root.night nav:before{background:var(--ns-action)}
+.se-root nav a,.se-root nav a[aria-current]{background:none;box-shadow:none;font-weight:600;transition:color .33s}
+.se-root nav a[aria-current]{color:#fff}
+.se-root.night nav a[aria-current]{color:#09172b}
+.se-root nav a[aria-current] svg{color:inherit}
+.se-root nav a:not([aria-current]):hover{color:var(--brand)}
+.se-role-note{animation:se-note .3s ease-out}
+@keyframes se-note{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.se-root .google,.se-root .google:hover:not(:disabled){color:#182337;background:#fff}
+.se-root .apple,.se-root .apple:hover:not(:disabled){background:#0a0e19;border-color:#61749c88;color:#fff}
+.se-root .se-submit{background:var(--ns-deep);color:white;border:none}
+.se-root.night .se-submit{background:var(--ns-action);color:#09172b}
+.se-root .se-pair svg{color:var(--brand)}
+.se-root .se-method,.se-root input{backdrop-filter:blur(14px)}
+.se-root .se-method small{font-weight:500}
+.se-root .se-rule:before,.se-root .se-rule:after{background:currentColor;opacity:.34}
+.se-root .se-slides button:first-of-type{margin-left:auto}
+@media(max-width:800px){
+ .se-brand{font-size:16px;gap:5px}.se-brand span{font-size:16px}
+ .se-rain{mask-image:linear-gradient(90deg,transparent,#000 60%,#000)}
+ .se-rain i:nth-child(even){display:none}
+ .se-rain b{max-height:95%;font-size:9px;overflow:hidden}
+ .se-slides{display:flex;position:absolute;bottom:8px;left:15px;font-size:0}
+ .se-root .se-slides button:first-of-type{width:34px;height:34px;font-size:15px;margin:0}
+ .se-slides :is(i,span,button:not(:first-of-type)){display:none}
+ .se-brand{margin-bottom:16px}
+}
+@media(prefers-reduced-motion:reduce){
+ .se-root nav:before,.se-root nav a,.se-root *{animation:none!important;transition:none!important}
+ .se-rain i{transform:translateY(-16%)}
+ .se-rain i:nth-child(3n){transform:translateY(-43%)}
+ .se-slides button:first-of-type{display:none}
+ .se-slides button:nth-of-type(2){margin-left:auto}
+}
