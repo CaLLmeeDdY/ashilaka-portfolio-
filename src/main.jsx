@@ -1,3 +1,4 @@
+import {PortfolioSkeleton} from './PortfolioMotion'
 import StudioLoading from './StudioLoading'
 import Signature from "./Signature";
 import { sitePath, tenant, pathFor } from "./siteAddress.js";
@@ -245,8 +246,8 @@ if (custom) {
 function renderLive(slug) {
   const primary = !custom && slug === "netash" && !path.startsWith("/pages/");
   root.render(
-    <div role="status" style={{minHeight:"100dvh",display:"grid",placeItems:"center",color:"#96e5e4",font:"500 14px system-ui"}}>
-      {primary ? "Opening portfolio…" : "Loading…"}
+    primary ? <PortfolioSkeleton/> : <div role="status" style={{minHeight:"100dvh",display:"grid",placeItems:"center",color:"#96e5e4",font:"500 14px system-ui"}}>
+      Loading…
     </div>
   );
   api("live?select=body&slug=eq." + slug)

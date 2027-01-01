@@ -1,0 +1,69 @@
+.portfolio.netash-profile,.pf-boot{
+ --pf-surface:radial-gradient(ellipse at 0 105%,#0b292e,transparent 47%),linear-gradient(120deg,#060b10 22%,#101921 68%,#0b292e);
+ --pf-action:linear-gradient(115deg,#71f4db,#4ee7ed 54%,#30cadb);--pf-ink:#060b10;
+ background-color:var(--bg,#060b10);color-scheme:dark
+}
+.portfolio.netash-profile.light,.pf-boot.light{
+ --pf-surface:radial-gradient(ellipse at 0 100%,#c2edef,transparent 50%),linear-gradient(120deg,#f5f8f8 38%,#e1ecee);
+ --pf-action:linear-gradient(112deg,#006c76,#05576a);--pf-ink:white;color-scheme:light
+}
+.portfolio.netash-profile:before{position:fixed;inset:0;z-index:-2;content:"";background:var(--pf-surface);pointer-events:none}
+.portfolio.netash-profile :is(a.primary,#netash-os .field-entry .field-get,.nx-select button[aria-pressed=true]){
+ background:var(--pf-action);color:var(--pf-ink)
+}
+.netash-profile .top .pf-find{width:44px;height:44px;color:var(--muted);font-size:21px;border-radius:50%}
+.netash-profile .top .pf-find:hover{color:var(--accent);background:var(--soft)}
+.netash-profile .top .utilities{gap:6px}
+.netash-profile header{border-bottom:1px solid color-mix(in srgb,var(--muted) 14%,transparent)}
+@media(min-width:861px){
+ .netash-profile #links{position:relative}
+ .netash-profile #links a[aria-current]:after{display:none}
+ .netash-profile #links:after{position:absolute;content:"";height:2px;border-radius:6px;left:0;bottom:0;width:var(--nav-w,0);transform:translateX(var(--nav-x,0));background:var(--pf-action);transition:transform .36s cubic-bezier(.22,.85,.32,1),width .28s ease}
+}
+@media(max-width:950px){.netash-profile .top{gap:6px}.netash-profile .top .utilities{gap:0}}
+@media(max-width:440px){.netash-profile .top{width:94%}.netash-profile .connect{padding:0 8px}.netash-profile .connect svg{display:none}.netash-profile .top .logo{font-size:16px}}
+.portfolio dialog.pf-search{position:fixed;inset:0;width:min(540px,94vw);height:fit-content;max-height:85dvh;margin:10dvh auto auto;padding:0;background:var(--panel);border:1px solid color-mix(in srgb,var(--accent) 27%,var(--soft));border-radius:20px;color:var(--text);box-shadow:0 25px 80px #0005;overflow:auto}
+.pf-search::backdrop{background:#020b12a6;backdrop-filter:blur(7px)}
+.pf-search>div,.pf-search label{display:flex;align-items:center;gap:12px}
+.pf-search>div{padding:12px 16px 12px 23px;border-bottom:1px solid var(--soft)}
+.pf-search label{flex:1;min-width:0}
+.pf-search svg{color:var(--accent);flex:none}
+.pf-search input{background:transparent;font:inherit;font-size:16px;min-width:0;flex:1;border:none;color:inherit;padding:6px 0}
+.pf-search input::placeholder{color:var(--muted)}
+.portfolio .pf-search button{min-height:44px;min-width:44px;border-radius:10px}
+.pf-search section{padding:10px;max-height:55dvh;overflow:auto;overscroll-behavior:contain}
+.portfolio .pf-search section button{display:flex;width:100%;padding:10px 14px;justify-content:space-between;font-size:16px}
+.portfolio .pf-search button:is(:hover,:focus-visible){background:var(--soft);color:var(--accent)}
+.pf-search p{padding:18px}
+.pf-boot{min-height:100svh;display:grid;grid-template-columns:55% 45%;align-content:start;gap:10vh 0;padding:0 max(5.5%,(100vw - 1180px)/2);background:var(--pf-surface)}
+.pf-boot>div{display:flex;align-items:center;gap:5%;grid-column:1/-1;height:78px}
+.pf-boot>div b{margin-right:auto;width:16%;height:28px}
+.pf-boot>div i{width:11%;height:16px}
+.pf-boot section{display:grid;align-content:center;gap:20px}
+.pf-boot section i{height:18px;width:82%}
+.pf-boot section i:first-child{width:40%}
+.pf-boot section b{height:clamp(60px,8vw,115px);width:88%}
+.pf-boot section em{width:40%;height:48px;border-radius:30px}
+.pf-boot aside{width:85%;aspect-ratio:1;margin:auto;border-radius:50%}
+.pf-pending i{display:block;width:75%;margin:15px;height:26px}
+.pf-boot :is(i,b,em,aside),.pf-pending i,#speed-preview .folio-page[aria-busy=true]:before{
+ background:linear-gradient(108deg,#73949e22 30%,#53cacf38 50%,#73949e22 70%) 100% 0/240% 100%;animation:pf-glint 1.45s linear infinite
+}
+.pf-boot :is(i,b),.pf-pending i{border-radius:9px}
+#speed-preview .folio-page[aria-busy=true]:before{position:absolute;inset:0;content:""}
+#speed-preview .folio-page[aria-busy=true] img{opacity:0;animation:none}
+@media(max-width:700px){.pf-boot{grid-template-columns:1fr;gap:42px}.pf-boot aside{width:65%}}
+@keyframes pf-glint{to{background-position:-70% 0}}
+@keyframes pf-rise{from{opacity:.3;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes pf-screen{from{opacity:.25;transform:scale(.975) translateX(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ .portfolio dialog[open].pf-search,.portfolio #links.open,.portfolio details[open]>:not(summary),.netash-profile .folio-tip{animation:pf-rise .25s ease-out}
+ .netash-profile #speed-preview .folio-page[aria-busy=false] img,.netash-profile #speed-preview dialog[open] img{animation:pf-screen .32s ease-out;transform-origin:center}
+ .portfolio :is(.demo-switch,.demo-kinds,.tour-tabs,.tech-tabs,.nx-select,#speed-preview [role=group]) button[aria-pressed=true]{animation:pf-rise .22s ease-out}
+ .portfolio .theme:hover svg{transform:rotate(20deg)}
+ .portfolio .theme svg{transition:transform .3s}
+ .portfolio .field-get:hover{transform:translateY(-2px)}
+ .portfolio :is(.field-get,.primary,.pf-find,.theme):active{transform:scale(.97)}
+}
+@media(prefers-reduced-motion:reduce){.pf-boot *,.portfolio *:before,.portfolio *:after{animation:none!important;transition:none!important}}
+@media(max-width:360px){.netash-profile .top .logo{font-size:13px;letter-spacing:0}.netash-profile .top .logo svg{width:20px}.netash-profile .top .utilities .connect{padding:0 5px;font-size:12px}}

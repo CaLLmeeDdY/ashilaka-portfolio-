@@ -11,6 +11,7 @@ import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import MatrixBackground from "./MatrixBackground";
 import EquipmentLab from "./EquipmentLab";
 import "./App.css";
+import {PortfolioSearch,currentMode,motion} from './PortfolioMotion'
 import StudioShowcase from "./StudioShowcase";
 
 import { original, links } from "./data";
@@ -23,11 +24,13 @@ const pages = [
 function FieldAlbum(){
   const [index, setIndex] = useState(0);
   const dialog = useRef(null), start = useRef(null);
+  const [loaded,setLoaded]=useState(null)
   const [title,tip,image,alt] = pages[index];
-  const step = n => setIndex(i => (i+n+pages.length)%pages.length);
+  function select(i){if(i!==index){setLoaded(null);setIndex(i)}}
+  const step = n => select((index+n+pages.length)%pages.length);
   const controls = <div role="group" aria-label="Choose an app screen" style={{display:"flex",flexWrap:"wrap",justifyContent:"center",gap:"0 14px"}}>
     {pages.map(([name],i) => <button type="button" key={name} aria-pressed={i===index}
-      onClick={()=>setIndex(i)} style={{background:"transparent",color:"inherit",border:0,
+      onClick={()=>select(i)} style={{background:"transparent",color:"inherit",border:0,
       borderBottom:i===index?"2px solid currentColor":"2px solid transparent",
       padding:"10px 0",minHeight:44,cursor:"pointer",fontSize:"0.88rem",fontWeight:i===index?700:400}}>
       {name}
@@ -40,19 +43,19 @@ function FieldAlbum(){
     onTouchEnd={e=>{const p=start.current;start.current=null;if(!p)return;const dx=e.changedTouches[0].clientX-p.clientX,dy=e.changedTouches[0].clientY-p.clientY;if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.4)step(dx<0?1:-1)}}>
     {controls}
     <div className="folio-stage">
-      <button className="folio-page" type="button" onClick={()=>dialog.current.showModal()} aria-label={"Enlarge "+title}>
-        <img key={index} style={{animation:'none',transform:'none'}} loading="lazy" draggable="false" src={image} alt={alt}/>
+      <button className="folio-page" aria-busy={loaded!==image} type="button" onClick={()=>dialog.current.showModal()} aria-label={"Enlarge "+title}>
+        <img key={index} onLoad={()=>setLoaded(image)} onError={()=>setLoaded(image)} loading="lazy" draggable="false" src={image} alt={alt}/>
         <span aria-hidden="true">Enlarge ↗</span>
       </button>
     </div>
-    <p className="folio-tip" aria-live="polite">{tip}</p>
+    <p key={title} className="folio-tip" aria-live="polite">{tip}</p>
     <small>Screens from earlier Android versions</small>
     <dialog aria-label="Enlarged app screen" ref={dialog} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
       <div className="folio-heading">
         <span aria-live="polite">{title} · {index+1} of {pages.length}</span>
         <button className="folio-close" type="button" onClick={()=>dialog.current.close()}>Close ×</button>
       </div>
-      <img src={image} loading="lazy" alt={alt}/>{controls}
+      <img key={image} src={image} loading="lazy" alt={alt}/>{controls}
     </dialog>
   </section>;
 }
@@ -196,6 +199,7 @@ export default function App({ data = original }) {
               ))}
           </nav>
           <div className="utilities">
+            <PortfolioSearch root={ref}/>
             <button
               className="theme"
               type="button"
@@ -729,8 +733,7 @@ function enhance(root, light) {
   }
   try {
     setMode(
-      ((window === parent ? localStorage.getItem("netash-theme") : null) ??
-        (light ? "light" : "dark")) !== "light",
+      currentMode(light ? "light" : "dark") !== "light",
     );
   } catch {
     setMode(!light);
@@ -738,11 +741,13 @@ function enhance(root, light) {
   on(theme, "click", () => {
     setMode(!root.classList.contains("dark"));
     try {
-      if (window === parent)
+      if (window === parent){
+        localStorage.setItem("ns-entry",root.classList.contains("dark")?"dark":"light");
         localStorage.setItem(
           "netash-theme",
           root.classList.contains("dark") ? "dark" : "light",
         );
+      }
     } catch {
       /* private browsing */
     }
@@ -857,23 +862,34 @@ function enhance(root, light) {
       ),
     );
   }
-  const sections = all("main section[id]").filter(
-    (x) => !x.closest("[hidden]"),
-  );
-  function track() {
-    const active = sections
-      .filter((s) => s.getBoundingClientRect().top < window.innerHeight * 0.34)
-      .pop();
-    for (const a of all("#links a")) {
-      if (a.hash === "#" + active?.id)
-        a.setAttribute("aria-current", "location");
+  const stopMotion=motion(root);
+  const anchors=all("#links a");
+  const sections=anchors.map(a=>get(a.hash));
+  let frame=0,previous;
+  function track(){
+    frame=0;
+    const active=sections.findLastIndex(section=>section && section.getBoundingClientRect().top < innerHeight*.34);
+    if(active===previous)return;
+    previous=active;
+    anchors.forEach((a,i)=>{
+      if(i===active)a.setAttribute("aria-current","location");
       else a.removeAttribute("aria-current");
-    }
+    });
+    const tab=anchors[active];
+    nav.style.setProperty("--nav-x",(tab?.offsetLeft||0)+"px");
+    nav.style.setProperty("--nav-w",(tab?.offsetWidth||0)+"px");
   }
-  on(window, "scroll", track);
-  on(window, "resize", track);
+  function schedule(){if(!frame)frame=requestAnimationFrame(track)}
+  function resize(){previous=undefined;schedule()}
+  const resizeObserver=typeof ResizeObserver==="function"?new ResizeObserver(resize):null;
+  resizeObserver?.observe(nav);
+  on(window,"scroll",schedule);
+  on(window,"resize",resize);
   track();
   return () => {
+    stopMotion();
+    resizeObserver?.disconnect();
+    cancelAnimationFrame(frame);
     clearInterval(clock);
     events.abort();
   };
