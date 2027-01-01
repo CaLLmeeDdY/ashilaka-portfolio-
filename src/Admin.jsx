@@ -184,7 +184,7 @@ export default function Admin({ ticket: reviewTicket }) {
   function changeEntry(client){
     const url=new URL(location.href)
     url.pathname=client?"/client":"/admin"
-    history.pushState(null,"",url)
+    window.history.pushState(null,"",url)
     document.title=client?"NETASH Client Portal":"NETASH Studio"
     setClientPage(client)
     say("")
