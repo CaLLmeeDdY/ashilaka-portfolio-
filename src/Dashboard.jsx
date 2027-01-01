@@ -2,13 +2,14 @@ import LauncherIcon from './LauncherIcon'
 import AppReports from "./AppReports";
 import NetashMark from './NetashMark'
 import './netash-theme.css'
-import LiveAddress from "./LiveAddress";
-import {Identity,Sky,Avatar} from "./Identity"
+import ProjectDesk from "./ProjectDesk";
+import {Identity,Avatar} from "./Identity"
 import BusinessDesk from "./BusinessDesk"
-import {FiGrid,FiGlobe,FiInbox,FiBriefcase,FiLogOut,FiMenu,FiX,FiList,FiEdit3,FiRefreshCw,FiPlus,FiLayers,FiCopy,FiSearch} from "react-icons/fi";
+import {FiGrid,FiGlobe,FiInbox,FiBriefcase,FiLogOut,FiMenu,FiX,FiList,FiEdit3,FiLayers,FiCopy,FiLock} from "react-icons/fi";
 import React, { useState, useEffect, useRef } from "react";
 import { api } from "./store";
 import "./dashboard.css";
+import "./project-desk.css";
 
 export function Pattern({ seed = 0 }) {
   return (
@@ -73,7 +74,7 @@ export function useLook(scope) {
         } catch {}
       }}
     >
-      <option>Nebula</option>
+      <option value="Nebula">Cyan</option>
       <option>Ocean</option>
       <option>Plum</option>
       <option>Daylight</option>
@@ -96,21 +97,22 @@ export default function Dashboard({
   email,
   unsaved,
 }) {
-  const [search, find] = useState(""),
+  const [ready,loaded]=useState(false),
     [filter, pick] = useState("All"),
     [names, set] = useState([]),
     [published, live] = useState([]),
     [issue, warn] = useState("");
   const [panel,open]=useState("projects"),[identity,record]=useState(),[failure,fail]=useState(false)
   const drawer = useRef(null);
-  const [compact, arrange] = useState(false);
+
   const profile=identity?.body||{}
   function loadProfile(){
     fail(false)
     api("profiles?select=body,rev",token).then(rows=>record(rows[0]||null)).catch(()=>fail(true))
   }
   useEffect(loadProfile,[token])
-  const reviewOnly = reviews.filter((x) => !sites.includes(x.slug));
+  const assigned = new Set(sites);
+  const reviewOnly = [...new Map(reviews.filter(x=>!assigned.has(x.slug)).map(x=>[x.slug,x])).values()];
   const all = [
     ...new Set([
       ...(manager ? ["netash"] : []),
@@ -118,45 +120,47 @@ export default function Dashboard({
       ...reviewOnly.map((x) => x.slug),
     ]),
   ];
-  const queue = pending.map((x) => x.slug);
+  const draftsBySlug = new Map(names.map(x=>[x.slug,x]));
+  const submittedBySlug = new Map(pending.map(x=>[x.slug,x]));
+  const reviewBySlug = new Map(reviewOnly.map(x=>[x.slug,x]));
+  const publicSlugs = new Set(published);
+  const queue = manager ? all.filter(slug=>submittedBySlug.has(slug)) : [];
+  const scope = JSON.stringify(all.filter(x=>/^[a-z0-9-]+$/.test(x)));
   const reviewState = (slug) => {
-    const submitted = pending.find(x=>x.slug===slug);
+    const submitted = submittedBySlug.get(slug);
     if (!submitted) return "";
-    const draft = names.find(x=>x.slug===slug);
-    if (!draft) return "Check revision";
+    const draft = draftsBySlug.get(slug);
+    if (!draft || draft.rev == null || submitted.rev == null) return "Check revision";
     return unsaved===slug || draft.rev!==submitted.rev ? "Resubmission needed" : "Ready for review";
   };
   const title = (slug) => {
-    const info = names.find((x) => x.slug === slug);
+    const info = draftsBySlug.get(slug);
     return slug === "netash"
       ? "Edwin Ashilaka Ouma"
       : info?.project ||
-          reviews.find((x) => x.slug === slug)?.project ||
+          reviewBySlug.get(slug)?.project ||
           info?.title ||
           slug;
   };
-  const shown = all.filter(
-    (x) =>
-      (filter === "All" ||
-        (filter === "For review"
-          ? queue.includes(x)
-          : filter === "Live"
-            ? published.includes(x)
-            : filter === "Editable" ? sites.includes(x) : reviewOnly.some((s) => s.slug === x))) &&
-      (title(x) + " " + x).toLowerCase().includes(search.toLowerCase().trim()),
-  );
+  const projects=all.map(slug=>({
+    slug,name:title(slug),review:reviewBySlug.get(slug),live:publicSlugs.has(slug),
+    revision:draftsBySlug.get(slug)?.rev,uncommitted:unsaved===slug,
+    status:manager?reviewState(slug):"", editable:assigned.has(slug)||(manager&&slug==="netash")
+  }));
   useEffect(() => {
     let active = true;
-    const items = all.filter((x) => /^[a-z0-9-]+$/.test(x));
+    const items = JSON.parse(scope);
+    loaded(false);warn("");set([]);live([]);
     async function read() {
       try {
         const metadata = await api(
           "drafts?select=slug,rev,project:body->>projectName,title:body->>first",
           token,
         );
-        if (active) set(metadata);
+        if (!active) return;
+        set(metadata);
         let links = [];
-        for (let i = 0; i < items.length; i += 60)
+        for (let i = 0; active && i < items.length; i += 60)
           links.push(
             ...(await api(
               "live?select=slug&slug=in.(" +
@@ -166,6 +170,7 @@ export default function Dashboard({
           );
         if (active) {
           live(links.map((x) => x.slug));
+          loaded(true);
           warn("");
         }
       } catch {
@@ -177,18 +182,18 @@ export default function Dashboard({
     return () => {
       active = false;
     };
-  }, [sites, token]);
+  }, [sites, token, scope]);
   const views = [
     ["All", manager ? "All projects" : "My websites", FiGrid, all.length],
-    ["Live", "Published", FiGlobe, published.length],
-    ...(manager ? [["For review", "Awaiting review", FiInbox, queue.length]]
+    ["Live", "Published", FiGlobe, ready?projects.filter(p=>p.live).length:"—"],
+    ...(manager ? [["For review", "Awaiting review", FiInbox, queue.length],["Private","Private drafts",FiLock,ready?projects.filter(p=>!p.live).length:"—"]]
       : [["Editable", "Editable", FiEdit3, sites.length], ["Review only", "Review only", FiInbox, reviewOnly.length]])
   ];
   function navigate(destination, view = "All") {
     drawer.current?.close();
     if (destination === "projects") {
       pick(view);
-      find("");
+
     }
     open(destination);
     window.scrollTo({top:0,behavior:"instant"});
@@ -210,8 +215,8 @@ export default function Dashboard({
       {founder && <button aria-current={panel==="admins"?"page":undefined} onClick={()=>navigate("admins")}><FiList/>Administrators</button>}
       {founder && <button aria-current={panel==="app-reports"?"page":undefined} onClick={()=>navigate("app-reports")}><LauncherIcon/>NETASH_OS</button>}
       <button aria-current={panel==="business"?"page":undefined} onClick={()=>navigate("business")}><FiBriefcase/>Business</button>
-      <button disabled={busy} onClick={()=>{drawer.current.close(); enter("netash","templates")}}><FiLayers/>Templates</button>
-      <button disabled={busy} onClick={()=>{drawer.current.close(); enter("netash","clone")}}><FiCopy/>Clone Mode</button>
+      <button disabled={busy} onClick={()=>{drawer.current?.close(); enter("netash","templates")}}><FiLayers/>Templates</button>
+      <button disabled={busy} onClick={()=>{drawer.current?.close(); enter("netash","clone")}}><FiCopy/>Clone Mode</button>
     </>}
     <div className="desk-account">
       <small>Account</small>
@@ -224,7 +229,7 @@ export default function Dashboard({
     </div>
   </nav>;
   return (
-    <div className="space desk-space">
+    <div className="space desk-space" data-workspace={manager?"admin":"client"}>
       <div className="desk-fixed">{menu}</div>
       <div className="desk-page">
         <header className="desk-mobile">
@@ -234,178 +239,9 @@ export default function Dashboard({
             onClick={()=>failure?loadProfile():navigate("profile")}><Avatar profile={profile}/></button>
         </header>
         <dialog ref={drawer} className="desk-drawer" aria-label="Workspace" onClick={e=>{if(e.target===drawer.current) drawer.current.close()}}>{menu}</dialog>
-      {founder && panel==="app-reports"?<AppReports token={token} close={()=>navigate("projects")}/>:founder && panel==="admins"?<Administrators token={token} close={()=>navigate("projects")}/>:panel==="profile"?<div className="board"><Identity profile={profile} token={token} email={email} row={identity} saved={record} close={()=>open("projects")}/></div>:manager&&panel==="business"?<BusinessDesk token={token} sites={all} close={()=>open("projects")}/>:<div className="board">
-        <section className="welcome">
-          <div className="welcome-sky"><Sky scene={profile.scene||"Orbit"} plum={!manager}/></div>
-          <div>
-            <small>
-              {profile.name || (founder?"EDWIN ASHILAKA":email)} · {founder?"SUPER ADMIN":manager?"ADMIN":"WORKSPACE"}
-            </small>
-            <h1>Welcome back{profile.name ? ", " + profile.name : founder ? ", Edwin" : ""}!</h1>
-            <strong>{manager ? "Studio overview" : "My websites"}</strong>
-            <p>
-              {manager
-                ? "Create websites and check the progress of each draft."
-                : "Open a project to edit your draft or review the version Edwin shared."}
-            </p>
-            {manager ? (
-              <div className="quick">
-                <button
-                  className="go"
-                  onClick={() => enter("netash", "new")}
-                  disabled={busy}
-                >
-                  <FiPlus/> New project
-                </button>
-                <button
-                  onClick={() => enter("netash", "templates")}
-                  disabled={busy}
-                >
-                  <FiLayers/> Templates
-                </button>
-                <button
-                  onClick={() => enter("netash", "clone")}
-                  disabled={busy}
-                >
-                  <FiCopy/> Clone Mode
-                </button>
-              </div>
-            ) : (
-              <small>{email || "Invitation access"}</small>
-            )}
-          </div>
-        </section>
-        {manager && <section className="owner-status" aria-label="Publication permissions">
-          <div>
-            <strong>{founder ? "You approve publication" : "Editing access only"}</strong>
-            <p>{founder ? "Review the public copy before approving. A client who edits a submission must send it again."
-              : "You can edit drafts. Only the designated owner can approve and publish a website."}</p>
-          </div>
-          {founder && !!queue.length && <button disabled={busy} onClick={()=>navigate("projects","For review")}>
-            <FiInbox/> Review queue ({queue.length})
-          </button>}
-        </section>}
-        <div className="desk-stats">
-          {views.map(([id,label,Icon,n])=>
-            <button key={id} aria-pressed={filter===id} onClick={()=>{
-              pick(id); find("");
-              document.getElementById("desk-projects")?.focus({preventScroll:true});
-              document.getElementById("desk-projects")?.scrollIntoView({block:"nearest"});
-            }}>
-              <Icon/><strong>{n}</strong><span>{label}</span>
-            </button>)}
-        </div>
-        {unsaved && (
-          <p>
-            <button disabled={busy} onClick={() => enter(unsaved, "edit")}>
-              Resume {unsaved} ↗
-            </button>{" "}
-            This draft has unsaved edits.
-          </p>
-        )}
-        <div className="projects-head desk-tools">
-          <h2 id="desk-projects" tabIndex={-1}>{views.find(([id])=>id===filter)?.[1]}</h2>
-          <div className="desk-find"><FiSearch/><input aria-label="Find project" type="search" placeholder="Search projects"
-            value={search} onChange={e=>find(e.target.value)}/></div>
-          <button disabled={busy} onClick={refresh} aria-label="Refresh projects" title="Refresh projects"><FiRefreshCw/></button>
-          <button aria-label="Grid view" title="Grid view" aria-pressed={!compact} onClick={()=>arrange(false)}><FiGrid/></button>
-          <button aria-label="List view" title="List view" aria-pressed={compact} onClick={()=>arrange(true)}><FiList/></button>
-        </div>
-        <div className="board-status" role="status">
-          {busy ? "Opening…" : issue || msg}
-        </div>
-        <div className={compact ? "projectgrid desk-list" : "projectgrid"}>
-          {shown.map((s) => {
-            const i = all.indexOf(s);
-            const readOnly = reviewOnly.find((x) => x.slug === s);
-            const liveNow = published.includes(s);
-            const label = title(s);
-            return (
-              <article key={s}>
-                <div className={"cover tone" + (i % 5)}>
-                  <Pattern seed={i % 7} />
-                  <strong>{String(label).slice(0, 2).toUpperCase()}</strong>
-                  <small>
-                    {queue.includes(s)
-                      ? reviewState(s)
-                      : liveNow
-                        ? "● Live"
-                        : "Private"}
-                  </small>
-                </div>
-                <div className="info">
-                  <small>
-                    {manager
-                      ? s === "netash"
-                        ? "MAIN PORTFOLIO"
-                        : "CLIENT PROJECT"
-                      : readOnly
-                        ? "REVIEW ONLY"
-                        : "DRAFT EDITOR"}
-                  </small>
-                  <h3>{label}</h3>
-                  <p><LiveAddress slug={s} live={liveNow} /></p>
-                  <div className="quick">
-                    {readOnly ? (
-                      <button
-                        className="go"
-                        onClick={() => openReview(readOnly)}
-                      >
-                        Review site
-                      </button>
-                    ) : (
-                      <>
-                        <button
-                          className="go"
-                          disabled={busy}
-                          onClick={() => enter(s, founder && queue.includes(s) ? "review" : "edit")}
-                        >
-                          {founder && queue.includes(s) ? "Open submission" : "Edit site"} ↗
-                        </button>
-                        {founder && s !== "netash" && (
-                          <button
-                            disabled={busy}
-                            onClick={() => enter(s, "Clients")}
-                          >
-                            Clients
-                          </button>
-                        )}
-                        {!manager && s !== "netash" && <button disabled={busy} onClick={()=>enter(s,"templates")}><FiLayers/> Templates</button>}
-                        {!manager && (
-                          <button
-                            disabled={busy}
-                            onClick={() => enter(s, "clone")}
-                          >
-                            <FiCopy/> Clone Mode
-                          </button>
-                        )}
-                        <button
-                          disabled={busy}
-                          onClick={() => enter(s, "Hosting")}
-                        >
-                          Hosting
-                        </button>
-                      </>
-                    )}
-                    {liveNow && (
-                      <LiveAddress slug={s} live={liveNow}>
-                        View live ↗
-                      </LiveAddress>
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-        {!shown.length && <p>No matching projects. <button onClick={()=>navigate("projects")}>Show all</button></p>}
-        {!manager && (
-          <p>
-            Only Edwin can publish. Use Submit for review when your draft is
-            ready.
-          </p>
-        )}
-      </div>}
+      {founder && panel==="app-reports"?<AppReports token={token} close={()=>navigate("projects")}/>:founder && panel==="admins"?<Administrators token={token} close={()=>navigate("projects")}/>:panel==="profile"?<div className="board"><Identity profile={profile} token={token} email={email} row={identity} saved={record} close={()=>open("projects")}/></div>:manager&&panel==="business"?<BusinessDesk token={token} sites={all} close={()=>open("projects")}/>:<ProjectDesk
+        {...{manager,founder,profile,email,projects,views,filter,pick,ready,issue,busy,msg,enter,openReview,refresh}}
+        pendingCount={queue.length} />}
       </div>
     </div>
   );

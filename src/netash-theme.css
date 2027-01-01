@@ -1,31 +1,18 @@
-/* Studio dashboard themes. Keep the portfolio on its published palette. */
-:where(.st.shell.Nebula,.st.shell.Daylight){
- --ns-mint:#71f4db;
- --ns-light:radial-gradient(ellipse at 96% 0%,#a0f5e4aa,transparent 46%),radial-gradient(ellipse at 4% 100%,#9bbcff9c,transparent 47%),radial-gradient(ellipse at 98% 96%,#d6b7ff9c,transparent 49%),linear-gradient(128deg,#e9efff,#f9faff 49%,#e8e8ff);
- --ns-dark:radial-gradient(ellipse at 96% 0%,#087a8059,transparent 48%),radial-gradient(ellipse at 4% 100%,#315ccd54,transparent 50%),radial-gradient(ellipse at 98% 96%,#773ad257,transparent 50%),linear-gradient(128deg,#141937,#0b1226 48%,#151430);
- --ns-action:linear-gradient(112deg,#71f4db,#80d5ff 52%,#b5a2ff);
- --ns-deep:linear-gradient(112deg,#08636c,#314aaf 54%,#6635a8);
- --ns-surface:var(--ns-dark);
- --ns-ink:#f4f8ff;
- --ns-muted:#bac6de;
- --ns-accent:var(--ns-mint);
- --ns-card:#101b34;
- --ns-line:#384666;
-}
-:is(.st.shell.Daylight){
- --ns-surface:var(--ns-light);--ns-ink:#101c34;--ns-muted:#435471;
- --ns-accent:#075e69;--ns-card:#f9fbff;--ns-line:#bbcbe1;
-}
+/* Colours from StudioEntry, scoped to Studio. */
 .st.shell:is(.Nebula,.Daylight){
- --floor:#0b1226;--panel:var(--ns-card);--tile:#182541;--fg:var(--ns-ink);
- --muted:var(--ns-muted);--line:var(--ns-line);--te:var(--ns-accent);
- --wash:#223d68;--button:#081a28;
- background:var(--ns-surface);color:var(--ns-ink)
+ --floor:#060b10;--panel:#101921;--tile:#16232b;--fg:#f0f6f7;
+ --muted:#abbac4;--line:#30454c;--te:#4ee7ed;--wash:#0b292e;--button:#060b10;
+ --surface:radial-gradient(ellipse at 0% 105%,#0b292e,transparent 47%),linear-gradient(120deg,#060b10 22%,#101921 68%,#0b292e);
+ --action:linear-gradient(115deg,#71f4db,#4ee7ed 54%,#30cadb);
+ background:var(--surface);color:var(--fg);color-scheme:dark
 }
-.st.shell.Daylight{--floor:#eff4ff;--tile:#e7efff;--wash:#c8e4f5;--button:white}
+.st.shell.Daylight{
+ --floor:#f5f8f8;--panel:#fff;--tile:#e1ecee;--fg:#091d27;--muted:#425a65;
+ --line:#b3d1d4;--te:#006c76;--wash:#dbecee;--button:#fff;
+ --surface:radial-gradient(ellipse at 0% 100%,#c2edef,transparent 50%),linear-gradient(120deg,#f5f8f8 38%,#e1ecee);
+ --action:linear-gradient(112deg,#006c76,#05576a);color-scheme:light
+}
 .st.shell:is(.Nebula,.Daylight) .desk-space{background:transparent}
-.st.shell:is(.Nebula,.Daylight) .desk-page .welcome{background:var(--ns-surface);border:1px solid var(--line)}
-.st.shell:is(.Nebula,.Daylight) .desk-page button.go{background:var(--ns-action);color:#08162a}
-.st.shell.Daylight .desk-page button.go{background:var(--ns-deep);color:white}
+.st.shell:is(.Nebula,.Daylight) .desk-page button.go{background:var(--action);color:var(--button)}
 .st.shell .desk-nav .desk-brand svg{width:28px;height:28px;flex:none}
 .st.shell .desk-nav button img{border-radius:5px;flex:none}
