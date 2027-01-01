@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {FiPause,FiPlay,FiArrowRight,FiChevronRight,FiCode,FiCopy,FiEdit3,FiExternalLink,FiFolder,FiGlobe,FiGrid,FiInbox,FiLayers,FiList,FiLock,FiMoreHorizontal,FiPlus,FiRefreshCw,FiSearch,FiServer,FiShield,FiUsers,FiX} from 'react-icons/fi'
 import {pathFor} from './siteAddress.js'
+import StudioLoading from './StudioLoading'
 import LiveAddress from './LiveAddress'
 import Silk from './Silk'
 import {Sky} from './Identity'
@@ -39,7 +40,15 @@ export default function ProjectDesk({manager,founder,profile,email,projects,view
  const [detail,inspect]=useState(''),[term,find]=useState(''),[copied,feedback]=useState('')
  const dialog=useRef(),jump=useRef(),field=useRef(),quick=useRef()
  const selected=projects.find(p=>p.slug===detail)
- const visible=selectProjects(projects,filter,query,order,ready)
+ const [settled,settle]=useState('')
+ useEffect(()=>{
+   if(!query){settle('');return}
+   const timer=setTimeout(()=>settle(query),120)
+   return ()=>clearTimeout(timer)
+ },[query])
+ const searching=!!query&&query!==settled
+ const loading=(!ready&&!issue)||searching||busy
+ const visible=loading?[]:selectProjects(projects,filter,query,order,ready)
  const options=selectProjects(projects,'All',term,'priority',ready)
  const display=profile.name|| (founder?'Edwin':email?.split('@')[0]||'Client')
  const editable=projects.find(p=>p.editable&&p.uncommitted)||projects.find(p=>p.editable&&!p.review)
@@ -109,7 +118,8 @@ export default function ProjectDesk({manager,founder,profile,email,projects,view
     <button aria-label="Refresh projects" title="Refresh projects" disabled={busy} onClick={refresh}><FiRefreshCw/></button>
     <div className="pd-switch"><button title="Grid view" aria-label="Grid view" aria-pressed={!list} onClick={()=>layout(false)}><FiGrid/></button><button title="List view" aria-label="List view" aria-pressed={list} onClick={()=>layout(true)}><FiList/></button></div>
    </div>
-   <div className="pd-status" role="status">{busy?'Working…':issue||msg||(!ready?'Checking publication status…':query?visible.length+' matches':'')}</div>
+   <div className="pd-status" role="status">{busy?'Working…':searching?'Searching…':issue||msg||(!ready?'Checking publication status…':query?visible.length+' matches':'')}</div>
+   {loading&&<StudioLoading kind={list?'search':'projects'} label={searching?'Searching projects…':'Loading projects…'}/>}
    <div className={'pd-projects'+(list?' rows':'')}>
     {visible.map(p=><article key={p.slug}>
      <div className="pd-cover"><Lines slug={p.slug}/><span>{p.name.slice(0,2).toUpperCase()}</span><State p={p} ready={ready}/></div>
@@ -126,14 +136,14 @@ export default function ProjectDesk({manager,founder,profile,email,projects,view
      </div>
     </article>)}
    </div>
-   {!visible.length&&<div className="pd-empty"><FiFolder/><h3>{projects.length?'No matching projects':'No projects assigned'}</h3>{projects.length?<button onClick={()=>choose('All')}>Clear filters</button>:<p>Contact the Studio owner to check your invitation.</p>}</div>}
+   {!loading&&!visible.length&&<div className="pd-empty"><FiFolder/><h3>{projects.length?'No matching projects':'No projects assigned'}</h3>{projects.length?<button onClick={()=>choose('All')}>Clear filters</button>:<p>Contact the Studio owner to check your invitation.</p>}</div>}
    <div className="pd-bottom"><FiShield/>{founder?'Only you can approve and publish.':'Only the Studio owner can approve and publish.'}</div>
   </div>
   <dialog ref={jump} aria-label="Jump to project" className="pd-dialog" onClick={e=>{if(e.target===jump.current)jump.current.close()}}>
    <div><header><b>Jump to project</b><button aria-label="Close" onClick={()=>jump.current.close()}><FiX/></button></header>
    <input ref={quick} type="search" placeholder="Name or slug" aria-label="Search all projects" value={term} onChange={e=>find(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&options.length)show(options[0])}}/>
-   {options.map(p=><button className="pd-option" key={p.slug} onClick={()=>show(p)}><FiFolder/>{p.name}<FiChevronRight/></button>)}
-   {!options.length&&<p>No matches</p>}</div>
+   {!ready&&!issue?<StudioLoading kind="search"/>:options.map(p=><button className="pd-option" key={p.slug} onClick={()=>show(p)}><FiFolder/>{p.name}<FiChevronRight/></button>)}
+   {(ready||issue)&&!options.length&&<p>No matches</p>}</div>
   </dialog>
   {selected&&<dialog className="pd-dialog pd-details" ref={dialog} aria-label="Project details" onClose={()=>inspect('')} onClick={e=>{if(e.target===dialog.current)close()}}>
    <div><header><small>Project details</small><button aria-label="Close project details" onClick={close}><FiX/></button></header>

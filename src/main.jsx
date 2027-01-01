@@ -1,3 +1,4 @@
+import StudioLoading from './StudioLoading'
 import Signature from "./Signature";
 import { sitePath, tenant, pathFor } from "./siteAddress.js";
 import Visual from "./Visual";
@@ -234,7 +235,7 @@ if (custom) {
   m.content = "noindex";
   document.head.append(m);
   root.render(
-    <Suspense fallback="Opening Studio…">
+    <Suspense fallback={<StudioLoading kind="start" label="Opening Studio…"/>}>
       <Admin ticket={ticket} />
     </Suspense>,
   );

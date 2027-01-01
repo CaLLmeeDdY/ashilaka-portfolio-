@@ -93,22 +93,18 @@
 .se-root header .se-brand svg{color:var(--brand)}
 .se-root header .se-brand span{color:var(--sub);font-size:18px}
 .se-root header button:last-child{margin-left:0}
-.se-root header .se-swap{margin-left:auto}
+.se-root header .se-art-button{margin-left:auto}
 .se-preview{position:absolute;top:5%;right:7%;font:11px monospace;letter-spacing:.13em;color:#a6c4c6}
 .se-side,.se-root aside{transition:transform .85s cubic-bezier(.72,0,.18,1)}
 @media(min-width:801px){
  .se-root[data-art=left] .se-side{transform:translateX(100%)}
  .se-root[data-art=left] aside{transform:translateX(-100%)}
- .se-root aside{z-index:1;animation:se-cross .88s cubic-bezier(.69,0,.17,1)}
- .se-side{animation:se-arrive .88s cubic-bezier(.69,0,.17,1)}
+ .se-root aside{z-index:1}
  .se-art{margin-top:2%}
  .se-root aside:has(.se-preview){padding-top:max(68px,4vw)}
 }
-@keyframes se-cross{from{translate:-100% 0}50%{scale:.955}to{translate:0 0}}
-@keyframes se-arrive{from{translate:100% 0;opacity:.4}45%{opacity:.1}to{translate:0 0;opacity:1}}
 @media(max-width:800px){
- .se-root header .se-swap{display:none}
- .se-root header button:last-child{margin-left:auto}
+ .se-root header button:last-child{margin-left:0}
  .se-preview{top:20%;left:6%;right:auto;font-size:10px}
  .se-root aside{animation:se-mobile-in .6s ease-out}
  .se-box{animation:se-form-in .55s ease-out}
@@ -163,3 +159,47 @@
  .se-slides button:first-of-type{display:none}
  .se-slides button:nth-of-type(2){margin-left:auto}
 }
+
+/* The route owns the layout. Browser back and forward use the same transition. */
+.se-root .se-art{transition:transform .65s cubic-bezier(.25,.8,.25,1),filter .35s}
+.se-art[data-tint="1"]{filter:hue-rotate(-37deg)}
+.se-art[data-tint="2"]{filter:hue-rotate(24deg)}
+.se-art[data-tint="3"]{filter:hue-rotate(-146deg)}
+.se-art[data-tint="4"]{filter:hue-rotate(89deg)}
+.se-object{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;border-radius:16px}
+.se-root .se-picker{padding:24px;max-height:90dvh;overflow-y:auto}
+.se-root .se-picker>button:not(:first-child),.se-root .se-picker button[aria-pressed]{float:none;border-radius:10px;width:auto;font:550 14px system-ui;padding:8px 12px;min-height:42px}
+.se-root .se-picker .se-submit,.se-root .se-picker .se-upload{width:100%!important}
+.se-root .se-picker h2{font-size:23px}
+.se-root .se-picker p{margin:10px 0 16px;font-size:14px}
+.se-root .se-picker .se-options{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.se-root .se-picker button[aria-pressed=true]{border-color:var(--brand);color:var(--brand)}
+.se-tints{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.se-root .se-picker .se-tints button{border-radius:50%;width:40px;min-height:40px;background:#4ee7ed;color:#060b10}
+.se-root .se-picker .se-tints button:nth-child(2){background:#60e895}
+.se-root .se-picker .se-tints button:nth-child(3){background:#75beff}
+.se-root .se-picker .se-tints button:nth-child(4){background:#ffca67}
+.se-root .se-picker .se-tints button:nth-child(5){background:#cda0ff}
+.se-root .se-picker input[hidden]{display:none}
+.se-root .se-picker label{display:flex;align-items:center;gap:10px;margin:15px 0}
+.se-root .se-picker input[type=checkbox]{display:inline-block;cursor:pointer;width:20px;height:20px;padding:0;accent-color:#0a999d}
+.se-root .se-picker .se-submit{margin-top:0}
+.se-root .se-box{animation:se-form-in .4s ease-out}
+.se-root .se-side{position:relative}
+.se-root aside{transition:transform .76s cubic-bezier(.72,0,.18,1);will-change:transform}
+.se-root .se-side{transition:transform .76s cubic-bezier(.72,0,.18,1)}
+.se-root .se-box [aria-busy=true],.se-root .se-box button:disabled{cursor:default}
+@media(max-width:800px){
+ .se-root[data-art=left] .se-art{transform:translateX(-69%)}
+ .se-root .se-slides,.se-root .se-preview{transition:transform .7s ease}
+ .se-root[data-art=left] .se-slides{transform:translateX(calc(100vw - 68px))}
+ .se-root[data-art=left] .se-preview{transform:translateX(53vw)}
+ .se-root .se-side{overflow-x:clip}
+ .se-root[data-art=left] .se-box{animation:se-client-in .48s ease-out}
+ .se-root[data-art=right] .se-box{animation:se-admin-in .48s ease-out}
+ .se-root header .se-brand,.se-root header .se-brand span{font-size:16px}
+}
+@media(max-width:405px){.se-root .se-picker .se-options{grid-template-columns:1fr 1fr}.se-root .se-picker{padding:17px}.se-tints{gap:7px}}
+@keyframes se-client-in{from{opacity:.15;transform:translateX(-15%)}}
+@keyframes se-admin-in{from{opacity:.15;transform:translateX(15%)}}
+@media(prefers-reduced-motion:reduce){.se-root :is(.se-side,.se-art,.se-box,aside,.se-slides,.se-preview){animation:none!important;transition:none!important}}

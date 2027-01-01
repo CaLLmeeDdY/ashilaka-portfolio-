@@ -1,3 +1,4 @@
+import StudioLoading from './StudioLoading'
 import {useEffect,useState} from "react"
 import "./app-reports.css"
 import PilotLayout from "./PilotLayout.jsx"
@@ -39,7 +40,7 @@ export default function AppReports({token,close}){
   <summary>App settings · Test build 4138</summary>
   {configure&&<AppLayout token={token}/>}
  </details>
- {!data?<p role="status">Checking releases and reports…</p>:<>
+ {!data?<StudioLoading label="Checking releases and reports…"/>:<>
  <p>{latest?"Latest release · v"+latest.version+" · Build "+b:"Release feed unavailable"}　 /　Checked {data.at}</p>
  <div className="os-counts">{[
  ["APK downloads",latest?.downloads??"—","Latest release, including repeats"],

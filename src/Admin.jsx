@@ -409,6 +409,7 @@ export default function Admin({ ticket: reviewTicket }) {
     document.title = isOwner ? "NETASH Studio" : "NETASH Client Portal";
     list(assigned);
     shared(projects || []);
+    setClientPage(!isOwner);
     manage(isOwner);
     identify(isOwner ? user?.id || "" : "");
     account(user?.email || "");
@@ -534,7 +535,7 @@ export default function Admin({ ticket: reviewTicket }) {
     });
   }
   if (restoring || !token)
-    return <StudioEntry change={changeEntry} client={clientPage} providers={providers} busy={busy || restoring}
+    return <StudioEntry restoring={restoring} change={changeEntry} client={clientPage} providers={providers} busy={busy || restoring}
       message={restoring ? 'Opening Studio…' : msg}
       oauth={provider=>task(()=>startOAuth(provider,ticket))}
       send={(method,address)=>sendCode(method,address,ticket)}
