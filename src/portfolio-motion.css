@@ -67,3 +67,5 @@
 }
 @media(prefers-reduced-motion:reduce){.pf-boot *,.portfolio *:before,.portfolio *:after{animation:none!important;transition:none!important}}
 @media(max-width:360px){.netash-profile .top .logo{font-size:13px;letter-spacing:0}.netash-profile .top .logo svg{width:20px}.netash-profile .top .utilities .connect{padding:0 5px;font-size:12px}}
+/* Rotating portrait rings can extend beyond the viewport. Clip without a scroll container so the header stays sticky. */
+.portfolio.netash-profile{overflow-x:clip}
