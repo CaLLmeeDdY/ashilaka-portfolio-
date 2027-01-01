@@ -1,4 +1,4 @@
-import {startOAuth,finishOAuth,sendCode,verifyCode,eligible,available} from './studioAuth'
+import {clearChallenge,startOAuth,finishOAuth,sendCode,verifyCode,eligible,available} from './studioAuth'
 import "./entry-feedback.css";
 import LiveAddress from "./LiveAddress";
 import { siteName } from "./siteAddress.js";
@@ -160,10 +160,9 @@ function previousSession() {
   catch { return null; }
 }
 
-export default function Admin({ ticket: reviewTicket }) {
+export default function Admin({ ticket: reviewTicket, authCode }) {
   const [ticket,setTicket] = useState(reviewTicket);
   const [providers,setProviders] = useState(null);
-  const [authCode] = useState(()=>new URLSearchParams(location.search).get('code'));
   const [resume] = useState(() => authCode ? null : previousSession());
   const [restoring, restoringNow] = useState(Boolean(resume || authCode));
   const [greeting,setGreeting] = useState("");
@@ -423,6 +422,7 @@ export default function Admin({ ticket: reviewTicket }) {
     manage(isOwner);
     identify(isOwner ? user?.id || "" : "");
     account(user?.email || "");
+    clearChallenge();
     remember(t);
     login(t);
     board(true);
@@ -495,6 +495,16 @@ export default function Admin({ ticket: reviewTicket }) {
     window.addEventListener("keydown", dismiss);
     return () => window.removeEventListener("keydown", dismiss);
   }, [preview]);
+  // A clean dashboard restored from the browser history must revalidate its
+  // session. Preserve unsaved edits and let the backend authorize each save.
+  useEffect(() => {
+    if (!token || dirty) return;
+    const restore = event => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, [token, dirty]);
   if ((ticket && token) || reviewer)
     return (
       <Review
@@ -507,6 +517,7 @@ export default function Admin({ ticket: reviewTicket }) {
   function exit() {
     if (!leave()) return;
     mark(false);
+    clearChallenge();
     remember(null);
     setGreeting("");
     login("");

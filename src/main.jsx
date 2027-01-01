@@ -229,15 +229,19 @@ if (custom) {
 } else if (path === "/admin" || path === "/client") {
   const params = new URLSearchParams(location.hash.slice(1));
   const ticket = params.get("review");
-  // Invitations and old recovery links must never establish a Studio session.
-  if (location.hash) history.replaceState(null, "", path + location.search);
+  // Remove callback credentials before loading the editor or any sign-in widgets.
+  const query = new URLSearchParams(location.search);
+  const codes = query.getAll("code");
+  const authCode = codes.length === 1 && !query.has("error") ? codes[0] : null;
+  for (const key of ["code","error","error_code","error_description","access_token","refresh_token","token","token_hash","id_token","provider_token","provider_refresh_token"]) query.delete(key);
+  if (location.hash || location.search) history.replaceState(null, "", path + (query.size ? "?" + query : ""));
   const m = document.createElement("meta");
   m.name = "robots";
   m.content = "noindex";
   document.head.append(m);
   root.render(
     <Suspense fallback={<StudioLoading kind="start" label="Opening Studio…"/>}>
-      <Admin ticket={ticket} />
+      <Admin ticket={ticket} authCode={authCode} />
     </Suspense>,
   );
 } else if (!route && path && !/^\/pages\/[a-z0-9-]+$/.test(path)) {

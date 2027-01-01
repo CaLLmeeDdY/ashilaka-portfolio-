@@ -1,6 +1,14 @@
 export const host = "https://qdkeqkzwsegqyoogeenp.supabase.co";
 export const apikey = "sb_publishable_iyqew8nnSUIOez0sEY78pw_BnEpN671";
-export const safe = (s) => (/^https:\/\/[^/\s]/i.test(s || "") ? s : "");
+// Keep signed URLs byte-for-byte intact after checking the parsed destination.
+export function safe(value) {
+  if (typeof value !== "string" || !/^https:\/\/[^/\s]/i.test(value) ||
+      /[\\\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(value)) return "";
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname && !url.username && !url.password ? value : "";
+  } catch { return ""; }
+}
 export const photo = (s) =>
   safe(s) ||
   (/^data:image\/(webp|png|jpeg);base64,|^\/[a-zA-Z0-9_-]/.test(s || "")
@@ -13,6 +21,7 @@ export async function api(path, token, body, method = body ? "POST" : "GET") {
       method,
       signal: AbortSignal.timeout(16000),
       cache: "no-store",
+      credentials: "omit",
       redirect: "error",
       referrerPolicy: "no-referrer",
       headers: {

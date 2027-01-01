@@ -1,5 +1,8 @@
 import {api,host} from './store'
 const key='studio.signin.pkce.v3'
+export function clearChallenge(){
+  try{sessionStorage.removeItem(key)}catch{ /* storage unavailable */ }
+}
 const encode=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
 const redirect=()=>location.origin+'/admin'
 export function eligible(user){
@@ -21,7 +24,7 @@ export async function startOAuth(provider,ticket){
     const url=new URL('/auth/v1/authorize',host)
     url.search=new URLSearchParams({provider,redirect_to:redirect(),...await challenge(provider,ticket),...(provider==='google'?{prompt:'select_account'}:{})})
     location.assign(url.href)
-  } catch {throw Error('Sign-in could not start. Allow browser storage and try again.')}
+  } catch {clearChallenge();throw Error('Sign-in could not start. Allow browser storage and try again.')}
 }
 function checked(result,method){
   const u=result?.user
@@ -36,7 +39,7 @@ export async function finishOAuth(code){
     const saved=sessionStorage.getItem(key)
     sessionStorage.removeItem(key)
     const {verifier,time,reviewTicket,provider}=JSON.parse(saved)
-    if(!['google','apple','email'].includes(provider)||!verifier||!Number.isFinite(time)||Date.now()-time>600000||time>Date.now())throw Error()
+    if(!['google','apple','email'].includes(provider)||typeof verifier!=='string'||!/^[A-Za-z0-9_-]{64}$/.test(verifier)||!Number.isFinite(time)||Date.now()-time>600000||time>Date.now())throw Error()
     const session=await api('/auth/v1/token?grant_type=pkce',null,{auth_code:code,code_verifier:verifier})
     return {...checked(session,provider),reviewTicket}
   }catch{throw Error('Sign-in expired or was cancelled. Try again in this tab.')}
@@ -47,7 +50,7 @@ export async function sendCode(method,address,ticket){
   const params=email?await challenge(method,ticket):{channel:'sms'}
   try{
     await api('/auth/v1/otp'+(email?'?redirect_to='+encodeURIComponent(redirect()):''),null,{[method]:address,create_user:false,...params})
-  }catch{throw Error('Could not request a code. Check your details or try Google.')}
+  }catch{if(email)clearChallenge();throw Error('Could not request a code. Check your details or try Google.')}
 }
 export async function verifyCode(method,address,code){
   if(!['email','phone'].includes(method)||!/^\d{6,10}$/.test(code))throw Error('Enter the code you received.')
@@ -55,5 +58,6 @@ export async function verifyCode(method,address,code){
   try{
     result=await api('/auth/v1/verify',null,{type:method==='phone'?'sms':'email',[method]:address,token:code})
   }catch{throw Error('Code invalid or expired. Check it or request a new one.')}
+  clearChallenge()
   return checked(result,method)
 }
