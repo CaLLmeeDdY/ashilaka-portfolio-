@@ -34,7 +34,7 @@ function State({p,ready}){
  const Icon=p.live?FiGlobe:FiLock
  return <span className={'pd-state '+(ready&&p.live?'public':'')}>{ready?<><Icon/>{p.live?'Live':'Private'}</>:'Unverified'}</span>
 }
-export default function ProjectDesk({manager,founder,profile,email,projects,views,filter,pick,ready,issue,busy,msg,enter,openReview,refresh,pendingCount}){
+export default function ProjectDesk({manager,founder,profile,email,greeting,projects,views,filter,pick,ready,issue,busy,msg,enter,openReview,refresh,pendingCount}){
  const [query,search]=useState(''),[order,sort]=useState('priority'),[list,layout]=useState(false)
  const [rest,pause]=useState(false)
  const [detail,inspect]=useState(''),[term,find]=useState(''),[copied,feedback]=useState('')
@@ -50,7 +50,7 @@ export default function ProjectDesk({manager,founder,profile,email,projects,view
  const loading=(!ready&&!issue)||searching||busy
  const visible=loading?[]:selectProjects(projects,filter,query,order,ready)
  const options=selectProjects(projects,'All',term,'priority',ready)
- const display=profile.name|| (founder?'Edwin':email?.split('@')[0]||'Client')
+ const display=greeting || profile.name || (manager?'Project Admin':'Client')
  const editable=projects.find(p=>p.editable&&p.uncommitted)||projects.find(p=>p.editable&&!p.review)
  const waiting=projects.find(p=>p.review)
  const role=founder?'Owner':manager?'Administrator':'Client'
@@ -94,11 +94,11 @@ export default function ProjectDesk({manager,founder,profile,email,projects,view
   </div>
   <div className="pd-main">
    <section className="pd-hero">
-    <div className="pd-art" aria-hidden="true" data-still={rest||profile.scene==="Still"}>{profile.scene==='Waves'?<Sky scene={rest?'Still':'Waves'}/>:<>{profile.scene!=='Still'&&<MatrixRain/>}{profile.scene!=='Matrix'&&<Silk shape={manager?0:1}/>}</>}</div>
+    <div className="pd-art" aria-hidden="true" data-still={rest||profile.scene==="Still"}>{profile.scene==='Waves'?<Sky scene={rest?'Still':'Waves'}/>:<>{profile.scene!=='Still'&&<MatrixRain/>}{profile.scene!=='Matrix'&&<Silk shape={6}/>}</>}</div>
     {profile.scene!=="Still"&&<button className="pd-motion" aria-pressed={rest} title={rest?"Resume animation":"Pause animation"} aria-label={rest?"Resume animation":"Pause animation"} onClick={()=>pause(!rest)}>{rest?<FiPlay/>:<FiPause/>}</button>}
     <div className="pd-intro">
-     <small><i/> {manager?'Studio overview':'Client workspace'} / {display}</small>
-     <h1>{manager?'Project overview':'Your websites'}</h1>
+     <small><i/> {manager?'Studio overview':'Client workspace'}</small>
+     <h1>Welcome, {display}</h1>
      <p>{founder?(pendingCount?pendingCount+' '+(pendingCount===1?'submission needs':'submissions need')+' your review before publication.':'No submissions are waiting for your approval.'):manager?'Manage drafts and send changes to the owner for approval.':editable?'Edit your draft, then submit it to Edwin for approval.':'Review shared sites and leave feedback for Edwin.'}</p>
      <div className="pd-actions">
       {manager?<><button className="pd-primary" disabled={busy} onClick={()=>enter('netash','new')}><FiPlus/> New project</button>

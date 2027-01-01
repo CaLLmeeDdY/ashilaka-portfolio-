@@ -13,3 +13,8 @@
 .ns-load-search{padding-top:12px}.ns-load-search>div{height:44px}
 @keyframes ns-shine{to{transform:translateX(110%)}}
 @media(prefers-reduced-motion:reduce){.ns-loading>div:after{animation:none}}
+.ns-load-start strong{font:600 19px/1.4 system-ui;color:#a2fff4;margin-bottom:10px}
+@media(prefers-reduced-motion:no-preference){
+ .st.shell.homeboard .pd{animation:ns-arrive .32s ease-out}
+ @keyframes ns-arrive{from{opacity:.6;transform:translateY(6px)}to{opacity:1;transform:none}}
+}

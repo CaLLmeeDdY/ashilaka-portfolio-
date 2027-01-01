@@ -6,6 +6,7 @@ import { FiExternalLink, FiUser, FiLayers } from "react-icons/fi";
 import PanelMenu, { PanelRail } from "./PanelMenu";
 import { Inspector } from "./Visual";
 import StudioEntry from "./StudioEntry";
+import StudioLoading from "./StudioLoading";
 import Dashboard, { useLook } from "./Dashboard";
 import Clone from "./Clone";
 import Hosting from "./Hosting";
@@ -165,12 +166,8 @@ export default function Admin({ ticket: reviewTicket }) {
   const [authCode] = useState(()=>new URLSearchParams(location.search).get('code'));
   const [resume] = useState(() => authCode ? null : previousSession());
   const [restoring, restoringNow] = useState(Boolean(resume || authCode));
-  useEffect(()=>{
-    let active = true;
-    api('/auth/v1/settings').then(x=>{if(active)setProviders(available(x))})
-      .catch(()=>{if(active)setProviders({})});
-    return ()=>{active=false};
-  },[]);
+  const [greeting,setGreeting] = useState("");
+  const [opening,setOpening] = useState(false);
   const [home, board] = useState(true),
     [reviews, shared] = useState([]),
     [email, account] = useState(""),
@@ -209,6 +206,13 @@ export default function Admin({ ticket: reviewTicket }) {
     [msg, say] = useState(""),
     [busy, lock] = useState(false),
     [preview, show] = useState(false);
+  useEffect(()=>{
+    if(restoring || token)return;
+    let active = true;
+    api('/auth/v1/settings').then(x=>{if(active)setProviders(available(x))})
+      .catch(()=>{if(active)setProviders({})});
+    return ()=>{active=false};
+  },[restoring,token]);
   const [slug, choose] = useState("netash"),
     [d, set] = useState(original),
     [tab, select] = useState("Profile"),
@@ -386,11 +390,14 @@ export default function Admin({ ticket: reviewTicket }) {
     const [membership] = await api("access?select=account,is_super", t);
     const isOwner = !!membership;
     if (!isOwner) await api("/rest/v1/rpc/studio_claim", t, {});
-    const [drafts, projects] = await Promise.all([
+    const [drafts, projects, publisher] = await Promise.all([
       api("drafts?select=slug&order=slug", t),
       isOwner ? [] : api("/rest/v1/rpc/studio_portal", t, {
         site: null, ticket: null, note: null,
       }),
+      membership?.is_super === true
+        ? api("/rest/v1/rpc/studio_can_publish", t, {}).catch(() => false)
+        : false,
       isOwner ? refreshQueue(t) : null,
     ]);
     const assigned = drafts.map(x => x.slug);
@@ -398,9 +405,12 @@ export default function Admin({ ticket: reviewTicket }) {
       throw Error(
         "No project assigned to this email. Ask Edwin for an invitation.",
       );
-    const publisher = membership?.is_super === true &&
-      (await api("/rest/v1/rpc/studio_can_publish", t, {}).catch(() => false)) === true;
-    setFounder(publisher);
+    setFounder(publisher === true);
+    const google = user?.identities?.find(i=>i.provider==="google")?.identity_data;
+    const meta = user?.user_metadata;
+    const name = [google?.full_name,google?.name,meta?.full_name,meta?.name]
+      .find(v=>typeof v==="string" && v.trim());
+    setGreeting(name?.trim().replace(/\s+/g," ").slice(0,72) || "");
     setProof(null);
     approve(null);
     const params = new URLSearchParams(location.search);
@@ -498,6 +508,7 @@ export default function Admin({ ticket: reviewTicket }) {
     if (!leave()) return;
     mark(false);
     remember(null);
+    setGreeting("");
     login("");
     api("/auth/v1/logout?scope=local", token, {})
       .catch(() => {})
@@ -534,14 +545,16 @@ export default function Admin({ ticket: reviewTicket }) {
       board(false);
     });
   }
-  if (restoring || !token)
+  if (restoring || opening) return <StudioLoading kind="start" label="Opening Studio…"/>;
+  if (!token)
     return <StudioEntry restoring={restoring} change={changeEntry} client={clientPage} providers={providers} busy={busy || restoring}
       message={restoring ? 'Opening Studio…' : msg}
       oauth={provider=>task(()=>startOAuth(provider,ticket))}
       send={(method,address)=>sendCode(method,address,ticket)}
       verify={async(method,address,code)=>{
         const result=await verifyCode(method,address,code)
-        await task(()=>enter(result.access_token,result.user))
+        setOpening(true)
+        try { await task(()=>enter(result.access_token,result.user)) } finally { setOpening(false) }
       }}/>;
   if (preview)
     return (
@@ -900,7 +913,7 @@ export default function Admin({ ticket: reviewTicket }) {
       <div className={"st desk shell homeboard " + look}>
         <Dashboard
           {...{
-            manager, founder,
+            manager, founder, greeting,
             sites,
             reviews,
             pending,
@@ -913,7 +926,7 @@ export default function Admin({ ticket: reviewTicket }) {
           }}
           unsaved={dirty ? slug : null}
           enter={enterSite}
-          refresh={() => task(() => enter(token, { email, id: owner }))}
+          refresh={() => task(() => enter(token, { email, id: owner, user_metadata:{full_name:greeting} }))}
           openReview={(site) => review({ token, sites: [site] })}
         />
         {starter}

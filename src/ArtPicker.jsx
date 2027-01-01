@@ -2,10 +2,11 @@ import React,{useRef,useState,useEffect} from 'react'
 import {FiX,FiUpload,FiCheck} from 'react-icons/fi'
 import Silk from './Silk'
 
-export const styles=['Knot','Infinity','Halo','Bloom','Helix','Wave']
+export const styles=['Knot','Infinity','Halo','Bloom','Helix','Wave','Netash N']
 export const hues=['Cyan','Jade','Ice','Amber','Violet']
 export function savedStyle(key,max){
- try{const n=Number(localStorage.getItem('studio.art.'+key));return Number.isInteger(n)&&n>=0&&n<max?n:0}catch{return 0}
+ const fallback=key==='shape'?6:0;
+ try{const n=Number(localStorage.getItem('studio.art.'+key)??fallback);return Number.isInteger(n)&&n>=0&&n<max?n:fallback}catch{return fallback}
 }
 // Read geometry only. Ignore materials, external assets, normals and scripts.
 export function geometry(text){

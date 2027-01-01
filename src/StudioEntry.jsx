@@ -1,6 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {FiArrowLeft,FiArrowRight,FiSliders,FiMail,FiSmartphone,FiMoon,FiSun,FiShield,FiX,FiPause,FiPlay,FiCode,FiUser,FiChevronLeft,FiChevronRight} from 'react-icons/fi'
-import {SiApple} from 'react-icons/si'
 import {FcGoogle} from 'react-icons/fc'
 import NetashMark from './NetashMark'
 import MatrixRain from './MatrixRain'
@@ -8,7 +7,7 @@ import ArtPicker,{Sculpture,styles,hues,savedStyle} from './ArtPicker'
 import StudioLoading from './StudioLoading'
 import './studio-entry.css'
 
-const methods={google:['Google',FcGoogle],apple:['Apple',SiApple],email:['Email',FiMail],phone:['Phone',FiSmartphone]}
+const methods={google:['Google',FcGoogle],email:['Email',FiMail],phone:['Phone',FiSmartphone]}
 const notes=[
  ['A space for your site.','Open your projects, edit pages and review changes.'],
  ['Review together.','Share a draft and keep feedback with the project.'],
@@ -41,7 +40,7 @@ export default function StudioEntry({client,providers,busy,restoring=false,messa
  async function submit(e){
    e.preventDefault()
    if(busy)return
-   const address=phone?target.replace(/[ ()-]/g,''):target.trim()
+   const address=phone?target.replace(/[ ()-]/g,'').replace(/^0([17]\d{8})$/, '+254$1').replace(/^254([17]\d{8})$/, '+254$1'):target.trim()
    if(phone&&!/^\+[1-9]\d{7,14}$/.test(address))return warn('Include the country code, for example +254.')
    setPending(true)
    warn('')
@@ -52,7 +51,7 @@ export default function StudioEntry({client,providers,busy,restoring=false,messa
      }else{
        if(wait)return
        if(!demo)await send(step,address)
-       write('');mark(true);tick(60)
+       type(address);write('');mark(true);tick(60)
      }
    }catch(err){warn(err.message)}finally{setPending(false)}
  }
@@ -71,7 +70,7 @@ export default function StudioEntry({client,providers,busy,restoring=false,messa
  function button(id){
    const [name,Icon]=methods[id],available=providers?.[id]
    return <button key={id} type="button" className={'se-method '+id} disabled={busy||!available} onClick={()=>pick(id)}>
-     <Icon aria-hidden="true"/><span>{id==='google'||id==='apple'?'Continue with ':''}{name}</span>
+     <Icon aria-hidden="true"/><span>{id==='google'?'Continue with ':''}{name}</span>
      {providers&&!available&&<small>Unavailable</small>}</button>
  }
  return <main className={'se-root'+(dark?' night':'')} data-art={client?'left':'right'}>
@@ -89,9 +88,9 @@ export default function StudioEntry({client,providers,busy,restoring=false,messa
       <button className="se-submit" disabled={busy||(!sent&&wait>0)}>{busy?'Please wait…':sent?'Verify code':wait?'Try again in '+wait+'s':(phone?'Send code':'Continue with email')}<FiArrowRight/></button>
       {sent&&<button type="button" className="se-back" disabled={busy} onClick={()=>{mark(false);warn('')}}>Change details or request a new code</button>}
     </form>:<>
-     {button('google')}{button('apple')}
+     {button('google')}
      <div className="se-rule">or continue with</div>
-     <div className="se-pair">{button('email')}{button('phone')}</div>
+     <div className="se-pair" style={providers.phone?undefined:{gridTemplateColumns:"1fr"}}>{button('email')}{providers.phone&&button('phone')}</div>
     </>}
     <div className="se-msg" role="status">{error||message||(!providers?'Checking available sign-in methods…':busy?'Connecting…':'')}</div>
     {!step&&providers&&!Object.values(providers).some(Boolean)&&<button className="se-back" onClick={()=>location.reload()}>Retry connection</button>}
@@ -103,7 +102,7 @@ export default function StudioEntry({client,providers,busy,restoring=false,messa
    {demo&&<small className="se-preview">DESIGN PREVIEW</small>}
    <div className="se-art" data-tint={custom?.image?0:hue} aria-hidden="true"><Sculpture custom={custom} slide={slide} paused={paused}/></div>
    <div className="se-caption" aria-live="polite"><h2>{notes[slide%notes.length][0]}</h2><p>{notes[slide%notes.length][1]}</p></div>
-   <div className="se-slides"><span>0{slide+1}</span><i style={{'--progress':(slide+1)*100/styles.length+'%'}}/>06
+   <div className="se-slides"><span>0{slide+1}</span><i style={{'--progress':(slide+1)*100/styles.length+'%'}}/>0{styles.length}
    <button aria-label={paused?'Play animation':'Pause animation'} onClick={()=>pause(!paused)}>{paused?<FiPlay/>:<FiPause/>}</button><button aria-label="Previous slide" onClick={()=>choose((slide+styles.length-1)%styles.length)}><FiChevronLeft/></button><button aria-label="Next slide" onClick={()=>choose((slide+1)%styles.length)}><FiChevronRight/></button></div>
   </aside>
   <ArtPicker {...{picker,slide,hue,choose,tint,custom,setCustom,rain,toggleRain}}/>

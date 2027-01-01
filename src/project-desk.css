@@ -145,3 +145,4 @@
 .pd-intro .pd-actions{padding-right:35px}
 @media(prefers-reduced-motion:reduce){.st.shell.homeboard .space .pd .pd-hero button.pd-motion{display:none}}
 .st.shell.homeboard .space .pd .pd-art[data-still=true] .se-rain{--play:paused}
+.st.shell.homeboard .space .pd-intro h1{overflow-wrap:anywhere;text-wrap:balance;font-size:clamp(28px,3vw,44px)}

@@ -47,8 +47,40 @@ function draw(canvas,shape){
    ctx.strokeStyle=ctx.fillStyle=a[3];ctx.stroke();ctx.fill()
  }
 }
-export default function Silk({shape}){
+export default function Silk({shape}){return shape===6?<NetashN/>:<Tube shape={shape}/>}
+function Tube({shape}){
  const ref=useRef()
  useEffect(()=>{const id=requestAnimationFrame(()=>draw(ref.current,shape));return ()=>cancelAnimationFrame(id)},[shape])
  return <canvas className="ns-silk" ref={ref} aria-hidden="true"/>
+}
+
+// Extrude the portfolio mark along a short diagonal. Keep the front face
+// identical to NetashMark, with a separate reflective edge on each plane.
+function NetashN(){
+ const id=React.useId().replace(/:/g,'')
+ const corners=[[0,31],[9,5],[15,5],[23,20],[28,5],[36,5],[27,31],[21,31],[13,16],[8,31]]
+ const face=corners.map(p=>p.join(',')).join(' ')
+ const url=name=>'url(#'+id+name+')'
+ return <svg className="ns-silk ns-monogram" viewBox="-7 -5 53 50" aria-hidden="true">
+   <defs>
+    <linearGradient id={id+'front'} x2="85%" y2="100%">
+      {['#f3ffff','#87ffef','#19e1db','#21b7d6','#77ffec'].map((color,i)=><stop key={i} offset={i/4} stopColor={color}/>)}
+    </linearGradient>
+    <linearGradient id={id+'side'} x2="0%" y2="100%">
+     <stop stopColor="#32c3d4"/><stop offset=".52" stopColor="#086b89"/><stop offset="1" stopColor="#033848"/>
+    </linearGradient>
+    <linearGradient id={id+'base'}><stop stopColor="#075e70"/><stop offset="1" stopColor="#011f35"/></linearGradient>
+   </defs>
+   <g transform="rotate(-7 18 18)">
+    <polygon points={face} transform="translate(3 3.5)" fill="#042f42"/>
+    {corners.map(([x,y],i)=>{
+     const [u,v]=corners[(i+1)%corners.length]
+     if((u-x)*3.5>=(v-y)*3)return null
+     return <polygon key={i} points={[[x,y],[u,v],[u+3,v+3.5],[x+3,y+3.5]].join(' ')}
+       fill={url(y===v?'base':'side')} stroke="#0c758b" strokeWidth=".065"/>
+    })}
+    <polygon points={face} fill={url('front')} stroke="#beffff" strokeWidth=".16" strokeLinejoin="round"/>
+    <path d="M.55 30.6 9.24 5.32H14.8M23 20.95 28.25 5.3H35.55" fill="none" stroke="#fff" strokeOpacity=".72" strokeWidth=".12"/>
+   </g>
+ </svg>
 }

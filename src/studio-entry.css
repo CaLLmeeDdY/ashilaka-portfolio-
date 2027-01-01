@@ -203,3 +203,6 @@
 @keyframes se-client-in{from{opacity:.15;transform:translateX(-15%)}}
 @keyframes se-admin-in{from{opacity:.15;transform:translateX(15%)}}
 @media(prefers-reduced-motion:reduce){.se-root :is(.se-side,.se-art,.se-box,aside,.se-slides,.se-preview){animation:none!important;transition:none!important}}
+.se-root .se-art .ns-monogram{animation:ns-orbit 8s ease-in-out infinite alternate;animation-play-state:var(--play,running)}
+@keyframes ns-orbit{from{transform:perspective(850px) rotateY(-12deg) rotateX(5deg) translateY(1.5%)}to{transform:perspective(850px) rotateY(13deg) rotateX(-5deg) translateY(-2%)}}
+@media(prefers-reduced-motion:reduce){.ns-monogram{animation:none!important;transform:none!important}}

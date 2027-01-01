@@ -94,7 +94,7 @@ export default function Dashboard({
   busy,
   msg,
   exit,
-  email,
+  email, greeting,
   unsaved,
 }) {
   const [ready,loaded]=useState(false),
@@ -153,22 +153,23 @@ export default function Dashboard({
     loaded(false);warn("");set([]);live([]);
     async function read() {
       try {
-        const metadata = await api(
+        const [metadata,links] = await Promise.all([api(
           "drafts?select=slug,rev,project:body->>projectName,title:body->>first",
           token,
-        );
-        if (!active) return;
-        set(metadata);
-        let links = [];
-        for (let i = 0; active && i < items.length; i += 60)
-          links.push(
+        ), (async()=>{
+          const links=[];
+          for (let i = 0; active && i < items.length; i += 60)
+            links.push(
             ...(await api(
               "live?select=slug&slug=in.(" +
                 items.slice(i, i + 60).join(",") +
                 ")",
             )),
           );
+          return links;
+        })()]);
         if (active) {
+          set(metadata);
           live(links.map((x) => x.slug));
           loaded(true);
           warn("");
@@ -240,7 +241,7 @@ export default function Dashboard({
         </header>
         <dialog ref={drawer} className="desk-drawer" aria-label="Workspace" onClick={e=>{if(e.target===drawer.current) drawer.current.close()}}>{menu}</dialog>
       {founder && panel==="app-reports"?<AppReports token={token} close={()=>navigate("projects")}/>:founder && panel==="admins"?<Administrators token={token} close={()=>navigate("projects")}/>:panel==="profile"?<div className="board"><Identity profile={profile} token={token} email={email} row={identity} saved={record} close={()=>open("projects")}/></div>:manager&&panel==="business"?<BusinessDesk token={token} sites={all} close={()=>open("projects")}/>:<ProjectDesk
-        {...{manager,founder,profile,email,projects,views,filter,pick,ready,issue,busy,msg,enter,openReview,refresh}}
+        {...{manager,founder,profile,email,greeting,projects,views,filter,pick,ready,issue,busy,msg,enter,openReview,refresh}}
         pendingCount={queue.length} />}
       </div>
     </div>
