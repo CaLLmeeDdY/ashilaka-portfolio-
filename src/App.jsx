@@ -864,11 +864,15 @@ function enhance(root, light) {
   }
   const stopMotion=motion(root);
   const anchors=all("#links a");
-  const sections=anchors.map(a=>get(a.hash));
+  // Feed updates can replace section elements while the header stays mounted.
   let frame=0,previous;
   function track(){
     frame=0;
-    const active=sections.findLastIndex(section=>section && section.getBoundingClientRect().top < innerHeight*.34);
+    let active=-1;
+    for(let i=0;i<anchors.length;i++){
+      const section=get(anchors[i].hash);
+      if(section && section.getBoundingClientRect().top < innerHeight*.34)active=i;
+    }
     if(active===previous)return;
     previous=active;
     anchors.forEach((a,i)=>{
@@ -883,6 +887,7 @@ function enhance(root, light) {
   function resize(){previous=undefined;schedule()}
   const resizeObserver=typeof ResizeObserver==="function"?new ResizeObserver(resize):null;
   resizeObserver?.observe(nav);
+  resizeObserver?.observe(root);
   on(window,"scroll",schedule);
   on(window,"resize",resize);
   track();
