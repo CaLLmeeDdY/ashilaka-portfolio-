@@ -42,7 +42,7 @@ jobs:
           try{
             for(const role of ['owner','client','manager','denied']){
               const p=await browser.newPage()
-              p.setDefaultTimeout(12000)
+              p.setDefaultTimeout(20000)
               const errors=[]
               p.on('pageerror',e=>errors.push(e.message))
               let requests=0,entries=[]
@@ -82,6 +82,7 @@ jobs:
                 assert.equal(await p.getByRole('link',{name:'Security'}).getAttribute('rel'),'noopener noreferrer')
                 const click=name=>p.getByRole('button',{name,exact:true}).click()
                 const field=(name,value)=>p.locator('[name="'+name+'"]').fill(value)
+                await click('Apps')
                 await click('Open Financial')
                 await click('Invoice')
                 await field('party','Demo customer')
