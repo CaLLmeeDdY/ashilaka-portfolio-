@@ -5,7 +5,7 @@ import './netash-theme.css'
 import ProjectDesk from "./ProjectDesk";
 import {Identity,Avatar} from "./Identity"
 import BusinessDesk from "./BusinessDesk"
-import {FiGrid,FiGlobe,FiInbox,FiBriefcase,FiLogOut,FiMenu,FiX,FiList,FiEdit3,FiLayers,FiCopy,FiLock} from "react-icons/fi";
+import {FiExternalLink,FiGrid,FiGlobe,FiInbox,FiBriefcase,FiLogOut,FiMenu,FiX,FiList,FiEdit3,FiLayers,FiCopy,FiLock} from "react-icons/fi";
 import React, { useState, useEffect, useRef } from "react";
 import { api } from "./store";
 import "./dashboard.css";
@@ -215,6 +215,17 @@ export default function Dashboard({
       <small>Manage</small>
       {founder && <button aria-current={panel==="admins"?"page":undefined} onClick={()=>navigate("admins")}><FiList/>Administrators</button>}
       {founder && <button aria-current={panel==="app-reports"?"page":undefined} onClick={()=>navigate("app-reports")}><LauncherIcon/>NETASH_OS</button>}
+      {founder && (
+        <a
+          href="https://loracyang.netash.co.ke/admin"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="LORACYANG Admin (opens in a new tab)"
+          style={{display:"flex",alignItems:"center",gap:12,padding:"10px 13px",minHeight:44,borderRadius:11,color:"var(--te)",background:"var(--wash)",font:"530 14px system-ui",textDecoration:"none"}}
+        >
+          <FiExternalLink aria-hidden="true" size={17}/> LORACYANG Admin
+        </a>
+      )}
       <button aria-current={panel==="business"?"page":undefined} onClick={()=>navigate("business")}><FiBriefcase/>Business</button>
       <button disabled={busy} onClick={()=>{drawer.current?.close(); enter("netash","templates")}}><FiLayers/>Templates</button>
       <button disabled={busy} onClick={()=>{drawer.current?.close(); enter("netash","clone")}}><FiCopy/>Clone Mode</button>
