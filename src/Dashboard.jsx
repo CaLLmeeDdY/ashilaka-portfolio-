@@ -1,3 +1,4 @@
+import OwnerHome from './OwnerHome'
 import LauncherIcon from './LauncherIcon'
 import AppReports from "./AppReports";
 import NetashMark from './NetashMark'
@@ -102,7 +103,7 @@ export default function Dashboard({
     [names, set] = useState([]),
     [published, live] = useState([]),
     [issue, warn] = useState("");
-  const [panel,open]=useState("projects"),[identity,record]=useState(),[failure,fail]=useState(false)
+  const [panel,open]=useState(founder && manager ? "overview":"projects"),[identity,record]=useState(),[failure,fail]=useState(false)
   const drawer = useRef(null);
 
   const profile=identity?.body||{}
@@ -207,6 +208,7 @@ export default function Dashboard({
   const menu = <nav aria-label="Workspace navigation" className="desk-nav">
     <div>{brand}<button className="desk-close" aria-label="Close menu" onClick={()=>drawer.current.close()}><FiX/></button></div>
     <small>{manager ? "Admin workspace" : "Client workspace"}</small>
+    {founder && manager && <button aria-current={panel==="overview"?"page":undefined} onClick={()=>navigate("overview")}><FiLayers/>Owner dashboard</button>}
     {views.map(([id,label,Icon,n])=>
       <button key={id} onClick={()=>navigate("projects",id)} aria-current={panel==="projects" && filter===id ? "page" : undefined}>
         <Icon aria-hidden="true"/>{label}<b>{n}</b>
@@ -251,7 +253,7 @@ export default function Dashboard({
             onClick={()=>failure?loadProfile():navigate("profile")}><Avatar profile={profile}/></button>
         </header>
         <dialog ref={drawer} className="desk-drawer" aria-label="Workspace" onClick={e=>{if(e.target===drawer.current) drawer.current.close()}}>{menu}</dialog>
-      {founder && panel==="app-reports"?<AppReports token={token} close={()=>navigate("projects")}/>:founder && panel==="admins"?<Administrators token={token} close={()=>navigate("projects")}/>:panel==="profile"?<div className="board"><Identity profile={profile} token={token} email={email} row={identity} saved={record} close={()=>open("projects")}/></div>:manager&&panel==="business"?<BusinessDesk token={token} sites={all} close={()=>open("projects")}/>:<ProjectDesk
+      {manager && founder && panel==="overview"?<OwnerHome {...{token,enter,navigate,busy,msg,unsaved}}/>:founder && panel==="app-reports"?<AppReports token={token} close={()=>navigate("projects")}/>:founder && panel==="admins"?<Administrators token={token} close={()=>navigate("projects")}/>:panel==="profile"?<div className="board"><Identity profile={profile} token={token} email={email} row={identity} saved={record} close={()=>open("projects")}/></div>:manager&&panel==="business"?<BusinessDesk token={token} sites={all} close={()=>open("projects")}/>:<ProjectDesk
         {...{manager,founder,profile,email,greeting,projects,views,filter,pick,ready,issue,busy,msg,enter,openReview,refresh}}
         pendingCount={queue.length} />}
       </div>

@@ -550,7 +550,8 @@ export default function Admin({ ticket: reviewTicket, authCode }) {
         return;
       }
       if (action === "clone") browse("clone");
-      if (["Hosting", "Clients"].includes(action)) select(action);
+      if (action === "History" && founder) select("History");
+      else if (action === "Hosting" || (action === "Clients" && founder && id !== "netash")) select(action);
       else select("Profile");
       say(action === "review" ? "Open Review & publish to inspect the exact public copy." : "");
       board(false);
