@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react'
+import React,{useEffect,useMemo,useState} from 'react'
 import {api} from './store'
 import {offers,cents,money,paid,balance,ref,status,due,recordPayment,documentText,today} from './ledger'
 function saveFile(file,contents,type){
@@ -19,7 +19,13 @@ export default function BusinessDesk({token,sites,close}){
  const r=rows.find(v=>v.id===active),b=r?.body
  const units=rows.filter(x=>x.body.currency===currency)
  const total=f=>money(currency,units.reduce((v,x)=>v+f(x.body),0))
- const shown=rows.filter(({body:v,id})=>(filter==='All'||(filter==='Due'?due(v):status(v)===filter))&&[v.name,v.email,v.service,v.site,id].join(' ').toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>Number(due(b.body))-Number(due(a.body))||a.body.next.localeCompare(b.body.next))
+ const [settled,settle]=useState('')
+ useEffect(()=>{
+   if(!search){settle('');return}
+   const timer=setTimeout(()=>settle(search),160)
+   return ()=>clearTimeout(timer)
+ },[search])
+ const shown=useMemo(()=>rows.filter(({body:v,id})=>(filter==='All'||(filter==='Due'?due(v):status(v)===filter))&&[v.name,v.email,v.service,v.site,id].join(' ').toLowerCase().includes(settled.trim().toLowerCase())).sort((a,b)=>Number(due(b.body))-Number(due(a.body))||a.body.next.localeCompare(b.body.next)),[rows,filter,settled])
  const patch=k=>e=>edit({...form,[k]:e.target.value})
  function open(id){window.scrollTo(0,0);select(id);edit(null);say('');compose(false);setDate(today(7))}
  async function run(fn){

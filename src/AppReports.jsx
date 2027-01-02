@@ -1,5 +1,5 @@
 import StudioLoading from './StudioLoading'
-import {useEffect,useState} from "react"
+import {useEffect,useMemo,useState} from "react"
 import "./app-reports.css"
 import PilotLayout from "./PilotLayout.jsx"
 import AppLayout from "./AppLayout.jsx"
@@ -27,7 +27,13 @@ export default function AppReports({token,close}){
  const current=r=>r.build===b, upgraded=r=>current(r)&&r.first<b
  const posted=r=>r.posted===b, tapped=r=>r.tapped===b
  const filters={"All":()=>true,"On latest":current,"Upgraded":upgraded,"Older":r=>r.build<b,"Alert posted":posted,"Tapped":tapped}
- const shown=rows.filter(r=>filters[filter](r)&&r.email.toLowerCase().includes(search.trim().toLowerCase()))
+ const [settled,settle]=useState('')
+ useEffect(()=>{
+   if(!search){settle('');return}
+   const timer=setTimeout(()=>settle(search),160)
+   return ()=>clearTimeout(timer)
+ },[search])
+ const shown=useMemo(()=>rows.filter(r=>filters[filter](r)&&r.email.toLowerCase().includes(settled.trim().toLowerCase())),[rows,filter,settled,b])
  const count=test=>data?.rows&&b>=4112?rows.filter(test).length:"—"
  return <div className="board"><section className="os-report">
  <header><div><small>SUPER ADMIN　 /　 ANDROID</small><h1>NETASH_OS</h1></div>

@@ -1,4 +1,4 @@
-import {useDeferredValue,useEffect,useRef,useState} from 'react'
+import {useMemo,useEffect,useRef,useState} from 'react'
 import {FiSearch,FiX,FiArrowDownRight} from 'react-icons/fi'
 import './portfolio-motion.css'
 
@@ -37,8 +37,14 @@ export function matches(rows,q){
 export function PortfolioSearch({root}){
   const dialog=useRef(null),input=useRef(null),list=useRef(null)
   const [rows,setRows]=useState(null),[query,setQuery]=useState('')
-  const needle=useDeferredValue(query)
-  const results=matches(rows||[],needle)
+ const [settled,settle]=useState('')
+ useEffect(()=>{
+   if(!query){settle('');return}
+   const timer=setTimeout(()=>settle(query),160)
+   return ()=>clearTimeout(timer)
+ },[query])
+ const needle=settled
+ const results=useMemo(()=>matches(rows||[],needle),[rows,needle])
   const waiting=!rows||needle!==query
   function open(){
     if(document.querySelector('dialog[open]'))return

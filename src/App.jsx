@@ -656,7 +656,7 @@ export default function App({ data = original }) {
             <h2>{name}</h2>
             <div>
               {photo(img) && (
-                <img style={{ width: "100%" }} src={photo(img)} alt="" />
+                <img loading="lazy" decoding="async" style={{ width: "100%" }} src={photo(img)} alt="" />
               )}
               <p>{copy}</p>
               {safe(link) && (

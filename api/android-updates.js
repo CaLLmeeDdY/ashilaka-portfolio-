@@ -38,9 +38,49 @@ export function releaseFeed(rows, portfolio=false) {
   return [...releases.values()].sort((a,b)=>b.build-a.build).slice(0,10)
 }
 
+// Only the public release list is shared. Never persist report responses.
+let publicFeed
+const quotas=new Map()
+async function redis(command){
+  const {UPSTASH_REDIS_REST_URL:url,UPSTASH_REDIS_REST_TOKEN:token}=process.env
+  if(!token||!/^https:\/\/[a-z0-9-]+\.upstash\.io\/?$/i.test(url))return null
+  try{
+    const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      redirect:'error',signal:AbortSignal.timeout(400),body:JSON.stringify(command)})
+    return r.ok?(await r.json()).result:null
+  }catch{return null}
+}
+async function tooMany(req){
+  const address=req.headers?.['x-vercel-forwarded-for']?.split(',')[0]?.trim()||req.socket?.remoteAddress
+  if(!address)return false
+  const key='netash:reports:'+Math.floor(Date.now()/60000)+':'+address
+  const count=await redis(['EVAL',"local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],120) end; return n",1,key])
+  if(Number.isInteger(count))return count>30
+  if(quotas.size>=5000&&!quotas.has(key))quotas.delete(quotas.keys().next().value)
+  quotas.set(key,(quotas.get(key)||0)+1)
+  return quotas.get(key)>30
+}
+async function publicReleases(){
+  if(publicFeed?.expires>Date.now())return publicFeed.data
+  const key='netash:public-releases:v1'
+  const raw=await redis(['GET',key])
+  let data
+  if(raw)try{data=JSON.parse(raw)}catch{data=null}
+  if(!Array.isArray(data)||!data.length){
+    const response=await fetch(source,{headers:{'User-Agent':'NETASH-Android-Updates','Accept':'application/vnd.github+json'},signal:AbortSignal.timeout(7500),redirect:'error'})
+    if(!response.ok)throw Error()
+    data=(await response.json()).filter(r=>r.draft===false&&r.published_at)
+    if(!releaseFeed(data).length)throw Error()
+    await redis(['SET',key,JSON.stringify(data),'EX',45])
+  }
+  publicFeed={data,expires:Date.now()+10000}
+  return data
+}
+
 export default async function handler(req,res) {
   if (req.method === 'POST') {
     res.setHeader('Cache-Control','private, no-store')
+    if(await tooMany(req)){res.setHeader('Retry-After','60');return res.status(429).end()}
     const authorization = req.headers?.authorization || ''
     if (!/^Bearer [A-Za-z0-9._-]+$/.test(authorization)) return res.status(401).end()
     try {
@@ -55,9 +95,7 @@ export default async function handler(req,res) {
   }
   if (req.method !== 'GET') return res.status(405).end()
   try {
-    const response = await fetch(source, {headers:{'User-Agent':'NETASH-Android-Updates','Accept':'application/vnd.github+json'},signal:AbortSignal.timeout(7500),redirect:'error'})
-    if (!response.ok) throw Error()
-    const data = await response.json()
+    const data = await publicReleases()
     const releases = releaseFeed(data,req.query?.portfolio === '1')
     if (req.query?.counts === '1') {
       for (const r of releases) {
@@ -66,7 +104,7 @@ export default async function handler(req,res) {
       }
     }
     if (!releases.length) throw Error()
-    res.setHeader('Cache-Control','public, max-age=60, s-maxage=120, stale-if-error=3600')
+    res.setHeader('Cache-Control','public, max-age=30, s-maxage=60, stale-if-error=3600')
     return res.status(200).json({releases})
   } catch {
     res.setHeader('Cache-Control','no-store')

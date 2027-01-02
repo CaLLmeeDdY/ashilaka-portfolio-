@@ -193,7 +193,7 @@ function Block({ b, d }) {
                     onClick={() => zoom(i)}
                     aria-label={"Enlarge " + (c || "photo")}
                   >
-                    <img src={photo(a)} alt={c} />
+                    <img loading="lazy" decoding="async" src={photo(a)} alt={c} />
                   </button>
                 )}
                 <figcaption data-edit={i + ":1"}>{c}</figcaption>
