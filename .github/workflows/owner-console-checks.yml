@@ -1,0 +1,92 @@
+name: Studio owner and client checks
+on:
+  push:
+    branches: [qa/owner-console-20270102]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+      - run: npm install --no-save --ignore-scripts playwright-core@1.55.0
+      - name: Check local dashboard fixtures in Chrome
+        run: |
+          cat > owner-test.html <<'HTML'
+          <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div><script type="module" src="/fixture.jsx"></script>
+          HTML
+          cat > fixture.jsx <<'JS'
+          import React from 'react'
+          import {createRoot} from 'react-dom/client'
+          import './src/index.css'
+          import './src/studio.css'
+          import Dashboard from './src/Dashboard'
+          const role=location.search.slice(1)
+          const props={manager:role!=='client',founder:role==='owner'||role==='denied',sites:['demo'],reviews:[],pending:[],enter:(site,op)=>document.title=site+' '+op,refresh:()=>{},exit:()=>{},token:'fixture',email:'test@example.org',busy:false,lookControl:null}
+          createRoot(document.getElementById('root')).render(<div className="st desk shell homeboard Nebula"><Dashboard {...props}/></div>)
+          JS
+          cat > smoke.mjs <<'JS'
+          import {chromium} from 'playwright-core'
+          import assert from 'node:assert/strict'
+          import {createServer} from 'vite'
+          const server=await createServer({server:{host:'127.0.0.1',port:5173,strictPort:true}})
+          await server.listen()
+          const browser=await chromium.launch({channel:'chrome',headless:true})
+          try{
+            for(const role of ['owner','client','manager','denied']){
+              const p=await browser.newPage()
+              p.setDefaultTimeout(12000)
+              const errors=[]
+              p.on('pageerror',e=>errors.push(e.message))
+              let requests=0
+              await p.route('**/*',r=>{
+                const url=new URL(r.request().url())
+                if(url.hostname==='127.0.0.1')return r.continue()
+                if(!url.hostname.endsWith('.supabase.co'))return r.abort()
+                const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'authorization,apikey,content-type,prefer'}
+                if(r.request().method()==='OPTIONS')return r.fulfill({headers,status:204})
+                if(url.pathname.endsWith('/studio_owner_overview')){
+                  requests++
+                  return r.fulfill({headers,status:role==='owner'?200:403,json:{checked:new Date(),resources:[['Private service','Database','Security','https://supabase.com/dashboard'],['Mobile','Android']],sites:[{name:'Website',slug:'demo',clients:1,editing:1,published:true}],clients:1,otherAdmins:0,events:[]}})
+                }
+                return r.fulfill({headers,json:url.pathname.endsWith('studio_drafts')?[{slug:'demo',project:'Website'}]:[]})
+              })
+              await p.goto('http://127.0.0.1:5173/owner-test.html?'+role)
+              if(role==='owner'){
+                await p.getByText('Project overview',{exact:true}).waitFor()
+                for(const width of [320,390,768,1440]){
+                  await p.setViewportSize({width,height:850})
+                  const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
+                  console.log('Owner width',width,'overflow',overflow)
+                  assert.ok(overflow<=1)
+                }
+                await p.getByRole('button',{name:'History',exact:true}).click()
+                assert.equal(await p.title(),'demo History')
+                await p.getByRole('button',{name:'Clients',exact:true}).click()
+                assert.equal(await p.title(),'demo Clients')
+                await p.getByRole('button',{name:'Security',exact:true}).click()
+                await p.getByText('Access & activity').waitFor()
+                assert.equal(await p.getByRole('link',{name:'Security'}).getAttribute('rel'),'noopener noreferrer')
+              }else{
+                if(role==='denied')await p.getByText('Owner access unavailable').waitFor()
+                else{
+                  await p.locator('.board').first().waitFor()
+                  assert.equal(requests,0)
+                  assert.equal(await p.getByText('Owner dashboard').count(),0)
+                }
+                assert.equal(await p.getByText('Private service').count(),0)
+              }
+              assert.deepEqual(errors,[])
+              console.log(role,'passed')
+              await p.close()
+            }
+          }finally{await browser.close();await server.close()}
+          JS
+          node smoke.mjs
