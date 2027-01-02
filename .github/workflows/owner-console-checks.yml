@@ -77,7 +77,7 @@ jobs:
               }else{
                 if(role==='denied')await p.getByText('Owner access unavailable').waitFor()
                 else{
-                  await p.locator('.board').first().waitFor()
+                  await p.locator(`[data-workspace="${role==='client'?'client':'admin'}"] .pd-main h1`).waitFor()
                   assert.equal(requests,0)
                   assert.equal(await p.getByText('Owner dashboard').count(),0)
                 }
