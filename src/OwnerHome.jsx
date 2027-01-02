@@ -13,9 +13,10 @@ function Resource({entry,navigate}){
   const [name,kind,...actions]=entry
   const Icon=icons[kind]||FiBox
   return <article>
-    <div className="oh-cap"><Icon/>{kind}</div>
+    <div className="oh-cap"><Icon/>{name==='Financial'?'Private ledger':kind}</div>
     <h3>{name}</h3>
     <div className="oh-actions">
+      {name==='Financial'&&<button onClick={()=>navigate('finance')}>Open Financial <FiArrowRight/></button>}
       {kind==='Android'&&<button onClick={()=>navigate('app-reports')}>App controls <FiArrowRight/></button>}
       {actions.map((label,i)=>i%2?null:<Link key={label} href={actions[i+1]}>{label}</Link>)}
     </div>
